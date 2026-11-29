@@ -39,6 +39,7 @@ pub enum Event {
     AsyncArticleThumbnailFetch(ArticleID),
     AsyncArticleThumbnailFetchFinished(ArticleID, Option<Thumbnail>),
 
+    AsyncImageFetch,
     AsyncImageFetchFinished(String, DynamicImage),
     AsyncImageFetchFailed(String, AsyncOperationError),
 
