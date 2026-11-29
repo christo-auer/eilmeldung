@@ -387,23 +387,21 @@ impl ArticleContent {
                     .on_thumbnail_fetch_finished(article_id, thumbnail.to_owned())
             }
 
-            E::AsyncImageFetchFailed(url, async_operation_error) => {
-                log::error!("{async_operation_error}");
-                self.view_data.on_image_fetch_failed(url)
-            }
-
             E::AsyncImageFetchFinished(url, image) => self
                 .view_data
                 .on_image_fetch_finished(url, image.to_owned()),
 
-            E::AsyncOperationFailed(err, reason) => {
-                if let Event::AsyncArticleThumbnailFetch(ref article_id) = *reason.as_ref() {
+            E::AsyncOperationFailed(err, reason) => match *reason.as_ref() {
+                Event::AsyncArticleThumbnailFetch(ref article_id) => {
                     log::debug!("fetching thumbnail not successful: {err}");
                     self.model_data.on_thumbnail_fetch_failed(article_id)
-                } else {
-                    S::Clean
                 }
-            }
+                Event::AsyncImageFetch(ref url) => {
+                    log::error!("fetching image not successful: {err}");
+                    self.view_data.on_image_fetch_failed(url)
+                }
+                _ => S::Clean,
+            },
 
             E::AsyncPipeArticleFinished(article_id, exit_status, markdown, error) => {
                 self.on_pipe_finished(article_id, *exit_status, markdown, error)?

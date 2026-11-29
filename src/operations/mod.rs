@@ -888,11 +888,7 @@ pub struct FetchImageWithCache {
 
 impl AsyncOperation for FetchImageWithCache {
     fn start_event(&self) -> Event {
-        Event::AsyncImageFetch
-    }
-
-    fn fail_event(&self, error: AsyncOperationError) -> Event {
-        Event::AsyncImageFetchFailed(self.url.to_owned(), error)
+        Event::AsyncImageFetch(self.url.to_owned())
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
