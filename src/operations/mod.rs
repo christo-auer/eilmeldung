@@ -1,19 +1,11 @@
-use std::{
-    collections::HashMap,
-    io::Cursor,
-    process::{ExitStatus, Stdio},
-    sync::Arc,
-};
+use std::{io::Cursor, process::Stdio, sync::Arc};
 
 use image::{DynamicImage, ImageReader, imageops};
 use log::error;
 use news_flash::NewsFlash;
-use news_flash::{
-    DiscoverResult,
-    models::{
-        Article, ArticleFilter, ArticleID, Category, CategoryID, CategoryMapping, FatArticle, Feed,
-        FeedID, FeedMapping, Marked, Read, Tag, TagID, Thumbnail, Url,
-    },
+use news_flash::models::{
+    Article, ArticleFilter, ArticleID, CategoryID, CategoryMapping, FatArticle, FeedID,
+    FeedMapping, Marked, Read, TagID, Url,
 };
 use ratatui::style::Color;
 use reqwest::Client;
@@ -36,20 +28,13 @@ use crate::{
 type Result<T> = std::result::Result<T, AsyncOperationError>;
 
 pub trait AsyncOperation: Send + std::marker::Sync + 'static {
-    type Value: Send + std::marker::Sync;
-
     fn start_event(&self) -> Event;
-
-    fn success_event(&self, value: Self::Value) -> Event;
 
     fn fail_event(&self, error: AsyncOperationError) -> Event {
         Event::AsyncOperationFailed(error, Box::new(self.start_event()))
     }
 
-    fn operation(
-        &self,
-        ctx: &OperationContext,
-    ) -> impl std::future::Future<Output = Result<Self::Value>> + Send;
+    fn call(&self, ctx: &OperationContext) -> impl Future<Output = Result<Event>> + Send;
 }
 
 #[derive(Clone)]
@@ -127,28 +112,24 @@ impl OperationContext {
             .map_err(|send_error| color_eyre::eyre::eyre!(send_error))?)
     }
 
-    pub fn exec<C: AsyncOperation>(&self, call: C) {
+    pub fn exec<OP: AsyncOperation>(&self, op: OP) {
         let ctx = self.clone();
         tokio::spawn(async move {
             let _lock = ctx.async_operation_mutex.lock().await;
 
             if let Err(error) = async {
-                ctx.emit_event(call.start_event())?;
-
-                let value = call.operation(&ctx).await?;
-
-                ctx.emit_event(call.success_event(value))?;
-
+                ctx.emit_event(op.start_event())?;
+                ctx.emit_event(op.call(&ctx).await?)?;
                 Ok::<(), AsyncOperationError>(())
             }
             .await
             {
                 error!(
                     "Async call {} failed: {}",
-                    std::any::type_name::<C>(),
+                    std::any::type_name::<OP>(),
                     error
                 );
-                let _ = ctx.emit_event(call.fail_event(error));
+                let _ = ctx.emit_event(op.fail_event(error));
             }
         });
     }
@@ -167,153 +148,117 @@ impl OperationContext {
 pub struct SetOffline(pub bool);
 
 impl AsyncOperation for SetOffline {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncSetOffline
     }
 
-    fn success_event(&self, _value: ()) -> Event {
-        Event::AsyncSetOfflineFinished(self.0)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
-        Ok(res.news_flash.set_offline(self.0, &res.client).await?)
+        res.news_flash.set_offline(self.0, &res.client).await?;
+        Ok(Event::AsyncSetOfflineFinished(self.0))
     }
 }
 
 pub struct Sync;
 
 impl AsyncOperation for Sync {
-    type Value = HashMap<FeedID, Vec<ArticleID>>;
-
     fn start_event(&self) -> Event {
         Event::AsyncSync
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncSyncFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
-        Ok(res.news_flash.sync(&res.client, Default::default()).await?)
+        let new_articles = res.news_flash.sync(&res.client, Default::default()).await?;
+        Ok(Event::AsyncSyncFinished(new_articles))
     }
 }
 
 pub struct InitialSync;
 
 impl AsyncOperation for InitialSync {
-    type Value = HashMap<FeedID, Vec<ArticleID>>;
-
     fn start_event(&self) -> Event {
         Event::AsyncSyncUnread
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncSyncUnreadFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
-        Ok(res
+        let new_articles = res
             .news_flash
             .initial_sync(&res.client, Default::default())
-            .await?)
+            .await?;
+        Ok(Event::AsyncSyncUnreadFinished(new_articles))
     }
 }
 
 pub struct FetchThumbnail(pub ArticleID);
 
 impl AsyncOperation for FetchThumbnail {
-    type Value = Option<Thumbnail>;
-
     fn start_event(&self) -> Event {
         Event::AsyncArticleThumbnailFetch(self.0.to_owned())
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncArticleThumbnailFetchFinished(self.0.to_owned(), value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
-        Ok(res
+        let thumbnail = res
             .news_flash
             .get_article_thumbnail(&self.0, None, &res.client)
-            .await?)
+            .await?;
+        Ok(Event::AsyncArticleThumbnailFetchFinished(
+            self.0.to_owned(),
+            thumbnail,
+        ))
     }
 }
 
 pub struct FetchFatArticle(pub ArticleID);
 
 impl AsyncOperation for FetchFatArticle {
-    type Value = FatArticle;
-
     fn start_event(&self) -> Event {
         Event::AsyncArticleFatFetch
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncArticleFatFetchFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         // Temporarily redirect stderr to suppress libxml xpath errors that would mess up the TUI
         let _stderr_redirect = crate::utils::prelude::StderrRedirect::new();
 
-        Ok(
-            if let Ok(fat_article) = res.news_flash.get_fat_article(&self.0).await
-                && fat_article.scraped_content.is_some()
-            {
-                fat_article
-            } else {
-                res.news_flash
-                    .scrap_content_article(&self.0, &res.client)
-                    .await?
-            },
-        )
+        let fat_article = if let Ok(fat_article) = res.news_flash.get_fat_article(&self.0).await
+            && fat_article.scraped_content.is_some()
+        {
+            fat_article
+        } else {
+            res.news_flash
+                .scrap_content_article(&self.0, &res.client)
+                .await?
+        };
+        Ok(Event::AsyncArticleFatFetchFinished(fat_article))
     }
 }
 
 pub struct ScrapeArticles(pub Vec<ArticleID>);
 
 impl AsyncOperation for ScrapeArticles {
-    type Value = Vec<ArticleID>;
-
     fn start_event(&self) -> Event {
         Event::AsyncScrapeArticles
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncScrapeArticlesFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         res.news_flash
             .scrap_content_articles(self.0.to_owned(), &res.client)
             .await?;
-        Ok(self.0.clone())
+        Ok(Event::AsyncScrapeArticlesFinished(self.0.clone()))
     }
 }
 
 pub struct SetArticleStatus(pub Vec<ArticleID>, pub Read, pub bool);
 
 impl AsyncOperation for SetArticleStatus {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncArticlesSetRead
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncArticlesSetReadFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let mut res = ctx.lock().await;
         let Self(article_ids, read, undoable) = self;
 
@@ -326,24 +271,18 @@ impl AsyncOperation for SetArticleStatus {
                 .push(UndoOperation::ChangeRead(article_ids.clone(), *read));
         }
 
-        Ok(())
+        Ok(Event::AsyncArticlesSetReadFinished)
     }
 }
 
 pub struct SetArticleMarked(pub Vec<ArticleID>, pub Marked, pub bool);
 
 impl AsyncOperation for SetArticleMarked {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncArticlesSetRead
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncArticlesMarkFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let mut res = ctx.lock().await;
         let Self(article_ids, marked, undoable) = self;
 
@@ -356,24 +295,18 @@ impl AsyncOperation for SetArticleMarked {
                 .push(UndoOperation::ChangeMarked(article_ids.clone(), *marked));
         }
 
-        Ok(())
+        Ok(Event::AsyncArticlesMarkFinished)
     }
 }
 
 pub struct TagArticles(pub Vec<ArticleID>, pub TagID, pub bool);
 
 impl AsyncOperation for TagArticles {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncArticleTag
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncArticleTagFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let mut res = ctx.lock().await;
         let Self(article_ids, tag_id, undoable) = self;
 
@@ -390,24 +323,18 @@ impl AsyncOperation for TagArticles {
                 .push(UndoOperation::AddTag(tagged_articles, tag_id.clone()));
         }
 
-        Ok(())
+        Ok(Event::AsyncArticleTagFinished)
     }
 }
 
 pub struct UntagArticles(pub Vec<ArticleID>, pub TagID, pub bool);
 
 impl AsyncOperation for UntagArticles {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncArticleUntag
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncArticleUntagFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let mut res = ctx.lock().await;
         let Self(article_ids, tag_id, undoable) = self;
 
@@ -424,24 +351,18 @@ impl AsyncOperation for UntagArticles {
                 .push(UndoOperation::RemoveTag(untagged_articles, tag_id.clone()));
         }
 
-        Ok(())
+        Ok(Event::AsyncArticleUntagFinished)
     }
 }
 
 pub struct AddTag(pub String, pub Option<Color>);
 
 impl AsyncOperation for AddTag {
-    type Value = Tag;
-
     fn start_event(&self) -> Event {
         Event::AsyncTagAdd
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncTagAddFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(tag_title, color) = self;
         let tag = res
@@ -452,43 +373,32 @@ impl AsyncOperation for AddTag {
                 &res.client,
             )
             .await?;
-        Ok(tag)
+        Ok(Event::AsyncTagAddFinished(tag))
     }
 }
 
 pub struct RemoveTag(pub TagID);
 
 impl AsyncOperation for RemoveTag {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncTagRemove
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncTagRemoveFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
-        Ok(res.news_flash.remove_tag(&self.0, &res.client).await?)
+        res.news_flash.remove_tag(&self.0, &res.client).await?;
+        Ok(Event::AsyncTagRemoveFinished)
     }
 }
 
 pub struct EditTag(pub TagID, pub String, pub Option<Color>);
 
 impl AsyncOperation for EditTag {
-    type Value = Tag;
-
     fn start_event(&self) -> Event {
         Event::AsyncTagEdit
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncTagEditFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(tag_id, new_tag_title, color) = self;
         let tag = res
@@ -501,24 +411,18 @@ impl AsyncOperation for EditTag {
             )
             .await?;
 
-        Ok(tag)
+        Ok(Event::AsyncTagEditFinished(tag))
     }
 }
 
 pub struct SetAllRead;
 
 impl AsyncOperation for SetAllRead {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncFeedSetRead
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncSetAllReadFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let mut res = ctx.lock().await;
 
         let article_ids: Vec<ArticleID> = res
@@ -534,24 +438,18 @@ impl AsyncOperation for SetAllRead {
                 .push(UndoOperation::ChangeRead(article_ids, Read::Read));
         }
 
-        Ok(())
+        Ok(Event::AsyncSetAllReadFinished)
     }
 }
 
 pub struct SetFeedRead(pub FeedID);
 
 impl AsyncOperation for SetFeedRead {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncFeedSetRead
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncFeedSetReadFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let mut res = ctx.lock().await;
 
         let feed_id = self.0.clone();
@@ -570,24 +468,18 @@ impl AsyncOperation for SetFeedRead {
                 .push(UndoOperation::ChangeRead(article_ids, Read::Read));
         }
 
-        Ok(())
+        Ok(Event::AsyncFeedSetReadFinished)
     }
 }
 
 pub struct SetCategoryRead(pub CategoryID);
 
 impl AsyncOperation for SetCategoryRead {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncCategorySetRead
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncCategorySetReadFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let mut res = ctx.lock().await;
         let category_id = self.0.clone();
 
@@ -606,24 +498,18 @@ impl AsyncOperation for SetCategoryRead {
                 .push(UndoOperation::ChangeRead(article_ids, Read::Read));
         }
 
-        Ok(())
+        Ok(Event::AsyncCategorySetReadFinished)
     }
 }
 
 pub struct SetTagRead(pub TagID);
 
 impl AsyncOperation for SetTagRead {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncTagSetRead
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncTagSetReadFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let mut res = ctx.lock().await;
         let tag_id = self.0.clone();
 
@@ -640,301 +526,231 @@ impl AsyncOperation for SetTagRead {
                 .push(UndoOperation::ChangeRead(article_ids, Read::Read));
         }
 
-        Ok(())
+        Ok(Event::AsyncTagSetReadFinished)
     }
 }
 
 pub struct AddFeed(pub Url, pub Option<String>, pub Option<CategoryID>);
 
 impl AsyncOperation for AddFeed {
-    type Value = Feed;
-
     fn start_event(&self) -> Event {
         Event::AsyncFeedAdd
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncFeedAddFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(url, title, category_id) = self;
         let (feed, ..) = res
             .news_flash
             .add_feed(url, title.clone(), category_id.clone(), &res.client)
             .await?;
-
-        Ok(feed)
+        Ok(Event::AsyncFeedAddFinished(feed))
     }
 }
 
 pub struct DiscoverFeeds(pub Option<String>, pub Url);
 
 impl AsyncOperation for DiscoverFeeds {
-    type Value = DiscoverResult;
-
     fn start_event(&self) -> Event {
         Event::AsyncDiscoverFeeds
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncDiscoverFeedsFinished(self.0.clone(), value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let semaphore = res.news_flash.get_semaphore();
-        Ok(news_flash::feed_parser::discover_and_parse_feed(
+        let discover_result = news_flash::feed_parser::discover_and_parse_feed(
             &self.1,
             &FeedID::new(self.1.as_str()),
             None,
             semaphore,
             &res.client,
         )
-        .await?)
+        .await?;
+        Ok(Event::AsyncDiscoverFeedsFinished(
+            self.0.clone(),
+            discover_result,
+        ))
     }
 }
 
 pub struct FetchFeed(pub FeedID);
 
 impl AsyncOperation for FetchFeed {
-    type Value = Vec<ArticleID>;
-
     fn start_event(&self) -> Event {
         Event::AsyncFeedFetch
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncFeedFetchFinished(self.0.clone(), value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let fetched = res
             .news_flash
             .fetch_feed(&self.0, &res.client, Default::default())
             .await?;
-        Ok(fetched)
+        Ok(Event::AsyncFeedFetchFinished(self.0.clone(), fetched))
     }
 }
 
 pub struct AddCategory(pub String, pub Option<CategoryID>);
 
 impl AsyncOperation for AddCategory {
-    type Value = Category;
-
     fn start_event(&self) -> Event {
         Event::AsyncCategoryAdd
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncCategoryAddFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(title, parent) = self;
         let (category, ..) = res
             .news_flash
             .add_category(title, parent.as_ref(), &res.client)
             .await?;
-        Ok(category)
+        Ok(Event::AsyncCategoryAddFinished(category))
     }
 }
 
 pub struct RenameFeed(pub FeedID, pub String);
 
 impl AsyncOperation for RenameFeed {
-    type Value = Feed;
-
     fn start_event(&self) -> Event {
         Event::AsyncFeedRename
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncRenameFeedFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(feed_id, title) = self;
-        Ok(res
+        let feed = res
             .news_flash
             .rename_feed(feed_id, title.as_str(), &res.client)
-            .await?)
+            .await?;
+        Ok(Event::AsyncRenameFeedFinished(feed))
     }
 }
 
 pub struct RenameCategory(pub CategoryID, pub String);
 
 impl AsyncOperation for RenameCategory {
-    type Value = Category;
-
     fn start_event(&self) -> Event {
         Event::AsyncCategoryRename
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncCategoryRenameFinished(value)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(category_id, title) = self;
-        Ok(res
+        let category = res
             .news_flash
             .rename_category(category_id, title.as_str(), &res.client)
-            .await?)
+            .await?;
+        Ok(Event::AsyncCategoryRenameFinished(category))
     }
 }
 
 pub struct RemoveCategory(pub CategoryID, pub bool);
 
 impl AsyncOperation for RemoveCategory {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncCategoryRemove
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncCategoryRemoveFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(category_id, remove_children) = self;
-        Ok(res
-            .news_flash
+        res.news_flash
             .remove_category(category_id, *remove_children, &res.client)
-            .await?)
+            .await?;
+        Ok(Event::AsyncCategoryRemoveFinished)
     }
 }
 
 pub struct RemoveFeed(pub FeedID);
 
 impl AsyncOperation for RemoveFeed {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncFeedRemove
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncFeedRemoveFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
-        Ok(res.news_flash.remove_feed(&self.0, &res.client).await?)
+        res.news_flash.remove_feed(&self.0, &res.client).await?;
+        Ok(Event::AsyncFeedRemoveFinished)
     }
 }
 
 pub struct EditFeedUrl(pub FeedID, pub String);
 
 impl AsyncOperation for EditFeedUrl {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncFeedUrlChange
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncFeedUrlChangeFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(feed_id, new_url) = self;
-        Ok(res
-            .news_flash
+        res.news_flash
             .edit_feed_url(feed_id, new_url, &res.client)
-            .await?)
+            .await?;
+        Ok(Event::AsyncFeedUrlChangeFinished)
     }
 }
 
 pub struct MoveFeed(pub FeedMapping, pub FeedMapping);
 
 impl AsyncOperation for MoveFeed {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncFeedMove
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncFeedMoveFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(from_feed_mapping, to_feed_mapping) = self;
-        Ok(res
-            .news_flash
+        res.news_flash
             .move_feed(from_feed_mapping, to_feed_mapping, &res.client)
-            .await?)
+            .await?;
+        Ok(Event::AsyncFeedMoveFinished)
     }
 }
 
 pub struct MoveCategory(pub CategoryMapping);
 
 impl AsyncOperation for MoveCategory {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncCategoryMove
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncCategoryMoveFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
-        Ok(res.news_flash.move_category(&self.0, &res.client).await?)
+        res.news_flash.move_category(&self.0, &res.client).await?;
+        Ok(Event::AsyncCategoryMoveFinished)
     }
 }
 
 pub struct ImportOpml(pub String, pub bool);
 
 impl AsyncOperation for ImportOpml {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncImportOpml
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncImportOpmlFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self(opml, parse_all_feeds) = self;
-        Ok(res
-            .news_flash
+        res.news_flash
             .import_opml(opml, *parse_all_feeds, &res.client)
-            .await?)
+            .await?;
+        Ok(Event::AsyncImportOpml)
     }
 }
 
 pub struct Logout;
 
 impl AsyncOperation for Logout {
-    type Value = ();
-
     fn start_event(&self) -> Event {
         Event::AsyncLogout
     }
 
-    fn success_event(&self, _value: Self::Value) -> Event {
-        Event::AsyncLogoutFinished
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let mut res = ctx.lock_mut().await;
-        Ok(res.news_flash.logout(&res.client).await?)
+        res.news_flash.logout(&res.client).await?;
+        Ok(Event::AsyncLogoutFinished)
     }
 }
 
@@ -947,18 +763,11 @@ pub struct Pipe {
 }
 
 impl AsyncOperation for Pipe {
-    type Value = (ArticleID, ExitStatus, Option<String>, Option<String>);
-
     fn start_event(&self) -> Event {
         Event::AsyncPipeArticle
     }
 
-    fn success_event(&self, value: Self::Value) -> Event {
-        let (article_id, status, markdown, error) = value;
-        Event::AsyncPipeArticleFinished(article_id, status, markdown, error)
-    }
-
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self {
             article,
@@ -1059,7 +868,12 @@ impl AsyncOperation for Pipe {
             PipeTarget::Markdown => Some(output),
         };
 
-        Ok((article.article_id.clone(), result.status, markdown, error))
+        Ok(Event::AsyncPipeArticleFinished(
+            article.article_id.clone(),
+            result.status,
+            markdown,
+            error,
+        ))
     }
 }
 
@@ -1073,21 +887,15 @@ pub struct FetchImageWithCache {
 }
 
 impl AsyncOperation for FetchImageWithCache {
-    type Value = (String, DynamicImage);
-
     fn start_event(&self) -> Event {
         Event::AsyncImageFetch
-    }
-
-    fn success_event(&self, value: Self::Value) -> Event {
-        Event::AsyncImageFetchFinished(value.0, value.1)
     }
 
     fn fail_event(&self, error: AsyncOperationError) -> Event {
         Event::AsyncImageFetchFailed(self.url.to_owned(), error)
     }
 
-    async fn operation(&self, ctx: &OperationContext) -> Result<Self::Value> {
+    async fn call(&self, ctx: &OperationContext) -> Result<Event> {
         let res = ctx.lock().await;
         let Self {
             ref url,
@@ -1149,6 +957,9 @@ impl AsyncOperation for FetchImageWithCache {
         .await
         .map_err(|error| color_eyre::eyre::eyre!("unable to add border to image: {error}"))?;
 
-        Ok((url.to_owned(), image_with_dropshadow))
+        Ok(Event::AsyncImageFetchFinished(
+            url.to_owned(),
+            image_with_dropshadow,
+        ))
     }
 }
