@@ -59,7 +59,6 @@ pub struct OperationResources<'a> {
 pub struct OperationResourcesMut<'a> {
     pub news_flash: RwLockWriteGuard<'a, NewsFlash>,
     pub client: RwLockReadGuard<'a, Client>,
-    // pub undo_stack: RwLockWriteGuard<'a, Vec<UndoOperation>>,
 }
 
 impl OperationContext {
@@ -94,7 +93,6 @@ impl OperationContext {
         OperationResourcesMut {
             news_flash: self.news_flash_lock.write().await,
             client: self.client_lock.read().await,
-            // undo_stack: self.undo_stack_lock.write().await,
         }
     }
 
