@@ -1,12 +1,12 @@
-use crate::{messages::event::AsyncOperationError, prelude::*};
-use std::io::Cursor;
+use crate::operations::{self as ops, OperationContext};
+use crate::prelude::*;
 use std::{
-    collections::HashMap, error::Error, hash::Hash, path::Path, process::Stdio, str::FromStr,
-    sync::Arc, time::Duration,
+    collections::HashMap, error::Error, hash::Hash, path::Path, str::FromStr, sync::Arc,
+    time::Duration,
 };
 
 use futures::future::join_all;
-use image::{DynamicImage, ImageReader, imageops};
+use image::DynamicImage;
 use news_flash::models::ArticleID;
 use news_flash::models::Category;
 use news_flash::models::{
@@ -23,7 +23,6 @@ use ratatui::{
 use reqwest::{Client, ClientBuilder};
 use tokio::sync::Semaphore;
 use tokio::sync::{Mutex, RwLock, mpsc::UnboundedSender};
-use tokio::task::spawn_blocking;
 
 type GetCategoriesResult = (
     Vec<Category>,
@@ -44,60 +43,9 @@ pub struct NewsFlashUtils {
     pub news_flash_lock: Arc<RwLock<NewsFlash>>,
     client_lock: Arc<RwLock<Client>>,
     undo_stack_lock: Arc<RwLock<Vec<UndoOperation>>>,
-    message_sender: UnboundedSender<Message>,
-    image_cache: Arc<RwLock<mini_moka::sync::Cache<String, Arc<image::DynamicImage>>>>,
 
-    client_get_request_semaphore: Arc<Semaphore>,
-
-    async_operation_mutex: Arc<Mutex<()>>,
-}
-
-// macro to wrap news flash async calls into spawns and send messages at the beginning and end
-macro_rules! gen_async_call {
-    {
-        method_name: $method_name:ident,
-        params: ($($param:ident: $param_type:ty),*),
-        news_flash_var: $news_flash_var:ident,
-        client_var: $client_var:ident,
-        undo_stack_var: $undo_stack_var:ident,
-        start_event: $start_event:expr,
-        operation: $operation:stmt,
-        success_event: $success_event:expr,
-    } => {
-        pub fn $method_name(&self, $($param: $param_type),*) {
-            let news_flash_lock = self.news_flash_lock.clone();
-            let client_lock = self.client_lock.clone();
-            let undo_stack_lock = self.undo_stack_lock.clone();
-            let message_sender = self.message_sender.clone();
-            let async_operation_mutex = self.async_operation_mutex.clone();
-
-            tokio::spawn(async move {
-                let _lock = async_operation_mutex.lock().await;
-
-                if let Err(e) = async {
-                    message_sender.send(Message::Event($start_event)).map_err(|send_error|
-                        color_eyre::eyre::eyre!(send_error))?;
-
-                    let $news_flash_var = news_flash_lock.read().await;
-                    let $client_var = client_lock.read().await;
-                    let mut $undo_stack_var = undo_stack_lock.write().await;
-
-                    $operation
-
-                    message_sender.send(Message::Event($success_event)).map_err(|send_error|
-                        color_eyre::eyre::eyre!(send_error))?;
-                    Ok::<(), AsyncOperationError>(())
-                }.await{
-                    error!("Async call {} failed: {}", stringify!(&method_name), e,);
-                    let _ = message_sender.send(Message::Event(Event::AsyncOperationFailed( e,
-                                Box::new($start_event),)));
-                }
-            });
-        }
-
-    }
-
-
+    pub(crate) async_operation_mutex: Arc<Mutex<()>>,
+    operation_context: OperationContext,
 }
 
 pub fn build_client(timeout_duration: Duration) -> color_eyre::Result<Client> {
@@ -123,19 +71,34 @@ impl NewsFlashUtils {
         message_sender: UnboundedSender<Message>,
     ) -> Self {
         debug!("Creating NewsFlashUtils");
+        let async_operation_mutex = Arc::new(Mutex::new(()));
+        let news_flash_lock = Arc::new(RwLock::new(news_flash));
+        let client_lock = Arc::new(RwLock::new(client));
+        let undo_stack_lock = Arc::new(RwLock::new(Vec::new()));
+        let client_get_request_semaphore= Arc::new(Semaphore::new(5));
+        let image_cache = Arc::new(RwLock::new(
+                mini_moka::sync::CacheBuilder::new(config.article_images_cache_size.as_u64())
+                .weigher(|_: &String, dynamic_image: &Arc<DynamicImage>| {
+                    dynamic_image.width() * dynamic_image.height()
+                })
+                .build(),
+        ));
+        let operation_context = OperationContext::new(
+            message_sender,
+            Arc::clone(&async_operation_mutex),
+            Arc::clone(&news_flash_lock),
+            Arc::clone(&client_lock),
+            client_get_request_semaphore,
+            Arc::clone(&undo_stack_lock),
+            image_cache,
+        );
 
         Self {
-            news_flash_lock: Arc::new(RwLock::new(news_flash)),
-            client_lock: Arc::new(RwLock::new(client)),
-            message_sender,
-            client_get_request_semaphore: Arc::new(Semaphore::new(5)),
-            image_cache: Arc::new(RwLock::new(
-                    mini_moka::sync::CacheBuilder::new(
-                        config.article_images_cache_size.as_u64())
-                    .weigher(|_:&String, dynamic_image: &Arc<DynamicImage>| dynamic_image.width()*dynamic_image.height())
-                    .build())),
-            undo_stack_lock: Default::default(),
-            async_operation_mutex: Arc::new(Mutex::new(())),
+            news_flash_lock,
+            client_lock,
+            undo_stack_lock,
+            async_operation_mutex,
+            operation_context,
         }
     }
 
@@ -174,542 +137,156 @@ impl NewsFlashUtils {
         self.async_operation_mutex.try_lock().is_err()
     }
 
-    gen_async_call! {
-        method_name: set_offline,
-        params: (offline: bool),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncSetOffline,
-        operation: news_flash.set_offline(offline, &client).await?,
-        success_event: Event::AsyncSetOfflineFinished(offline),
+    pub fn set_offline(&self, offline: bool) {
+        self.operation_context.exec(ops::SetOffline(offline))
     }
 
-    gen_async_call! {
-        method_name: sync,
-        params: (),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncSync,
-        operation: let new_articles = news_flash.sync(&client, Default::default()).await?,
-        success_event: Event::AsyncSyncFinished(new_articles),
+    pub fn sync(&self) {
+        self.operation_context.exec(ops::Sync)
     }
 
-    gen_async_call! {
-        method_name: initial_sync,
-        params: (),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncSyncUnread,
-        operation: let new_articles = news_flash.initial_sync(&client, Default::default()).await?,
-        success_event: Event::AsyncSyncUnreadFinished(new_articles),
+    pub fn initial_sync(&self) {
+        self.operation_context.exec(ops::InitialSync)
     }
 
-    gen_async_call! {
-        method_name: fetch_thumbnail,
-        params: (article_id: ArticleID),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncArticleThumbnailFetch(article_id.to_owned()),
-        operation: let thumbnail = news_flash.get_article_thumbnail(&article_id, None, &client).await?,
-        success_event: Event::AsyncArticleThumbnailFetchFinished(article_id.to_owned(), thumbnail),
+    pub fn fetch_thumbnail(&self, article_id: ArticleID) {
+        self.operation_context.exec(ops::FetchThumbnail(article_id))
     }
 
-    gen_async_call! {
-        method_name: fetch_fat_article,
-        params: (article_id: ArticleID),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncArticleFatFetch,
-        operation: let fat_article = {
-            // Temporarily redirect stderr to suppress libxml xpath errors that would mess up the TUI
-            let _stderr_redirect = crate::utils::prelude::StderrRedirect::new();
-
-            if let Ok(fat_article) = news_flash.get_fat_article(&article_id).await
-                && fat_article.scraped_content.is_some() {
-                    fat_article
-            } else {
-                news_flash
-                    .scrap_content_article(&article_id, &client)
-                    .await?
-            }
-        },
-        success_event: Event::AsyncArticleFatFetchFinished(fat_article),
+    pub fn fetch_fat_article(&self, article_id: ArticleID) {
+        self.operation_context
+            .exec(ops::FetchFatArticle(article_id))
     }
 
-    gen_async_call! {
-        method_name: scrape_articles,
-        params: (article_ids: Vec<ArticleID>),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncScrapeArticles,
-        operation: news_flash.scrap_content_articles(article_ids.to_owned(), &client).await?,
-        success_event: Event::AsyncScrapeArticlesFinished(article_ids),
-    }
-    
-
-    gen_async_call! {
-        method_name: set_article_status,
-        params: (article_ids: Vec<ArticleID>, read: Read, undoable: bool),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: undo_stack,
-        start_event: Event::AsyncArticlesSetRead,
-        operation: {
-            news_flash.set_article_read(&article_ids, read, &client).await?;
-
-            if undoable {
-                undo_stack.push(UndoOperation::ChangeRead(article_ids, read));
-            }
-        },
-
-        success_event: Event::AsyncArticlesSetReadFinished,
+    pub fn scrape_articles(&self, article_ids: Vec<ArticleID>) {
+        self.operation_context
+            .exec(ops::ScrapeArticles(article_ids))
     }
 
-    gen_async_call! {
-        method_name: set_article_marked,
-        params: (article_ids: Vec<ArticleID>, marked: Marked, undoable: bool),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: undo_stack,
-        start_event: Event::AsyncArticlesSetRead,
-        operation: {
-            news_flash.set_article_marked(&article_ids, marked, &client).await?;
-
-            if undoable && !article_ids.is_empty() {
-                undo_stack.push(
-                    UndoOperation::ChangeMarked(article_ids, marked)
-                    );
-            }
-
-        },
-
-        success_event: Event::AsyncArticlesMarkFinished,
+    pub fn set_article_status(&self, article_ids: Vec<ArticleID>, read: Read, undoable: bool) {
+        self.operation_context
+            .exec(ops::SetArticleStatus(article_ids, read, undoable))
     }
 
-    gen_async_call! {
-        method_name: tag_articles,
-        params: (article_ids: Vec<ArticleID>, tag_id: TagID, undoable: bool),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: undo_stack,
-        start_event: Event::AsyncArticleTag,
-        operation: {
-            let mut tagged_articles: Vec<ArticleID> = Default::default();
-            for article_id in article_ids {
-                    news_flash.tag_article(&article_id, &tag_id, &client).await?;
-                    tagged_articles.push(article_id);
-            }
-
-            if undoable && !tagged_articles.is_empty() {
-                undo_stack.push(UndoOperation::AddTag(tagged_articles, tag_id));
-            }
-
-        },
-        success_event: Event::AsyncArticleTagFinished,
+    pub fn set_article_marked(&self, article_ids: Vec<ArticleID>, marked: Marked, undoable: bool) {
+        self.operation_context
+            .exec(ops::SetArticleMarked(article_ids, marked, undoable))
     }
 
-    gen_async_call! {
-        method_name: untag_articles,
-        params: (article_ids: Vec<ArticleID>, tag_id: TagID, undoable: bool),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: undo_stack,
-        start_event: Event::AsyncArticleUntag,
-        operation:{
-            let mut untagged_articles: Vec<ArticleID> = Default::default();
-            for article_id in article_ids {
-                    news_flash.untag_article(&article_id, &tag_id, &client).await?;
-                    untagged_articles.push(article_id);
-            }
-
-            if undoable && !untagged_articles.is_empty() {
-                undo_stack.push(UndoOperation::RemoveTag(untagged_articles, tag_id));
-            }
-
-        },
-        success_event: Event::AsyncArticleUntagFinished,
+    pub fn tag_articles(&self, article_ids: Vec<ArticleID>, tag_id: TagID, undoable: bool) {
+        self.operation_context
+            .exec(ops::TagArticles(article_ids, tag_id, undoable))
     }
 
-    gen_async_call! {
-        method_name: add_tag,
-        params: (tag_title: String, color: Option<Color>),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncTagAdd,
-        operation: let tag = news_flash.add_tag( tag_title.as_str(), color.map(|color| color.to_string()), &client).await?,
-        success_event: Event::AsyncTagAddFinished(tag),
+    pub fn untag_articles(&self, article_ids: Vec<ArticleID>, tag_id: TagID, undoable: bool) {
+        self.operation_context
+            .exec(ops::UntagArticles(article_ids, tag_id, undoable))
     }
 
-    gen_async_call! {
-        method_name: remove_tag,
-        params: (tag_id: TagID),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncTagRemove,
-        operation: news_flash.remove_tag(&tag_id, &client).await?,
-        success_event: Event::AsyncTagRemoveFinished,
+    pub fn add_tag(&self, tag_title: String, color: Option<Color>) {
+        self.operation_context.exec(ops::AddTag(tag_title, color))
     }
 
-    gen_async_call! {
-        method_name: edit_tag,
-        params: (tag_id: TagID, new_tag_title: String, color: Option<Color>),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncTagEdit,
-        operation:
-            let tag = news_flash.edit_tag( &tag_id, new_tag_title.as_str(), &color.map(|color| color.to_string()), &client).await?,
-        success_event: Event::AsyncTagEditFinished(tag),
+    pub fn remove_tag(&self, tag_id: TagID) {
+        self.operation_context.exec(ops::RemoveTag(tag_id))
     }
 
-    gen_async_call! {
-        method_name: set_all_read,
-        params: (),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: undo_stack,
-        start_event: Event::AsyncFeedSetRead,
-        operation: {
-            let article_ids: Vec<ArticleID> = news_flash.get_articles(
-                        ArticleFilter::all_unread()).await?.into_iter().map(|article| article.article_id).collect();
-            news_flash.set_all_read(&client).await?;
-            if !article_ids.is_empty() {
-              undo_stack.push(UndoOperation::ChangeRead(article_ids, Read::Read));
-            }
-        },
-        success_event: Event::AsyncSetAllReadFinished,
+    pub fn edit_tag(&self, tag_id: TagID, new_tag_title: String, color: Option<Color>) {
+        self.operation_context
+            .exec(ops::EditTag(tag_id, new_tag_title, color))
     }
 
-    gen_async_call! {
-        method_name: set_feed_read,
-        params: (feed_id: FeedID),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: undo_stack,
-        start_event: Event::AsyncFeedSetRead,
-        operation: {
-            let feed_id = [feed_id];
-            let article_ids: Vec<ArticleID> = news_flash.get_articles(
-                        ArticleFilter::feed_unread(&feed_id[0])).await?
-                .into_iter().map(|article| article.article_id).collect();
-            news_flash.set_feed_read(&feed_id, &client).await?;
-            if !article_ids.is_empty() {
-                undo_stack.push(UndoOperation::ChangeRead(
-                        article_ids, Read::Read,));
-            }
-        }, 
-        success_event: Event::AsyncFeedSetReadFinished,
+    pub fn set_all_read(&self) {
+        self.operation_context.exec(ops::SetAllRead)
     }
 
-    gen_async_call! {
-        method_name: set_category_read,
-        params: (category_id: CategoryID),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: undo_stack,
-        start_event: Event::AsyncCategorySetRead,
-        operation: {
-            let category_id = [category_id];
-            let article_ids: Vec<ArticleID> = news_flash.get_articles(
-                        ArticleFilter::category_unread(&category_id[0])).await?.into_iter().map(|article| article.article_id).collect();
-            news_flash.set_category_read(&category_id, &client).await?;
-            if !article_ids.is_empty() {
-                undo_stack.push(UndoOperation::ChangeRead(
-                        article_ids, Read::Read,));
-            }
-
-        },
-        success_event: Event::AsyncCategorySetReadFinished,
+    pub fn set_feed_read(&self, feed_id: FeedID) {
+        self.operation_context.exec(ops::SetFeedRead(feed_id))
     }
 
-    gen_async_call! {
-        method_name: set_tag_read,
-        params: (tag_id: TagID),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: undo_stack,
-        start_event: Event::AsyncTagSetRead,
-        operation: {
-
-            let tag_id = [tag_id];
-            let article_ids: Vec<ArticleID> = news_flash.get_articles(
-                        ArticleFilter::tag_unread(&tag_id[0])).await?.into_iter().map(|article| article.article_id).collect();
-            news_flash.set_tag_read(&tag_id, &client).await?;
-
-            if !article_ids.is_empty() {
-                undo_stack.push(UndoOperation::ChangeRead(
-                        article_ids, Read::Read,));
-
-            }
-
-
-        },
-
-        success_event: Event::AsyncTagSetReadFinished,
+    pub fn set_category_read(&self, category_id: CategoryID) {
+        self.operation_context
+            .exec(ops::SetCategoryRead(category_id))
     }
 
-    gen_async_call! {
-        method_name: add_feed,
-        params: (url: Url, title: Option<String>, category_id: Option<CategoryID>),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncFeedAdd,
-        operation: let (feed, .. ) = news_flash.add_feed(&url, title, category_id, &client).await?,
-        success_event: Event::AsyncFeedAddFinished(feed),
+    pub fn set_tag_read(&self, tag_id: TagID) {
+        self.operation_context.exec(ops::SetTagRead(tag_id))
     }
 
-    gen_async_call! {
-        method_name: discover_feeds,
-        params: (label: Option<String>, url: Url),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncDiscoverFeeds,
-        operation: let discover_result = {
-            let semaphore = news_flash.get_semaphore();
-            news_flash::feed_parser::discover_and_parse_feed(&url, &FeedID::new(url.as_str()), None, semaphore, &client).await?
-        },
-        success_event: Event::AsyncDiscoverFeedsFinished(label, discover_result),
+    pub fn add_feed(&self, url: Url, title: Option<String>, category_id: Option<CategoryID>) {
+        self.operation_context
+            .exec(ops::AddFeed(url, title, category_id))
     }
 
-    gen_async_call! {
-        method_name: fetch_feed,
-        params: (feed_id: FeedID),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncFeedFetch,
-        operation: let fetched = news_flash.fetch_feed(&feed_id, &client, Default::default()).await?,
-        success_event: Event::AsyncFeedFetchFinished(feed_id, fetched),
+    pub fn discover_feeds(&self, label: Option<String>, url: Url) {
+        self.operation_context.exec(ops::DiscoverFeeds(label, url))
     }
 
-    gen_async_call! {
-        method_name: add_category,
-        params: (title: String, parent : Option<CategoryID>),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncCategoryAdd,
-        operation: let (category, .. ) = news_flash.add_category(&title, parent.as_ref(), &client).await?,
-        success_event: Event::AsyncCategoryAddFinished(category),
+    pub fn fetch_feed(&self, feed_id: FeedID) {
+        self.operation_context.exec(ops::FetchFeed(feed_id))
     }
 
-    gen_async_call! {
-        method_name: rename_feed,
-        params: (feed_id: FeedID, title: String),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncFeedRename,
-        operation: let feed = news_flash.rename_feed(&feed_id, title.as_str(), &client).await?,
-        success_event: Event::AsyncRenameFeedFinished(feed),
+    pub fn add_category(&self, title: String, parent: Option<CategoryID>) {
+        self.operation_context.exec(ops::AddCategory(title, parent))
     }
 
-    gen_async_call! {
-        method_name: rename_category,
-        params: (category_id: CategoryID, title: String),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncCategoryRename,
-        operation: let category = news_flash.rename_category(&category_id, title.as_str(), &client).await?,
-        success_event: Event::AsyncCategoryRenameFinished(category),
+    pub fn rename_feed(&self, feed_id: FeedID, title: String) {
+        self.operation_context.exec(ops::RenameFeed(feed_id, title))
     }
 
-    gen_async_call! {
-        method_name: remove_category,
-        params: (category_id: CategoryID, remove_children: bool),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncCategoryRemove,
-        operation: news_flash.remove_category(&category_id, remove_children, &client).await?,
-        success_event: Event::AsyncCategoryRemoveFinished,
+    pub fn rename_category(&self, category_id: CategoryID, title: String) {
+        self.operation_context
+            .exec(ops::RenameCategory(category_id, title))
     }
 
-    gen_async_call! {
-        method_name: remove_feed,
-        params: (feed_id: FeedID),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncFeedRemove,
-        operation: news_flash.remove_feed(&feed_id, &client).await?,
-        success_event: Event::AsyncFeedRemoveFinished,
+    pub fn remove_category(&self, category_id: CategoryID, remove_children: bool) {
+        self.operation_context
+            .exec(ops::RemoveCategory(category_id, remove_children))
     }
 
-    gen_async_call! {
-        method_name: edit_feed_url,
-        params: (feed_id: FeedID, new_url: String),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncFeedUrlChange,
-        operation: news_flash.edit_feed_url(&feed_id, &new_url, &client).await?,
-        success_event: Event::AsyncFeedUrlChangeFinished,
+    pub fn remove_feed(&self, feed_id: FeedID) {
+        self.operation_context.exec(ops::RemoveFeed(feed_id))
     }
 
-    gen_async_call! {
-        method_name: move_feed,
-        params: (from_feed_mapping: FeedMapping, to_feed_mapping: FeedMapping),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncFeedMove,
-        operation: news_flash.move_feed(&from_feed_mapping, &to_feed_mapping, &client).await?,
-        success_event: Event::AsyncFeedMoveFinished,
+    pub fn edit_feed_url(&self, feed_id: FeedID, new_url: String) {
+        self.operation_context
+            .exec(ops::EditFeedUrl(feed_id, new_url))
     }
 
-    gen_async_call! {
-        method_name: move_category,
-        params: (category_mapping: CategoryMapping),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncCategoryMove,
-        operation: news_flash.move_category(&category_mapping, &client).await?,
-        success_event: Event::AsyncCategoryMoveFinished,
+    pub fn move_feed(&self, from_feed_mapping: FeedMapping, to_feed_mapping: FeedMapping) {
+        self.operation_context
+            .exec(ops::MoveFeed(from_feed_mapping, to_feed_mapping))
     }
 
-    gen_async_call! {
-        method_name: import_opml,
-        params: (opml: String, parse_all_feeds: bool),
-        news_flash_var: news_flash,
-        client_var: client,
-        undo_stack_var: _undo_stack,
-        start_event: Event::AsyncImportOpml,
-        operation: news_flash.import_opml(&opml, parse_all_feeds, &client).await?,
-        success_event: Event::AsyncImportOpmlFinished,
+    pub fn move_category(&self, category_mapping: CategoryMapping) {
+        self.operation_context
+            .exec(ops::MoveCategory(category_mapping))
     }
 
-    #[rustfmt::skip]        
+    pub fn import_opml(&self, opml: String, parse_all_feeds: bool) {
+        self.operation_context
+            .exec(ops::ImportOpml(opml, parse_all_feeds))
+    }
+
     pub fn logout(&self) {
-        let news_flash_lock = self.news_flash_lock.clone();
-        let client_lock = self.client_lock.clone();
-        let message_sender = self.message_sender.clone();
-        let async_operation_mutex = self.async_operation_mutex.clone();
-
-        tokio::spawn(async move {
-            let _lock = async_operation_mutex.lock().await;
-
-            if let Err(e) = async {
-                message_sender.send(Message::Event(Event::AsyncLogout)).map_err(|send_error|
-                    color_eyre::eyre::eyre!(send_error))?;
-
-                let mut news_flash = news_flash_lock.write().await;
-                let client = client_lock.read().await;
-
-                news_flash.logout(&client).await?;
-
-                message_sender.send(Message::Event(Event::AsyncLogoutFinished)).map_err(|send_error|
-                    color_eyre::eyre::eyre!(send_error))?;
-                Ok::<(), AsyncOperationError>(())
-            }.await{
-                error!("Async call logout failed: {}", e,);
-                let _ = message_sender.send(Message::Event(Event::AsyncOperationFailed( e,
-                            Box::new(Event::AsyncLogout),)));
-            }
-        });
+        self.operation_context.exec(ops::Logout)
     }
 
-
-    pub fn pipe(&self, article: news_flash::models::Article, fat_article: Option<news_flash::models::FatArticle>, in_target: PipeTarget, out_target: PipeTarget, command: String)  {
-        let news_flash_lock = self.news_flash_lock.clone();
-        let client_lock = self.client_lock.clone();
-        let message_sender = self.message_sender.clone();
-        let async_operation_mutex = self.async_operation_mutex.clone();
-            tokio::spawn(async move {
-                let _lock = async_operation_mutex.lock().await;
-                if let Err(e) = async {
-                     message_sender.send(Message::Event(Event::AsyncPipeArticle)).map_err(|send_error|
-                         color_eyre::eyre::eyre!(send_error))?;
-                
-                     let client = client_lock.read().await;
-
-                     let (command, args) = prepare_command(&command)?;
-
-                     let input = match in_target {
-                         PipeTarget::Null => "".into(),
-                         target @ (PipeTarget::Html | PipeTarget::Markdown) => {
-                             let fat_article = match fat_article {
-                                 Some(fat_article) => fat_article,
-                                 None => {
-                                     let news_flash = news_flash_lock.read().await;
-                                     let _stderr_redirect = crate::utils::prelude::StderrRedirect::new();
-                                     news_flash.scrap_content_article(&article.article_id, &client).await?
-                                 }
-
-                             };
-
-                             let html = fat_article.scraped_content.as_deref().unwrap_or("no scraped content available").to_string();
-
-                             if matches!(target, PipeTarget::Html) {
-                                 html
-                             } else {
-                                 html_to_markdown_rs::convert(&html,
-                                     <html_to_markdown_rs::ConversionOptions as Default>::default()).map_err(|e|
-                                     AsyncOperationError::Report(color_eyre::eyre::eyre!("Unable to convert HTML to Markdown: {e}")))?
-                                     .content.ok_or(color_eyre::eyre::eyre!("unable to HTML to Markdown"))?
-                             }
-                         },
-                     };
-
-                     let mut child = tokio::process::Command::new(command)
-                         .args(args)
-                         .stdin(Stdio::piped())
-                         .stdout(Stdio::piped())
-                         .stderr(Stdio::piped())
-                         .spawn().map_err(|e| AsyncOperationError::Report(color_eyre::eyre::eyre!("Could not execute pipe command: {e}")))?;
-
-                     // Write input to stdin
-                     if let Some(mut stdin) = child.stdin.take() {
-                         use tokio::io::AsyncWriteExt;
-                         stdin.write_all(input.as_bytes()).await.map_err(|e| AsyncOperationError::Report(color_eyre::eyre::eyre!("Failed to write to stdin: {e}")))?;
-                         // Drop stdin to signal EOF
-                         drop(stdin);
-                     }
-
-                     // Wait for the command to finish and capture output
-                     let result = child.wait_with_output().await.map_err(|e| AsyncOperationError::Report(color_eyre::eyre::eyre!("Failed to wait for command: {e}")))?;
-
-                     let output = String::from_utf8_lossy(&result.stdout).to_string();
-                     let error = String::from_utf8_lossy(&result.stderr).to_string();
-
-                     let error = if error.is_empty() {
-                         None
-                     } else {
-                         Some(error)
-                     };
-
-                     let markdown = match out_target {
-                         PipeTarget::Null => None,
-                         PipeTarget::Html => {
-                                 Some(html_to_markdown_rs::convert(&output,
-                                     <html_to_markdown_rs::ConversionOptions as Default>::default()).map_err(|e|
-                                     AsyncOperationError::Report(color_eyre::eyre::eyre!("Unable to convert HTML to Markdown: {e}")))?
-                                     .content.ok_or(color_eyre::eyre::eyre!("unable to HTML to Markdown"))?)
-                         }
-                         PipeTarget::Markdown => Some(output),
-                     };
-                
-                     message_sender.send(Message::Event(Event::AsyncPipeArticleFinished(article.article_id, result.status, markdown, error))).map_err(|send_error| color_eyre::eyre::eyre!(send_error))?;
-                     Ok::<(), AsyncOperationError>(())
-                }.await{
-                     error!("Async call pipe failed: {e}");
-                     let _ = message_sender.send(Message::Event(Event::AsyncOperationFailed( e,
-                                 Box::new(Event::AsyncPipeArticle),)));
-                }
-            });
-
+    pub fn pipe(
+        &self,
+        article: news_flash::models::Article,
+        fat_article: Option<news_flash::models::FatArticle>,
+        in_target: PipeTarget,
+        out_target: PipeTarget,
+        command: String,
+    ) {
+        self.operation_context.exec(ops::Pipe {
+            article,
+            fat_article,
+            in_target,
+            out_target,
+            command,
+        })
     }
 
     pub async fn undo_last_operation(&self) -> Option<UndoOperation> {
@@ -734,82 +311,22 @@ impl NewsFlashUtils {
         last_operation
     }
 
-    pub fn fetch_image_with_cache(&self, url: &str, max_width: u32, max_height: u32, border_radius: u32, shadow_color: Color, shadow_width: u32) {
-        let url = url.to_string();
-        let message_sender = self.message_sender.clone();
-        let count_semaphore = Arc::clone(&self.client_get_request_semaphore);
-        let client_lock = Arc::clone(&self.client_lock);
-        let image_cache_lock = Arc::clone(&self.image_cache);
-
-        tokio::spawn(async move {
-            if let Err(error) = async {
-
-
-                let image_cache = image_cache_lock.read().await;
-                let cached_image = image_cache.get(&url.to_owned());
-                drop(image_cache);
-
-                let image: Arc<DynamicImage> = {
-                    if let Some(image) = cached_image {
-                        image
-                    } else {
-                        let _permit = count_semaphore
-                            .acquire_owned()
-                            .await
-                            .map_err(|error| color_eyre::eyre::eyre!("unable to acquire lock: {error}"))?;
-                        let client = client_lock.read().await;
-
-                        let response = client.get(&url).send().await?;
-
-                        if !response.status().is_success() {
-                            Err(color_eyre::eyre::eyre!(response.status().to_string()))?
-                        }
-
-                        // now get the binary data
-                        let bytes = Cursor::new(response.bytes().await.map_err(|error| {
-                            color_eyre::eyre::eyre!("couldn't read image data from response: {error}")
-                        })?);
-
-                        // try to read into a image
-                        let mut image = ImageReader::new(bytes)
-                            .with_guessed_format()
-                            .map_err(|error| {
-                                color_eyre::eyre::eyre!("unable to guess image format: {error}")
-                            })?
-                        .decode()
-                            .map_err(|error| color_eyre::eyre::eyre!("unable to decode image: {error}"))?;
-
-                        if image.width()+shadow_width > max_width || image.height()+shadow_width > max_height {
-                            image = spawn_blocking(move ||{
-                                image.resize(max_width.saturating_sub(shadow_width), max_height.saturating_sub(shadow_width), imageops::FilterType::Nearest)
-
-                            }).await.map_err(|error| color_eyre::eyre::eyre!("unable to resize image: {error}"))?;
-
-                        }
-
-                        let image_arc = Arc::new(image);
-                        image_cache_lock.write().await.insert(url.to_owned(), Arc::clone(&image_arc));
-                        image_arc
-                    }
-                };
-
-                let image = spawn_blocking(move || {
-                    add_drop_shadow(&image, shadow_color, shadow_width, border_radius)
-                }).await.map_err(|error| color_eyre::eyre::eyre!("unable to add border to image: {error}"))?;
-
-                message_sender
-                    .send(Message::Event(Event::AsyncImageFetchFinished(url.to_owned(), image)))
-                    .map_err(|send_error| {
-                        color_eyre::eyre::eyre!("internal error: {send_error}")
-                    })?;
-
-                Ok::<(), AsyncOperationError>(())
-            }
-            .await
-            {
-                log::error!("failed to fetch image: {error}");
-                let _ = message_sender.send(Message::Event(Event::AsyncImageFetchFailed(url, error)));
-            }
+    pub fn fetch_image_with_cache(
+        &self,
+        url: &str,
+        max_width: u32,
+        max_height: u32,
+        border_radius: u32,
+        shadow_color: Color,
+        shadow_width: u32,
+    ) {
+        self.operation_context.exec(ops::FetchImageWithCache {
+            url: url.to_owned(),
+            max_width,
+            max_height,
+            border_radius,
+            shadow_color,
+            shadow_width,
         });
     }
 

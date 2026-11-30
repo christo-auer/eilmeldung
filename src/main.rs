@@ -6,6 +6,7 @@ mod logging;
 mod login;
 mod messages;
 mod newsflash_utils;
+mod operations;
 mod query;
 mod ui;
 mod undo;
