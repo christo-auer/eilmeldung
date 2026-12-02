@@ -104,9 +104,16 @@ impl ArticleContentModelData {
     }
 
     fn fat_article_to_markdown(fat_article: &FatArticle) -> Option<String> {
-        let html = fat_article.scraped_content.as_deref()?;
+        let content = fat_article
+            .scraped_content
+            .as_deref()
+            .or(fat_article.html.as_deref())
+            .or(fat_article.plain_text.as_deref())
+            .or(fat_article.scraped_plain_text.as_deref())
+            .or(fat_article.summary.as_deref())
+            .unwrap_or_default();
 
-        html_to_markdown_rs::convert(html, ConversionOptions::default())
+        html_to_markdown_rs::convert(content, ConversionOptions::default())
             .ok()
             .and_then(|result| result.content)
     }
@@ -152,7 +159,7 @@ impl ArticleContentModelData {
         }
 
         match loaded_article.body {
-            ArticleBody::Summary => {
+            ArticleBody::Summary | ArticleBody::Fat { .. } => {
                 if let Some(markdown_content) = Self::fat_article_to_markdown(&fat_article) {
                     loaded_article.body = ArticleBody::Fat {
                         fat_article,
@@ -164,13 +171,7 @@ impl ArticleContentModelData {
                     ModelState::Clean
                 }
             }
-            _ => {
-                log::debug!(
-                    "received fat article again => ignoring {fat_article:?} vs {:?}",
-                    loaded_article.body
-                );
-                ModelState::Clean
-            }
+            ArticleBody::Piped { .. } => ModelState::Clean,
         }
     }
 
