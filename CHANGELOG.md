@@ -16,6 +16,9 @@
     - and for `-` you get the key bindings for the height of the article list
     - of course you can define your own keybindings for your favorite layout configurations, e.g., `"your keybinding here" = ["in feeds resize 5", "in articles resize 3"]` and with `"..." = ["in feeds resize", "in artciles resize"]` to go back to the default settings
     - check out `docs/keybindings.md` *Resizing Panels* for more information
+- eilmeldung now displays rich content served from your RSS provider if available
+  - if you scrape the article (press `x`), it will switch to the scraped content and display a little newspaper icon
+  - remember, if you don't want to automatically scrape articles when the content panel is selected, set `auto_scrape = false`
 - You won't believe this but the display style of links, urls and hints in articles was not configurable! I made up for this by introducing new style settings `link_*`
 - in order to make image fetching faster, *eilmeldung* uses an in-memory HTTP cache whose size you can set with `article_images_cache_size` (`512MiB` by default).
 - bugfix: 

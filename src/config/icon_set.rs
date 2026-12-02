@@ -27,6 +27,7 @@ pub struct IconSet {
     loading: Option<char>,
     image_failed: Option<char>,
     comments: Option<char>,
+    scraped: Option<char>,
 
     // Feed and List Labels
     feeds: Option<char>,
@@ -98,6 +99,7 @@ impl IconSet {
     icon_property!(loading, '', '»');
     icon_property!(image_failed, '󰋮', '?');
     icon_property!(comments, '󰅺', 'c');
+    icon_property!(scraped, '', 's');
 
     // Feed and List Labels
     icon_property!(feeds, '󱀂', 'A');

@@ -797,12 +797,14 @@ All default values can be found in `examples/default-config.toml`
 
 ## Article Content 
 
-| Name           | Description                    |
-| ---            | ---                            |
-| `image`        | link to image                  |
-| `url`          | link to site                   |
-| `loading`      | Loading (e.g., Image)          |
-| `image_failed` | Image which couldn't be loaded |
+| Name           | Description                             |
+| ---            | ---                                     |
+| `image`        | link to image                           |
+| `url`          | link to site                            |
+| `loading`      | Loading (e.g., Image)                   |
+| `image_failed` | Image which couldn't be loaded          |
+| `scraped`      | Scraped content available and displayed |
+
   ## Feed and List Labels
 
 | Name          | Description                    |

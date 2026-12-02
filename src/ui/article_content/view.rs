@@ -43,7 +43,7 @@ impl HintTarget {
 struct RenderKey {
     article_id: ArticleID,
     width: u16,
-    content: String,
+    markdown_content: String,
 }
 
 struct RenderCache {
@@ -160,7 +160,7 @@ impl ArticleContentViewData {
             .map(|loaded_article| RenderKey {
                 article_id: loaded_article.article_id().to_owned(),
                 width,
-                content: loaded_article.content().to_owned(),
+                markdown_content: loaded_article.content().to_owned(),
             });
 
         if self
@@ -180,7 +180,7 @@ impl ArticleContentViewData {
 
         let (render_result, image_store, hint_url_map) = Self::generate_content_render_cache(
             self.picker().to_owned(),
-            &render_key.content,
+            &render_key.markdown_content,
             width,
             config,
         );
@@ -268,7 +268,7 @@ impl ArticleContentViewData {
         );
         let feed_label = &loaded_article.feed().label;
 
-        let mut tags_and_enclosures = loaded_article
+        let mut status_icons = loaded_article
             .tags()
             .iter()
             .flat_map(|tag| {
@@ -283,31 +283,49 @@ impl ArticleContentViewData {
             .as_ref()
             .is_some_and(|a| a.article.comments_url.is_some())
         {
-            tags_and_enclosures.extend(to_bubble(
+            status_icons.extend(to_bubble(
                 Span::styled(
                     config.icon_set.comments_icon().to_string(),
                     config.theme.paragraph(),
                 ),
                 config,
             ));
-            tags_and_enclosures.push(Span::from(" "));
+            status_icons.push(Span::from(" "));
         }
 
-        tags_and_enclosures.append(&mut to_enclosure_bubble(
+        if model_data
+            .loaded_article()
+            .as_ref()
+            .and_then(|a| a.body.fat_article())
+            .is_some_and(|fat_article| {
+                fat_article.scraped_content.is_some() || fat_article.scraped_plain_text.is_some()
+            })
+        {
+            status_icons.extend(to_bubble(
+                Span::styled(
+                    config.icon_set.scraped_icon().to_string(),
+                    config.theme.paragraph(),
+                ),
+                config,
+            ));
+            status_icons.push(Span::from(" "));
+        }
+
+        status_icons.append(&mut to_enclosure_bubble(
             config,
             loaded_article.enclosures(),
             |enclosure| enclosure.is_video(),
             config.icon_set.enclosure_video_icon(),
         ));
 
-        tags_and_enclosures.append(&mut to_enclosure_bubble(
+        status_icons.append(&mut to_enclosure_bubble(
             config,
             loaded_article.enclosures(),
             |enclosure| enclosure.is_image(),
             config.icon_set.enclosure_image_icon(),
         ));
 
-        tags_and_enclosures.append(&mut to_enclosure_bubble(
+        status_icons.append(&mut to_enclosure_bubble(
             config,
             loaded_article.enclosures(),
             |enclosure| enclosure.is_audio(),
@@ -355,7 +373,7 @@ impl ArticleContentViewData {
             title_line,
             Line::styled(title, config.theme.paragraph()),
             Line::styled(author, config.theme.paragraph()),
-            Line::from(tags_and_enclosures),
+            Line::from(status_icons),
         ];
 
         summary_lines
