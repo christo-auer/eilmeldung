@@ -62,7 +62,6 @@ pub fn build_client(timeout_duration: Duration) -> color_eyre::Result<Client> {
     Ok(builder.build()?)
 }
 
-#[rustfmt::skip]
 impl NewsFlashUtils {
     pub fn new(
         config: &Config,
@@ -75,9 +74,9 @@ impl NewsFlashUtils {
         let news_flash_lock = Arc::new(RwLock::new(news_flash));
         let client_lock = Arc::new(RwLock::new(client));
         let undo_stack_lock = Arc::new(RwLock::new(Vec::new()));
-        let client_get_request_semaphore= Arc::new(Semaphore::new(5));
+        let client_get_request_semaphore = Arc::new(Semaphore::new(5));
         let image_cache = Arc::new(RwLock::new(
-                mini_moka::sync::CacheBuilder::new(config.article_images_cache_size.as_u64())
+            mini_moka::sync::CacheBuilder::new(config.article_images_cache_size.as_u64())
                 .weigher(|_: &String, dynamic_image: &Arc<DynamicImage>| {
                     dynamic_image.width() * dynamic_image.height()
                 })
@@ -102,7 +101,7 @@ impl NewsFlashUtils {
         }
     }
 
-    pub async fn rebuild_client(&self, timeout_duration: Duration) -> color_eyre::Result<()>{
+    pub async fn rebuild_client(&self, timeout_duration: Duration) -> color_eyre::Result<()> {
         info!("rebuilding reqwest client");
         let mut client = self.client_lock.write().await;
         *client = build_client(timeout_duration)?;
@@ -113,7 +112,7 @@ impl NewsFlashUtils {
     pub async fn relogin(&self) -> bool {
         let mut news_flash = self.news_flash_lock.write().await;
         let client = self.client_lock.read().await;
-        
+
         if let Some(login_data) = news_flash.get_login_data().await {
             info!("Attempting re-login to refresh session");
             match news_flash.login(login_data, &client).await {
@@ -290,22 +289,23 @@ impl NewsFlashUtils {
     }
 
     pub async fn undo_last_operation(&self) -> Option<UndoOperation> {
-
         let last_operation = {
             let mut undo_stack = self.undo_stack_lock.write().await;
             undo_stack.pop()
         };
 
         if let Some(last_operation) = last_operation.clone() {
-
             use UndoOperation as O;
             match last_operation {
-                O::ChangeRead(article_ids, read) => self.set_article_status(article_ids, read.invert(), false),
-                O::ChangeMarked(article_ids, marked) => self.set_article_marked(article_ids, marked.invert(), false),
+                O::ChangeRead(article_ids, read) => {
+                    self.set_article_status(article_ids, read.invert(), false)
+                }
+                O::ChangeMarked(article_ids, marked) => {
+                    self.set_article_marked(article_ids, marked.invert(), false)
+                }
                 O::AddTag(article_ids, tag_id) => self.untag_articles(article_ids, tag_id, false),
                 O::RemoveTag(article_ids, tag_id) => self.tag_articles(article_ids, tag_id, false),
             }
-
         }
 
         last_operation
@@ -391,59 +391,59 @@ impl NewsFlashUtils {
             NewsFlashError::Database(database_error) => {
                 format!("Database error ({}).", Self::get_root_cause_message(&database_error))
             }
-            
+
             NewsFlashError::API(feed_api_error) => {
                 format!("API error ({})", Self::get_root_cause_message(&feed_api_error))
             }
-            
+
             NewsFlashError::IO(error) => {
                 format!("IO error ({})", Self::get_root_cause_message(&error))
             }
-            
+
             NewsFlashError::LoadBackend => {
                 "Failed to load NewsFlash backend.".to_string()
             }
-            
+
             NewsFlashError::Icon(fav_icon_error) => {
                 format!("Favicon error: {}.", fav_icon_error)
             }
-            
+
             NewsFlashError::Url(parse_error) => {
                 format!("Invalid URL format: {}", parse_error)
             }
-            
+
             NewsFlashError::NotLoggedIn => {
                 "You need be logged in to perform this action. Please log in first.".to_string()
             }
-            
+
             NewsFlashError::Thumbnail => {
                 "Failed to load or generate thumbnail image for the article.".to_string()
             }
-            
+
             NewsFlashError::OPML(error) => {
                 format!("OPML file processing failed: {}. The file may be corrupted or invalid.", error)
             }
-            
+
             NewsFlashError::ImageDownload(image_download_error) => {
                 format!("Failed to download images for article: {}", image_download_error)
             }
-            
+
             NewsFlashError::GrabContent => {
                 "Failed to download full article content.".to_string()
             }
-            
+
             NewsFlashError::Semaphore(acquire_error) => {
                 format!("Unable to start concurrent operation: {}", acquire_error)
             }
-            
+
             NewsFlashError::Syncing => {
                 "Cannot perform this operation while syncing feeds. Please wait for sync to complete.".to_string()
             }
-            
+
             NewsFlashError::Offline => {
                 "Cannot perform this operation while offline.".to_string()
             }
-            
+
             NewsFlashError::Unknown => {
                 "An unknown error occurred.".to_string()
             }
@@ -456,29 +456,30 @@ impl NewsFlashUtils {
 
     pub async fn get_feeds(news_flash: &NewsFlash) -> color_eyre::Result<GetFeedsResult> {
         let (feeds, feed_mapping) = news_flash.get_feeds().await?;
-        let feed_for_feed_id = NewsFlashUtils::generate_id_map(&feeds, |feed| feed.feed_id.to_owned());
+        let feed_for_feed_id =
+            NewsFlashUtils::generate_id_map(&feeds, |feed| feed.feed_id.to_owned());
         let feed_mapping_for_feed_id =
             NewsFlashUtils::generate_id_map(&feed_mapping, |mapping| mapping.feed_id.to_owned());
         Ok((feeds, feed_for_feed_id, feed_mapping_for_feed_id))
     }
 
-    pub async fn get_categories(news_flash: &NewsFlash,) -> color_eyre::Result<GetCategoriesResult>
-    {
+    pub async fn get_categories(news_flash: &NewsFlash) -> color_eyre::Result<GetCategoriesResult> {
         let (categories, category_mapping) = news_flash.get_categories().await?;
-        let category_for_category_id =
-            NewsFlashUtils::generate_id_map(&categories, |category| category.category_id.to_owned());
+        let category_for_category_id = NewsFlashUtils::generate_id_map(&categories, |category| {
+            category.category_id.to_owned()
+        });
         let category_mapping_for_category_id =
             NewsFlashUtils::generate_id_map(&category_mapping, |category_mapping| {
                 category_mapping.category_id.to_owned()
             });
         Ok((
-                categories,
-                category_for_category_id,
-                category_mapping_for_category_id,
+            categories,
+            category_for_category_id,
+            category_mapping_for_category_id,
         ))
     }
 
-    pub async fn get_tags(news_flash: &NewsFlash,) -> color_eyre::Result<GetTagsResult> {
+    pub async fn get_tags(news_flash: &NewsFlash) -> color_eyre::Result<GetTagsResult> {
         let tags = news_flash.get_tags().await?;
         let tag_for_tag_id = NewsFlashUtils::generate_id_map(&tags, |tag| tag.tag_id.to_owned());
         Ok((tags, tag_for_tag_id))
@@ -488,12 +489,12 @@ impl NewsFlashUtils {
         feeds: &mut [Feed],
         categories: &mut [Category],
         feed_mapping_for_feed_id: &std::collections::HashMap<
-        news_flash::models::FeedID,
-        news_flash::models::FeedMapping,
+            news_flash::models::FeedID,
+            news_flash::models::FeedMapping,
         >,
         category_mapping_for_category_id: &std::collections::HashMap<
-        news_flash::models::CategoryID,
-        news_flash::models::CategoryMapping,
+            news_flash::models::CategoryID,
+            news_flash::models::CategoryMapping,
         >,
     ) {
         let category_cmp = |c1: Option<&CategoryID>, c2: Option<&CategoryID>| {
@@ -521,11 +522,11 @@ impl NewsFlashUtils {
                 feed_mapping_for_f1.map(|mapping| &mapping.category_id),
                 feed_mapping_for_f2.map(|mapping| &mapping.category_id),
             )
-                .then(
-                    feed_mapping_for_f1
+            .then(
+                feed_mapping_for_f1
                     .map(|feed_mapping| feed_mapping.sort_index)
                     .cmp(&feed_mapping_for_f2.map(|feed_mapping| feed_mapping.sort_index)),
-                )
+            )
         });
     }
 
@@ -536,10 +537,11 @@ impl NewsFlashUtils {
         feed_mapping_for_feed_id
             .iter()
             .filter_map(|(feed_id, feed_mapping)| {
-                category_for_category_id.get(&feed_mapping.category_id)
+                category_for_category_id
+                    .get(&feed_mapping.category_id)
                     .map(|category| (feed_id.to_owned(), category.to_owned()))
             })
-        .collect::<HashMap<FeedID, Category>>()
+            .collect::<HashMap<FeedID, Category>>()
     }
 
     pub fn get_parent_category_id_for_category_id(
@@ -551,39 +553,59 @@ impl NewsFlashUtils {
             .filter_map(|category| {
                 category_mapping_for_category_id
                     .get(&category.category_id)
-                    .map(|category_mapping| (category.category_id.to_owned(), category_mapping.parent_id.to_owned()))
+                    .map(|category_mapping| {
+                        (
+                            category.category_id.to_owned(),
+                            category_mapping.parent_id.to_owned(),
+                        )
+                    })
             })
-        .collect::<HashMap<CategoryID, CategoryID>>()
+            .collect::<HashMap<CategoryID, CategoryID>>()
     }
 
-    pub async fn get_tags_for_all_articles(news_flash: &NewsFlash) -> color_eyre::Result<HashMap<ArticleID, Vec<TagID>>> {
-
+    pub async fn get_tags_for_all_articles(
+        news_flash: &NewsFlash,
+    ) -> color_eyre::Result<HashMap<ArticleID, Vec<TagID>>> {
         let article_ids = news_flash.get_article_ids(Default::default()).await?;
         NewsFlashUtils::get_tags_for_article(news_flash, &article_ids).await
     }
 
-    pub async fn get_tags_for_article(news_flash: &NewsFlash, article_ids: &[ArticleID]) -> color_eyre::Result<HashMap<ArticleID, Vec<TagID>>> {
-        Ok(
-            join_all(
-                article_ids.iter()
-                .map(
-                    async |article_id| {
-                        news_flash
-                            .get_tags_of_article(article_id).await
-                            .map(|tags| (article_id.to_owned(), tags.into_iter().map(|tag| tag.tag_id).collect()))
-                    }
-                )).await.into_iter()
-            .collect::<Result<HashMap<ArticleID, Vec<TagID>>,_>>()?)
+    pub async fn get_tags_for_article(
+        news_flash: &NewsFlash,
+        article_ids: &[ArticleID],
+    ) -> color_eyre::Result<HashMap<ArticleID, Vec<TagID>>> {
+        Ok(join_all(article_ids.iter().map(async |article_id| {
+            news_flash
+                .get_tags_of_article(article_id)
+                .await
+                .map(|tags| {
+                    (
+                        article_id.to_owned(),
+                        tags.into_iter().map(|tag| tag.tag_id).collect(),
+                    )
+                })
+        }))
+        .await
+        .into_iter()
+        .collect::<Result<HashMap<ArticleID, Vec<TagID>>, _>>()?)
     }
 
-    pub async fn get_articles_for_tag_id(news_flash: &NewsFlash, tag_ids: &[TagID]) -> color_eyre::Result<HashMap<TagID, Vec<ArticleID>>> {
-        Ok(
-
-            join_all(
-        tag_ids.iter()
-            .map(async |tag_id|
-                news_flash.get_article_ids(ArticleFilter { tags: Some(vec![tag_id.to_owned()]), ..Default::default() }).await.map(|article_ids| (tag_id.to_owned(), article_ids)))
-            ).await.into_iter().collect::<Result<HashMap<TagID, Vec<ArticleID>>,_>>()?)
+    pub async fn get_articles_for_tag_id(
+        news_flash: &NewsFlash,
+        tag_ids: &[TagID],
+    ) -> color_eyre::Result<HashMap<TagID, Vec<ArticleID>>> {
+        Ok(join_all(tag_ids.iter().map(async |tag_id| {
+            news_flash
+                .get_article_ids(ArticleFilter {
+                    tags: Some(vec![tag_id.to_owned()]),
+                    ..Default::default()
+                })
+                .await
+                .map(|article_ids| (tag_id.to_owned(), article_ids))
+        }))
+        .await
+        .into_iter()
+        .collect::<Result<HashMap<TagID, Vec<ArticleID>>, _>>()?)
     }
 }
 
