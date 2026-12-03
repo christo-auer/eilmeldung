@@ -1737,7 +1737,6 @@ version = "1.10.1"
 dependencies = [
  "arboard",
  "async-trait",
- "bytes",
  "bytesize",
  "claims",
  "clap",
