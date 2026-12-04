@@ -774,7 +774,7 @@ impl Command {
     pub(crate) fn is_async(&self) -> bool {
         use Command as C;
         match self {
-            C::FeedListSync
+            C::FeedListSync(..)
             | C::Add(..)
             | C::FeedListTagChangeColor(..)
             | C::FeedListRenameEntity(..)

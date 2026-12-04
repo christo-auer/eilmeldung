@@ -747,7 +747,7 @@ impl MessageReceiver for FeedList {
                     .unwrap_or(false)
             {
                 self.message_sender
-                    .send(Message::Command(Command::FeedListSync))?;
+                    .send(Message::Command(Command::FeedListSync(SyncArg::New)))?;
                 self.last_sync = Instant::now();
             }
 
@@ -944,12 +944,12 @@ impl MessageReceiver for FeedList {
                     )?,
                 },
 
-                C::FeedListSync => {
+                C::FeedListSync(SyncArg::New) => {
                     tooltip(&self.message_sender, "syncing new", TooltipFlavor::Info)?;
                     self.model_data.sync()?;
                 }
 
-                C::FeedListSyncUnread => {
+                C::FeedListSync(SyncArg::Unread) => {
                     tooltip(&self.message_sender, "syncing unread", TooltipFlavor::Info)?;
                     self.model_data.sync_unread()?;
                 }
@@ -1048,7 +1048,7 @@ impl MessageReceiver for FeedList {
                 E::AsyncFeedFetchFinished(..) => {
                     // sync to get new articles
                     self.message_sender
-                        .send(Message::Command(Command::FeedListSync))?;
+                        .send(Message::Command(Command::FeedListSync(SyncArg::New)))?;
                 }
 
                 E::AsyncSyncFinished(_) => {
