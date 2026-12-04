@@ -28,7 +28,7 @@ pub mod prelude {
     pub use super::popup_manager::{PopupEvent, PopupManager};
     pub use super::selection_popup::{SelectionPopup, SelectionPopupMapper};
     pub use super::state::AppState;
-    pub use super::tooltip::{Tooltip, TooltipFlavor, tooltip};
+    pub use super::tooltip::prelude::*;
     pub use super::update_state::ModelState;
 }
 

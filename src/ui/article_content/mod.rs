@@ -12,10 +12,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use url::Url;
 use view::ArticleContentViewData;
 
-use crate::{
-    prelude::*,
-    ui::article_content::{state::LoadedArticle, view::HintTarget},
-};
+use crate::{prelude::*, ui::article_content::view::HintTarget};
 use std::{process::Stdio, sync::Arc};
 
 use news_flash::models::{ArticleID, Enclosure};
@@ -92,31 +89,31 @@ impl ArticleContent {
         Ok(())
     }
 
-    fn share_article(&self, target_str: &str) -> color_eyre::Result<()> {
-        let Some(LoadedArticle { article, .. }) = self.model_data.loaded_article().as_ref() else {
-            tooltip(
-                &self.message_sender,
-                "no article loaded",
-                TooltipFlavor::Warning,
-            )?;
-            return Ok(());
-        };
-
-        let Some(url) = article.url.as_ref() else {
-            tooltip(
-                &self.message_sender,
-                "article has no URL",
-                TooltipFlavor::Warning,
-            )?;
-            return Ok(());
-        };
-
-        let title: &str = article.title.as_deref().unwrap_or("no title");
-
-        self.share_url(target_str, title, url.as_ref())?;
-
-        Ok(())
-    }
+    // fn share_article(&self, target_str: &str) -> color_eyre::Result<()> {
+    //     let Some(LoadedArticle { article, .. }) = self.model_data.loaded_article().as_ref() else {
+    //         tooltip(
+    //             &self.message_sender,
+    //             "no article loaded",
+    //             TooltipFlavor::Warning,
+    //         )?;
+    //         return Ok(());
+    //     };
+    //
+    //     let Some(url) = article.url.as_ref() else {
+    //         tooltip(
+    //             &self.message_sender,
+    //             "article has no URL",
+    //             TooltipFlavor::Warning,
+    //         )?;
+    //         return Ok(());
+    //     };
+    //
+    //     let title: &str = article.title.as_deref().unwrap_or("no title");
+    //
+    //     self.share_url(target_str, title, url.as_ref())?;
+    //
+    //     Ok(())
+    // }
 
     fn pipe(
         &self,
@@ -149,10 +146,25 @@ impl ArticleContent {
             .on_pipe_finished(article_id, exit_status, markdown, error))
     }
 
-    async fn open_enclosure(
+    async fn open_or_share_enclosure(
         &self,
+        share_target: Option<String>,
         enclosure_type: Option<EnclosureType>,
     ) -> color_eyre::Result<()> {
+        let Some(article) = self
+            .model_data
+            .loaded_article()
+            .as_ref()
+            .map(|loaded_article| &loaded_article.article)
+        else {
+            tooltip(
+                &self.message_sender,
+                "no article selected",
+                TooltipFlavor::Warning,
+            )?;
+            return Ok(());
+        };
+
         let Some(matching_enclosure) = self.model_data.get_matching_enclosure(enclosure_type)
         else {
             tooltip(
@@ -163,19 +175,45 @@ impl ArticleContent {
             return Ok(());
         };
 
-        match self.execute_enclosure_command(&self.config, matching_enclosure) {
-            Ok(cmd) => tooltip(
-                &self.message_sender,
-                &*format!("openend enclosure with {cmd}"),
-                TooltipFlavor::Info,
-            )?,
-            Err(err) => {
-                return tooltip(
+        if let Err(error) = if let Some(share_target) = share_target.and_then(|share_target| {
+            self.config
+                .share_targets
+                .iter()
+                .find(|target| target.as_ref() == share_target)
+        }) {
+            // share url
+            let result = share_target.share(
+                article
+                    .title
+                    .as_ref()
+                    .unwrap_or(&article.article_id.to_string()),
+                matching_enclosure.url.as_str(),
+            );
+
+            if result.is_ok() {
+                tooltip(
                     &self.message_sender,
-                    err.to_string().as_str(),
-                    TooltipFlavor::Error,
-                );
+                    "shared {matching_enclosure} with {share_target}",
+                    TooltipFlavor::Info,
+                )?;
             }
+
+            result
+        } else {
+            // open enclosure
+            let result = self.execute_enclosure_command(&self.config, matching_enclosure);
+
+            if let Ok(ref cmd) = result {
+                tooltip(&self.message_sender, cmd.as_str(), TooltipFlavor::Info)?;
+            }
+
+            result.map(|_| ())
+        } {
+            tooltip(
+                &self.message_sender,
+                &*error.to_string(),
+                TooltipFlavor::Error,
+            )?;
         }
 
         Ok(())
@@ -212,8 +250,8 @@ impl ArticleContent {
 
     fn open_hint(&mut self, command: &Command) -> color_eyre::Result<ModelState> {
         let hint = match command {
-            Command::ContentFollowHint(hint) => &hint.to_owned(),
-            Command::ContentShareHint(_, hint) => &hint.to_owned(),
+            Command::Open(OpenTarget::Hint(hint)) => &hint.to_owned(),
+            Command::Share(_, OpenTarget::Hint(hint)) => &hint.to_owned(),
             Command::ContentImageLoad(ImageLoadArg::Hint(hint)) => &hint.to_owned(),
             _ => unreachable!(),
         };
@@ -244,7 +282,7 @@ impl ArticleContent {
             .unwrap_or("".to_owned());
 
         Ok(match command {
-            Command::ContentFollowHint(..) => {
+            Command::Open(OpenTarget::Hint(..)) => {
                 if let Err(err) = webbrowser::open(url) {
                     tooltip(
                         &self.message_sender,
@@ -254,7 +292,7 @@ impl ArticleContent {
                 }
                 ModelState::Clean
             }
-            Command::ContentShareHint(target_str, ..) => {
+            Command::Share(target_str, ..) => {
                 self.share_url(target_str, &title, url)?;
                 ModelState::Clean
             }
@@ -326,24 +364,25 @@ impl ArticleContent {
                 self.model_data.scrape_article()?
             }
 
-            C::ArticleShare(target) => {
-                self.share_article(&target)?;
-                S::Clean
-            }
-
             C::Pipe(in_target, out_target, command) => {
                 self.pipe(in_target, out_target, &command)?
             }
 
             C::Refresh => S::Dirty,
 
-            C::ArticleOpenEnclosure(enclosure_type) => {
-                self.open_enclosure(enclosure_type).await?;
+            C::Open(OpenTarget::Enclosure(enclosure_type)) => {
+                self.open_or_share_enclosure(None, enclosure_type).await?;
                 S::Clean
             }
 
-            hint_command @ (C::ContentFollowHint(..)
-            | C::ContentShareHint(..)
+            C::Share(share_target, OpenTarget::Enclosure(enclosure_type)) => {
+                self.open_or_share_enclosure(Some(share_target), enclosure_type)
+                    .await?;
+                S::Clean
+            }
+
+            hint_command @ (C::Open(OpenTarget::Hint(..))
+            | C::Share(_, OpenTarget::Hint(_))
             | C::ContentImageLoad(ImageLoadArg::Hint(_))) => self.open_hint(&hint_command)?,
 
             C::ContentImageLoad(ImageLoadArg::Visible) => self.view_data.load_visible_images(),

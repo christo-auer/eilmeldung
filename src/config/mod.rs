@@ -20,7 +20,7 @@ use crate::prelude::*;
 // a macro for pleasure for defining mappings in TOML syntax
 macro_rules! toml_mappings {
     [$($key_seq:literal = [$($command_seq:literal),*])*] => {
-        vec![$(($key_seq.into(), [$(Command::parse($command_seq, false).unwrap()),*].into()),)*].into_iter().collect()
+        vec![$(($key_seq.into(), [$(Command::parse($command_seq, false).map_err(|_| color_eyre::eyre::eyre!("unable to parse mapping {} = {}", $key_seq, $command_seq)).unwrap()),*].into()),)*].into_iter().collect()
     };
 }
 use bytesize::ByteSize;
