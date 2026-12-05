@@ -146,30 +146,55 @@ impl CommandInput {
         use CommandParseError as E;
         match parse_result {
             Err(E::ArticleScopeExpected) => {
-                self.generate_help_content_article_scope(&current_part)
-                    .await?
+                self.generate_help_content_enum::<ActionScope>(&current_part, "Action Scope")?
             }
-            Err(E::ActionScopeExpected) => {
-                self.generate_help_content_action_scope(&current_part)?
+            Err(E::OpenTargetExpected) => {
+                self.generate_help_content_enum::<OpenTarget>(&current_part, "Open Target")?
             }
+            Err(E::SearchArgExpected) => {
+                self.generate_help_content_enum::<SearchArg>(&current_part, "Search Target")?
+            }
+            Err(E::FilterArgExpected) => {
+                self.generate_help_content_enum::<FilterArg>(&current_part, "Filter")?
+            }
+            Err(E::PanelExpected) => {
+                self.generate_help_content_enum::<Panel>(&current_part, "Panel")?
+            }
+            Err(E::SortArgExpected) => {
+                self.generate_help_content_enum::<SortArg>(&current_part, "Sort")?
+            }
+            Err(E::LoadImageArgExpected(..)) => {
+                self.generate_help_content_enum::<ImageLoadArg>(&current_part, "Load Image")?
+            }
+            Err(E::EnclosureTypeExpected) => {
+                self.generate_help_content_enum::<EnclosureType>(&current_part, "Enclosure")?
+            }
+            Err(E::PipeTargetExpected) => {
+                self.generate_help_content_enum::<PipeTarget>(&current_part, "Pipe Target")?
+            }
+            Err(E::AddArgExpected) => {
+                self.generate_help_content_enum::<AddArg>(&current_part, "Add")?
+            }
+            Err(E::SyncArgExpected) => {
+                self.generate_help_content_enum::<SyncArg>(&current_part, "Sync")?
+            }
+
             Err(E::TagExpected) => self.generate_help_content_for_tag(&current_part).await?,
             Err(E::ArticleQueryExpected(..)) => {
                 self.generate_help_content_article_query(&current_part)?
             }
-            Err(E::URLExpected(..)) => self.generate_help_content_url(&current_part)?,
+            Err(E::URLExpected(..)) => self.generate_help_content_static(
+                "URL",
+                "URL expected",
+                "e.g., https://www.example.org",
+            )?,
+            Err(E::SortOrderExpected(..)) => {
+                self.generate_help_content_static("Sort Order", "sort order", "e.g., >date, <feed")?
+            }
             Err(E::CommandNameExpected(..)) => {
                 self.generate_help_content_command_name(&current_part)?
             }
-            Err(E::CommandExpected) => self.generate_help_content_command_name(&current_part)?,
-            Err(E::PanelExpected) => self.generate_help_content_panel(&current_part)?,
             Err(E::ColorExpected(..)) => self.generate_help_content_color(&current_part)?,
-            Err(E::EnclosureTypeExpected) => {
-                self.generate_help_content_enclosure_type(&current_part)?
-            }
-            Err(E::PipeTargetExpected) => self.generate_help_content_pipe_target(&current_part)?,
-            Err(E::LoadImageArgExpected(..)) => {
-                self.generate_help_content_image_load_arg(&current_part)?
-            }
 
             Err(E::ShareTargetExpected) => {
                 self.generate_help_content_share_target(&current_part)?
@@ -202,7 +227,6 @@ impl CommandInput {
             .collect::<Vec<&String>>();
 
         let (_, current_word) = self.get_current_word();
-        trace!("current word: {current_word}");
 
         let num_targets = completion_targets.len();
         let completion = match completion_targets
@@ -360,7 +384,11 @@ impl CommandInput {
         let current = current.to_owned();
         items.into_iter().flat_map(move |enum_message| {
             let id = to_key(&enum_message);
-            let modifier = if id == current.as_str() {
+            let modifier = if id
+                .split_whitespace()
+                .next()
+                .is_some_and(|first_word| first_word == current)
+            {
                 Modifier::REVERSED
             } else {
                 Modifier::default()
@@ -382,44 +410,28 @@ impl CommandInput {
         &mut self,
         current_part: &str,
         title: &str,
-        to_complete: impl Fn(&T) -> Option<String>,
-        to_key: impl Fn(&T) -> String,
-        to_value: impl Fn(&T) -> String,
     ) -> color_eyre::Result<()>
     where
-        T: IntoEnumIterator + 'static,
+        T: IntoEnumIterator + EnumMessage + AsRef<str> + 'static,
     {
         let text = Self::distribute_in_columns(
-            self.generate_help_tab(T::iter(), current_part, to_key, to_value)
-                .collect::<Vec<Line<'static>>>(),
+            self.generate_help_tab(
+                T::iter(),
+                current_part,
+                |e| e.get_message().unwrap().to_owned(),
+                |e| e.get_detailed_message().unwrap().to_owned(),
+            )
+            .collect::<Vec<Line>>(),
             2,
         );
 
         self.show_help_dialog(title.to_owned(), text)?;
 
         let targets = T::iter()
-            .filter_map(|scope| to_complete(&scope))
+            .map(|e| e.as_ref().to_owned())
             .collect::<Vec<String>>();
 
         self.completion_targets = Some(targets);
-        Ok(())
-    }
-
-    fn generate_help_content_action_scope(&mut self, current_part: &str) -> color_eyre::Result<()> {
-        let text = Self::distribute_in_columns(
-            self.generate_help_tab_std(ActionScope::iter(), current_part)
-                .collect::<Vec<Line<'_>>>(),
-            2,
-        );
-
-        self.show_help_dialog("Action or Article Scope".to_owned(), text)?;
-
-        let targets = ActionScope::iter()
-            .map(|scope| scope.get_message().unwrap_or("?").to_owned())
-            .collect::<Vec<String>>();
-
-        self.completion_targets = Some(targets);
-
         Ok(())
     }
 
@@ -467,15 +479,19 @@ impl CommandInput {
         Ok(())
     }
 
-    fn generate_help_content_url(&mut self, _current_part: &str) -> color_eyre::Result<()> {
+    fn generate_help_content_static(
+        &mut self,
+        title: &str,
+        key: &str,
+        detailed: &str,
+    ) -> color_eyre::Result<()> {
         let line = Text::from(Line::from(vec![
-            Span::styled("URL expected ".to_owned(), self.config.theme.header()),
-            Span::styled(
-                "e.g., https://www.feedprovider.com/rss".to_owned(),
-                self.config.theme.paragraph(),
-            ),
+            Span::styled(key.to_owned(), self.config.theme.header()),
+            " ".into(),
+            Span::styled(detailed.to_owned(), self.config.theme.paragraph()),
         ]));
-        self.show_help_dialog("URL".to_owned(), line)?;
+        self.show_help_dialog(title.to_owned(), line)?;
+        self.completion_targets = None;
         Ok(())
     }
 
@@ -485,8 +501,8 @@ impl CommandInput {
                 command
                     .as_ref()
                     .starts_with(self.completion_prefix.as_str())
-                    && !command.as_ref().starts_with("_") // exclude commands which start with _
-                // (e.g., input commands)
+                    && !command.as_ref().starts_with("_") // exclude commands which start with _ (e.g., input commands)
+                    && !command.get_message().is_some_and(|message| message.starts_with("deprecated")) // exclude deprecated
             })
             .collect::<Vec<Command>>();
 
@@ -520,6 +536,11 @@ impl CommandInput {
         };
 
         let targets = Command::iter()
+            .filter(|command| {
+                command
+                    .get_message()
+                    .is_some_and(|command| !command.starts_with("deprecated"))
+            })
             .map(|target| target.as_ref().to_owned())
             .filter(|command| !command.starts_with("_"))
             .collect::<Vec<String>>();
@@ -731,42 +752,6 @@ impl CommandInput {
         Ok(())
     }
 
-    fn generate_help_content_panel(&mut self, current_part: &str) -> color_eyre::Result<()> {
-        self.generate_help_content_enum::<Panel>(
-            current_part,
-            "Panel",
-            |panel| Some(panel.as_ref().to_owned()),
-            |panel| panel.get_message().unwrap_or_default().to_owned(),
-            |panel| panel.get_detailed_message().unwrap_or_default().to_owned(),
-        )
-    }
-
-    fn generate_help_content_image_load_arg(
-        &mut self,
-        current_part: &str,
-    ) -> color_eyre::Result<()> {
-        self.generate_help_content_enum::<ImageLoadArg>(
-            current_part,
-            "Image Load Argument",
-            |scope| Some(scope.as_ref().to_owned()),
-            |scope| scope.get_message().unwrap_or_default().to_owned(),
-            |scope| scope.get_detailed_message().unwrap_or_default().to_owned(),
-        )
-    }
-
-    async fn generate_help_content_article_scope(
-        &mut self,
-        current_part: &str,
-    ) -> color_eyre::Result<()> {
-        self.generate_help_content_enum::<ArticleScope>(
-            current_part,
-            "Article Scope",
-            |scope| Some(scope.as_ref().to_owned()),
-            |scope| scope.get_message().unwrap_or_default().to_owned(),
-            |scope| scope.get_detailed_message().unwrap_or_default().to_owned(),
-        )
-    }
-
     fn update_completion_prefix(&mut self) {
         let (_, prefix) = self.get_current_word();
         self.completion_prefix = prefix.to_owned();
@@ -814,39 +799,6 @@ impl CommandInput {
         self.hide_help_dialog()?;
         self.completion_targets = None;
         Ok(())
-    }
-
-    fn generate_help_content_enclosure_type(
-        &mut self,
-        current_part: &str,
-    ) -> color_eyre::Result<()> {
-        self.generate_help_content_enum::<EnclosureType>(
-            current_part,
-            "Enclosure Type",
-            |enclosure_type| Some(enclosure_type.as_ref().to_owned()),
-            |enclosure_type| enclosure_type.get_message().unwrap_or_default().to_owned(),
-            |enclosure_type| {
-                enclosure_type
-                    .get_detailed_message()
-                    .unwrap_or_default()
-                    .to_owned()
-            },
-        )
-    }
-
-    fn generate_help_content_pipe_target(&mut self, current_part: &str) -> color_eyre::Result<()> {
-        self.generate_help_content_enum::<PipeTarget>(
-            current_part,
-            "Pipe Target",
-            |pipe_target| Some(pipe_target.as_ref().to_owned()),
-            |pipe_target| pipe_target.get_message().unwrap_or_default().to_owned(),
-            |pipe_target| {
-                pipe_target
-                    .get_detailed_message()
-                    .unwrap_or_default()
-                    .to_owned()
-            },
-        )
     }
 }
 

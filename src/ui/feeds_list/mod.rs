@@ -747,7 +747,7 @@ impl MessageReceiver for FeedList {
                     .unwrap_or(false)
             {
                 self.message_sender
-                    .send(Message::Command(Command::FeedListSync))?;
+                    .send(Message::Command(Command::FeedListSync(SyncArg::New)))?;
                 self.last_sync = Instant::now();
             }
 
@@ -881,7 +881,7 @@ impl MessageReceiver for FeedList {
                     }
                 }
 
-                C::FeedListFeedAdd(url, label) => {
+                C::Add(Some(AddArg::Feed(url, label))) => {
                     let features = self.model_data.features().await?;
                     if !features.contains(PluginCapabilities::ADD_REMOVE_FEEDS) {
                         tooltip(
@@ -905,7 +905,7 @@ impl MessageReceiver for FeedList {
                     }
                 }
 
-                C::FeedListCategoryAdd(name) => {
+                C::Add(Some(AddArg::Category(name))) => {
                     self.add_category(&name).await?;
                 }
 
@@ -917,7 +917,7 @@ impl MessageReceiver for FeedList {
                     .await?
                 }
 
-                C::TagAdd(name, color) if self.check_tag_capability().await? => {
+                C::Add(Some(AddArg::Tag(name, color))) if self.check_tag_capability().await? => {
                     if self.model_data.tags().iter().any(|tag| *tag.label == *name) {
                         tooltip(
                             &self.message_sender,
@@ -944,12 +944,12 @@ impl MessageReceiver for FeedList {
                     )?,
                 },
 
-                C::FeedListSync => {
+                C::FeedListSync(SyncArg::New) => {
                     tooltip(&self.message_sender, "syncing new", TooltipFlavor::Info)?;
                     self.model_data.sync()?;
                 }
 
-                C::FeedListSyncUnread => {
+                C::FeedListSync(SyncArg::Unread) => {
                     tooltip(&self.message_sender, "syncing unread", TooltipFlavor::Info)?;
                     self.model_data.sync_unread()?;
                 }
@@ -975,7 +975,7 @@ impl MessageReceiver for FeedList {
                     self.paste_feed_or_category(position)?;
                 }
 
-                C::FeedListSort => {
+                C::Sort(SortArg::Feeds) => {
                     self.sort().await?;
                     model_needs_update = true;
                 }
@@ -988,11 +988,11 @@ impl MessageReceiver for FeedList {
                 C::InputSearch if handle_command => {
                     self.message_sender
                         .send(Message::Command(Command::CommandLineOpen(Some(
-                            "search".to_owned(),
+                            "search feeds".to_owned(),
                         ))))?;
                 }
 
-                C::Search(Some(search_term)) if handle_command => {
+                C::Search(SearchArg::Feeds(Some(search_term))) if handle_command => {
                     info!("searching in feed list for {search_term}");
                     self.search_term = Some(search_term);
                     view_needs_update = true;
@@ -1048,7 +1048,7 @@ impl MessageReceiver for FeedList {
                 E::AsyncFeedFetchFinished(..) => {
                     // sync to get new articles
                     self.message_sender
-                        .send(Message::Command(Command::FeedListSync))?;
+                        .send(Message::Command(Command::FeedListSync(SyncArg::New)))?;
                 }
 
                 E::AsyncSyncFinished(_) => {

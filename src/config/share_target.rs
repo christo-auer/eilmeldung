@@ -188,6 +188,24 @@ impl ShareTarget {
 
         Ok(())
     }
+
+    pub fn share_many<I: Iterator<Item = (String, String)>>(
+        &self,
+        items: I,
+    ) -> color_eyre::Result<()> {
+        match self {
+            ShareTarget::Clipboard => {
+                let url_lines = itertools::join(items.map(|(_, url)| url), "\n");
+                self.share("", &url_lines)?;
+            }
+            _ => {
+                for (title, url) in items {
+                    self.share(&title, &url)?;
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 impl<'de> serde::de::Deserialize<'de> for ShareTarget {
