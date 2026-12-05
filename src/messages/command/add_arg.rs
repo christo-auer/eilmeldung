@@ -8,21 +8,18 @@ use crate::prelude::*;
 #[strum(serialize_all = "lowercase")]
 pub enum AddArg {
     #[strum(
-        serialize = "feed",
         message = "feed <feed URL> [<label>]",
         detailed_message = "add a new feed with the given URL and optional label"
     )]
     Feed(Option<Url>, Option<String>),
 
     #[strum(
-        serialize = "category",
         message = "category <category name>",
         detailed_message = "add a new category with the given name (feed list)"
     )]
     Category(String),
 
     #[strum(
-        serialize = "tag",
         message = "tag <tag name> [<color>]",
         detailed_message = "adds a new tag with the given name and optional color (feed list)"
     )]

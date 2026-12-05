@@ -5,29 +5,16 @@ use crate::prelude::*;
 #[derive(Debug, Clone, strum::EnumIter, strum::EnumMessage, strum::AsRefStr, strum::EnumString)]
 #[strum(serialize_all = "lowercase")]
 pub enum SortArg {
-    #[strum(
-        serialize = "by",
-        message = "by <sort-order>",
-        detailed_message = "sort by sort order"
-    )]
+    #[strum(message = "by <sort-order>", detailed_message = "sort by sort order")]
     By(SortOrder),
-    #[strum(
-        serialize = "reverse",
-        message = "reverse",
-        detailed_message = "reverse sort order"
-    )]
+
+    #[strum(message = "reverse", detailed_message = "reverse sort order")]
     Reverse,
-    #[strum(
-        serialize = "clear",
-        message = "reverse",
-        detailed_message = "clear sort order"
-    )]
+
+    #[strum(message = "clear", detailed_message = "clear sort order")]
     Clear,
-    #[strum(
-        serialize = "feeds",
-        message = "feeds",
-        detailed_message = "sort feeds (cannot be undone!)"
-    )]
+
+    #[strum(message = "feeds", detailed_message = "sort feeds (cannot be undone!)")]
     Feeds,
 }
 

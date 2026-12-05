@@ -7,33 +7,23 @@ use crate::prelude::*;
 )]
 #[strum(serialize_all = "lowercase")]
 pub enum SearchArg {
-    #[strum(
-        serialize = "next",
-        message = "next",
-        detailed_message = "search next element"
-    )]
+    #[strum(message = "next", detailed_message = "search next element")]
     #[default]
     Next,
 
     #[strum(
-        serialize = "articles",
         message = "articles <query>",
         detailed_message = "search articles (e.g., unread, #tag, etc.)"
     )]
     Articles(ArticleQuery),
 
     #[strum(
-        serialize = "feeds",
         message = "feeds <search-term>",
         detailed_message = "search feeds (e.g. \"rust\", /regex/)"
     )]
     Feeds(Option<SearchTerm>),
 
-    #[strum(
-        serialize = "prev",
-        message = "prev",
-        detailed_message = "search previous element"
-    )]
+    #[strum(message = "prev", detailed_message = "search previous element")]
     Prev,
 }
 

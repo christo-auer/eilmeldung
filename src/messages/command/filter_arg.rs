@@ -6,31 +6,21 @@ use crate::prelude::*;
 #[strum(serialize_all = "lowercase")]
 pub enum FilterArg {
     #[strum(
-        serialize = "by",
         message = "by <query>",
         detailed_message = "filter by query (e.g., unread, #tag, etc.)"
     )]
     By(ArticleQuery),
 
     #[strum(
-        serialize = "sticky",
         message = "sticky <query>",
         detailed_message = "filter sticky by query (e.g., unread, #tag, etc.)"
     )]
     Sticky(ArticleQuery),
 
-    #[strum(
-        serialize = "apply",
-        message = "apply",
-        detailed_message = "apply filter again"
-    )]
+    #[strum(message = "apply", detailed_message = "apply filter again")]
     Apply,
 
-    #[strum(
-        serialize = "clear",
-        message = "clear",
-        detailed_message = "clear (deactivate) filter"
-    )]
+    #[strum(message = "clear", detailed_message = "clear (deactivate) filter")]
     Clear,
 }
 
