@@ -160,7 +160,7 @@ impl CommandInput {
             Err(E::PanelExpected) => {
                 self.generate_help_content_enum::<Panel>(&current_part, "Panel")?
             }
-            Err(E::SortTargetExpected) => {
+            Err(E::SortArgExpected) => {
                 self.generate_help_content_enum::<SortArg>(&current_part, "Sort")?
             }
             Err(E::LoadImageArgExpected(..)) => {
@@ -174,6 +174,9 @@ impl CommandInput {
             }
             Err(E::AddArgExpected) => {
                 self.generate_help_content_enum::<AddArg>(&current_part, "Add")?
+            }
+            Err(E::SyncArgExpected) => {
+                self.generate_help_content_enum::<SyncArg>(&current_part, "Sync")?
             }
 
             Err(E::TagExpected) => self.generate_help_content_for_tag(&current_part).await?,
@@ -381,7 +384,11 @@ impl CommandInput {
         let current = current.to_owned();
         items.into_iter().flat_map(move |enum_message| {
             let id = to_key(&enum_message);
-            let modifier = if id == current.as_str() {
+            let modifier = if id
+                .split_whitespace()
+                .next()
+                .is_some_and(|first_word| first_word == current)
+            {
                 Modifier::REVERSED
             } else {
                 Modifier::default()
@@ -414,7 +421,7 @@ impl CommandInput {
                 |e| e.get_message().unwrap().to_owned(),
                 |e| e.get_detailed_message().unwrap().to_owned(),
             )
-            .collect::<Vec<Line<'static>>>(),
+            .collect::<Vec<Line>>(),
             2,
         );
 
@@ -484,6 +491,7 @@ impl CommandInput {
             Span::styled(detailed.to_owned(), self.config.theme.paragraph()),
         ]));
         self.show_help_dialog(title.to_owned(), line)?;
+        self.completion_targets = None;
         Ok(())
     }
 
