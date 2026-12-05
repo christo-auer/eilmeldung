@@ -89,32 +89,6 @@ impl ArticleContent {
         Ok(())
     }
 
-    // fn share_article(&self, target_str: &str) -> color_eyre::Result<()> {
-    //     let Some(LoadedArticle { article, .. }) = self.model_data.loaded_article().as_ref() else {
-    //         tooltip(
-    //             &self.message_sender,
-    //             "no article loaded",
-    //             TooltipFlavor::Warning,
-    //         )?;
-    //         return Ok(());
-    //     };
-    //
-    //     let Some(url) = article.url.as_ref() else {
-    //         tooltip(
-    //             &self.message_sender,
-    //             "article has no URL",
-    //             TooltipFlavor::Warning,
-    //         )?;
-    //         return Ok(());
-    //     };
-    //
-    //     let title: &str = article.title.as_deref().unwrap_or("no title");
-    //
-    //     self.share_url(target_str, title, url.as_ref())?;
-    //
-    //     Ok(())
-    // }
-
     fn pipe(
         &self,
         in_target: PipeTarget,
