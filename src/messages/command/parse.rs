@@ -82,7 +82,7 @@ pub enum CommandParseError {
     OpenTargetExpected,
 
     #[error("sort target expected")]
-    SortTargetExpected,
+    SortArgExpected,
 
     #[error("expecting a word")]
     WordExpected(String),
@@ -420,7 +420,7 @@ impl Command {
 
             C::Sort(..) => C::Sort({
                 let sort_arg = expect_from_next_word(&mut args, "sort target expected")
-                    .map_err(|_| CommandParseError::SortTargetExpected)?;
+                    .map_err(|_| CommandParseError::SortArgExpected)?;
 
                 use SortArg as T;
                 match sort_arg {
