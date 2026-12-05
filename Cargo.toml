@@ -71,3 +71,4 @@ jiff = "1.0.3"
 claims = "0.8.0"
 rstest = "0.26.1"
 serde_assert = "0.8.0"
+insta = { version = "1.49.0" }
