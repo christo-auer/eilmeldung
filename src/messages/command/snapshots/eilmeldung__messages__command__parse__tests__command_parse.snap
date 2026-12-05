@@ -1,0 +1,2060 @@
+---
+source: src/messages/command/parse.rs
+expression: parse_results
+---
+[
+    ParseResult {
+        input: "LOGOUT NOW",
+        eager: Ok(
+            Logout(
+                "NOW",
+            ),
+        ),
+        lazy: Ok(
+            Logout(
+                "NOW",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "LOGOUT no...",
+        eager: Ok(
+            Logout(
+                "no...",
+            ),
+        ),
+        lazy: Ok(
+            Logout(
+                "no...",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "LOGOUT",
+        eager: Err(
+            ConfirmationExpected,
+        ),
+        lazy: Err(
+            ConfirmationExpected,
+        ),
+    },
+    ParseResult {
+        input: "add category blogs",
+        eager: Ok(
+            Add(
+                Some(
+                    Category(
+                        "blogs",
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Add(
+                Some(
+                    Category(
+                        "blogs",
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add category",
+        eager: Err(
+            SomethingExpected(
+                "expecting category name",
+            ),
+        ),
+        lazy: Err(
+            SomethingExpected(
+                "expecting category name",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add feed http://example.org/feed.rss example.org news",
+        eager: Ok(
+            Add(
+                Some(
+                    Feed(
+                        Some(
+                            Url(
+                                Url {
+                                    scheme: "http",
+                                    cannot_be_a_base: false,
+                                    username: "",
+                                    password: None,
+                                    host: Some(
+                                        Domain(
+                                            "example.org",
+                                        ),
+                                    ),
+                                    port: None,
+                                    path: "/feed.rss",
+                                    query: None,
+                                    fragment: None,
+                                },
+                            ),
+                        ),
+                        Some(
+                            "example.org news",
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Add(
+                Some(
+                    Feed(
+                        Some(
+                            Url(
+                                Url {
+                                    scheme: "http",
+                                    cannot_be_a_base: false,
+                                    username: "",
+                                    password: None,
+                                    host: Some(
+                                        Domain(
+                                            "example.org",
+                                        ),
+                                    ),
+                                    port: None,
+                                    path: "/feed.rss",
+                                    query: None,
+                                    fragment: None,
+                                },
+                            ),
+                        ),
+                        Some(
+                            "example.org news",
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add feed http://example.org/feed.rss",
+        eager: Ok(
+            Add(
+                Some(
+                    Feed(
+                        Some(
+                            Url(
+                                Url {
+                                    scheme: "http",
+                                    cannot_be_a_base: false,
+                                    username: "",
+                                    password: None,
+                                    host: Some(
+                                        Domain(
+                                            "example.org",
+                                        ),
+                                    ),
+                                    port: None,
+                                    path: "/feed.rss",
+                                    query: None,
+                                    fragment: None,
+                                },
+                            ),
+                        ),
+                        None,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Add(
+                Some(
+                    Feed(
+                        Some(
+                            Url(
+                                Url {
+                                    scheme: "http",
+                                    cannot_be_a_base: false,
+                                    username: "",
+                                    password: None,
+                                    host: Some(
+                                        Domain(
+                                            "example.org",
+                                        ),
+                                    ),
+                                    port: None,
+                                    path: "/feed.rss",
+                                    query: None,
+                                    fragment: None,
+                                },
+                            ),
+                        ),
+                        None,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add feed https://example.com",
+        eager: Ok(
+            Add(
+                Some(
+                    Feed(
+                        Some(
+                            Url(
+                                Url {
+                                    scheme: "https",
+                                    cannot_be_a_base: false,
+                                    username: "",
+                                    password: None,
+                                    host: Some(
+                                        Domain(
+                                            "example.com",
+                                        ),
+                                    ),
+                                    port: None,
+                                    path: "/",
+                                    query: None,
+                                    fragment: None,
+                                },
+                            ),
+                        ),
+                        None,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Add(
+                Some(
+                    Feed(
+                        Some(
+                            Url(
+                                Url {
+                                    scheme: "https",
+                                    cannot_be_a_base: false,
+                                    username: "",
+                                    password: None,
+                                    host: Some(
+                                        Domain(
+                                            "example.com",
+                                        ),
+                                    ),
+                                    port: None,
+                                    path: "/",
+                                    query: None,
+                                    fragment: None,
+                                },
+                            ),
+                        ),
+                        None,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add feed not-a-url",
+        eager: Err(
+            URLExpected(
+                RelativeUrlWithoutBase,
+            ),
+        ),
+        lazy: Err(
+            URLExpected(
+                RelativeUrlWithoutBase,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add feed",
+        eager: Err(
+            URLExpected(
+                RelativeUrlWithoutBase,
+            ),
+        ),
+        lazy: Err(
+            URLExpected(
+                RelativeUrlWithoutBase,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add tag favourite magenta unexpected-word",
+        eager: Err(
+            Unexpected(
+                "unexpected-word",
+            ),
+        ),
+        lazy: Err(
+            Unexpected(
+                "unexpected-word",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add tag favourite magenta",
+        eager: Ok(
+            Add(
+                Some(
+                    Tag(
+                        "favourite",
+                        Some(
+                            Magenta,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Add(
+                Some(
+                    Tag(
+                        "favourite",
+                        Some(
+                            Magenta,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add tag favourite",
+        eager: Err(
+            ColorExpected(
+                ParseColorError,
+            ),
+        ),
+        lazy: Ok(
+            Add(
+                Some(
+                    Tag(
+                        "favourite",
+                        None,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add tag",
+        eager: Err(
+            WordExpected(
+                "expecting tag name",
+            ),
+        ),
+        lazy: Err(
+            WordExpected(
+                "expecting tag name",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "add",
+        eager: Err(
+            AddArgExpected,
+        ),
+        lazy: Err(
+            AddArgExpected,
+        ),
+    },
+    ParseResult {
+        input: "confirm confirm confirm nop",
+        eager: Ok(
+            CommandConfirm(
+                CommandConfirm(
+                    CommandConfirm(
+                        NoOperation,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            CommandConfirm(
+                CommandConfirm(
+                    CommandConfirm(
+                        NoOperation,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "confirm something",
+        eager: Err(
+            CommandNameExpected(
+                VariantNotFound,
+            ),
+        ),
+        lazy: Err(
+            CommandNameExpected(
+                VariantNotFound,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "confirm",
+        eager: Err(
+            CommandExpected,
+        ),
+        lazy: Err(
+            CommandExpected,
+        ),
+    },
+    ParseResult {
+        input: "down -1",
+        eager: Err(
+            AmountExpected,
+        ),
+        lazy: Err(
+            AmountExpected,
+        ),
+    },
+    ParseResult {
+        input: "down 123",
+        eager: Ok(
+            NavigateDown(
+                Some(
+                    123,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            NavigateDown(
+                Some(
+                    123,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "down 65535",
+        eager: Ok(
+            NavigateDown(
+                Some(
+                    65535,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            NavigateDown(
+                Some(
+                    65535,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "expandcategories all and some extra stuff",
+        eager: Ok(
+            FeedListExpandCategories(
+                All,
+            ),
+        ),
+        lazy: Ok(
+            FeedListExpandCategories(
+                All,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "expandcategories all",
+        eager: Ok(
+            FeedListExpandCategories(
+                All,
+            ),
+        ),
+        lazy: Ok(
+            FeedListExpandCategories(
+                All,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "expandcategories marked",
+        eager: Ok(
+            FeedListExpandCategories(
+                Marked,
+            ),
+        ),
+        lazy: Ok(
+            FeedListExpandCategories(
+                Marked,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "expandcategories unread",
+        eager: Ok(
+            FeedListExpandCategories(
+                Unread,
+            ),
+        ),
+        lazy: Ok(
+            FeedListExpandCategories(
+                Unread,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "expandcategories",
+        eager: Err(
+            ArticleScopeExpected,
+        ),
+        lazy: Err(
+            ArticleScopeExpected,
+        ),
+    },
+    ParseResult {
+        input: "exportopml ../feeds.opml",
+        eager: Ok(
+            ExportOpml(
+                "../feeds.opml",
+            ),
+        ),
+        lazy: Ok(
+            ExportOpml(
+                "../feeds.opml",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "exportopml",
+        eager: Err(
+            FilePathExpected,
+        ),
+        lazy: Err(
+            FilePathExpected,
+        ),
+    },
+    ParseResult {
+        input: "filter apply",
+        eager: Ok(
+            Filter(
+                Apply,
+            ),
+        ),
+        lazy: Ok(
+            Filter(
+                Apply,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "filter by unread sort:\"<title\"",
+        eager: Err(
+            ArticleQueryExpected(
+                KeyOrWordExpected(
+                    0,
+                    "",
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Filter(
+                By(
+                    ArticleQuery {
+                        query_string: "unread sort:\"<title\"",
+                        query: [
+                            Id(
+                                Read(
+                                    Unread,
+                                ),
+                            ),
+                        ],
+                        sort_order: Some(
+                            SortOrder {
+                                order: [
+                                    Title(
+                                        Ascending,
+                                    ),
+                                ],
+                            },
+                        ),
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "filter clear",
+        eager: Ok(
+            Filter(
+                Clear,
+            ),
+        ),
+        lazy: Ok(
+            Filter(
+                Clear,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "filter sticky #favourite",
+        eager: Err(
+            ArticleQueryExpected(
+                KeyOrWordExpected(
+                    0,
+                    "",
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Filter(
+                Sticky(
+                    ArticleQuery {
+                        query_string: "#favourite",
+                        query: [
+                            Id(
+                                Tag(
+                                    [
+                                        "favourite",
+                                    ],
+                                ),
+                            ),
+                        ],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "filter",
+        eager: Err(
+            FilterArgExpected,
+        ),
+        lazy: Ok(
+            Filter(
+                By(
+                    ArticleQuery {
+                        query_string: "",
+                        query: [],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "imageload hint J",
+        eager: Ok(
+            ContentImageLoad(
+                Hint(
+                    "J",
+                ),
+            ),
+        ),
+        lazy: Ok(
+            ContentImageLoad(
+                Hint(
+                    "J",
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "imageload hint",
+        eager: Err(
+            LoadImageArgExpected(
+                "expected URL hint",
+            ),
+        ),
+        lazy: Err(
+            LoadImageArgExpected(
+                "expected URL hint",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "imageload visible",
+        eager: Ok(
+            ContentImageLoad(
+                Visible,
+            ),
+        ),
+        lazy: Ok(
+            ContentImageLoad(
+                Visible,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "imageload",
+        eager: Err(
+            LoadImageArgExpected(
+                "nothing to parse",
+            ),
+        ),
+        lazy: Err(
+            LoadImageArgExpected(
+                "nothing to parse",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "importopml feeds.opml",
+        eager: Ok(
+            ImportOpml(
+                "feeds.opml",
+            ),
+        ),
+        lazy: Ok(
+            ImportOpml(
+                "feeds.opml",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "importopml",
+        eager: Err(
+            FilePathExpected,
+        ),
+        lazy: Err(
+            FilePathExpected,
+        ),
+    },
+    ParseResult {
+        input: "in articles up",
+        eager: Ok(
+            In(
+                ArticleList,
+                NavigateUp(
+                    None,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            In(
+                ArticleList,
+                NavigateUp(
+                    None,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "in content in articles in feeds down",
+        eager: Ok(
+            In(
+                ArticleContent,
+                In(
+                    ArticleList,
+                    In(
+                        FeedList,
+                        NavigateDown(
+                            None,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            In(
+                ArticleContent,
+                In(
+                    ArticleList,
+                    In(
+                        FeedList,
+                        NavigateDown(
+                            None,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "in content up",
+        eager: Ok(
+            In(
+                ArticleContent,
+                NavigateUp(
+                    None,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            In(
+                ArticleContent,
+                NavigateUp(
+                    None,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "in feeds up",
+        eager: Ok(
+            In(
+                FeedList,
+                NavigateUp(
+                    None,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            In(
+                FeedList,
+                NavigateUp(
+                    None,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "in somewhere up",
+        eager: Err(
+            PanelExpected,
+        ),
+        lazy: Err(
+            PanelExpected,
+        ),
+    },
+    ParseResult {
+        input: "logout",
+        eager: Err(
+            CommandNameExpected(
+                VariantNotFound,
+            ),
+        ),
+        lazy: Err(
+            CommandNameExpected(
+                VariantNotFound,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open article",
+        eager: Ok(
+            Open(
+                Article(
+                    Current,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Open(
+                Article(
+                    Current,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open comments",
+        eager: Ok(
+            Open(
+                Comments(
+                    Current,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Open(
+                Comments(
+                    Current,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open enclosure audio",
+        eager: Ok(
+            Open(
+                Enclosure(
+                    Some(
+                        Audio,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Open(
+                Enclosure(
+                    Some(
+                        Audio,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open enclosure image",
+        eager: Ok(
+            Open(
+                Enclosure(
+                    Some(
+                        Image,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Open(
+                Enclosure(
+                    Some(
+                        Image,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open enclosure video",
+        eager: Ok(
+            Open(
+                Enclosure(
+                    Some(
+                        Video,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Open(
+                Enclosure(
+                    Some(
+                        Video,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open enclosure",
+        eager: Err(
+            EnclosureTypeExpected,
+        ),
+        lazy: Ok(
+            Open(
+                Enclosure(
+                    None,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open hint J K",
+        eager: Ok(
+            Open(
+                Hint(
+                    "J K",
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Open(
+                Hint(
+                    "J K",
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open hint J",
+        eager: Ok(
+            Open(
+                Hint(
+                    "J",
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Open(
+                Hint(
+                    "J",
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open hint",
+        eager: Err(
+            SomethingExpected(
+                "URL hint expected",
+            ),
+        ),
+        lazy: Err(
+            SomethingExpected(
+                "URL hint expected",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "open",
+        eager: Err(
+            OpenTargetExpected,
+        ),
+        lazy: Ok(
+            Open(
+                Article(
+                    Current,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "openenclosure",
+        eager: Err(
+            Deprecated(
+                "use `open enclosure [<enclosure type>] instead`",
+            ),
+        ),
+        lazy: Err(
+            Deprecated(
+                "use `open enclosure [<enclosure type>] instead`",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "paste after",
+        eager: Ok(
+            FeedListPasteFeedOrCategory(
+                After,
+            ),
+        ),
+        lazy: Ok(
+            FeedListPasteFeedOrCategory(
+                After,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "paste before",
+        eager: Ok(
+            FeedListPasteFeedOrCategory(
+                Before,
+            ),
+        ),
+        lazy: Ok(
+            FeedListPasteFeedOrCategory(
+                Before,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "paste",
+        eager: Err(
+            PositionExpected,
+        ),
+        lazy: Err(
+            PositionExpected,
+        ),
+    },
+    ParseResult {
+        input: "pipe html md cat",
+        eager: Ok(
+            Pipe(
+                Html,
+                Markdown,
+                "cat",
+            ),
+        ),
+        lazy: Ok(
+            Pipe(
+                Html,
+                Markdown,
+                "cat",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "pipe md md base64",
+        eager: Ok(
+            Pipe(
+                Markdown,
+                Markdown,
+                "base64",
+            ),
+        ),
+        lazy: Ok(
+            Pipe(
+                Markdown,
+                Markdown,
+                "base64",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "pipe md md",
+        eager: Err(
+            ShellCommandExpected,
+        ),
+        lazy: Err(
+            ShellCommandExpected,
+        ),
+    },
+    ParseResult {
+        input: "pipe null md echo '<b>404</b>'",
+        eager: Ok(
+            Pipe(
+                Null,
+                Markdown,
+                "echo '<b>404</b>'",
+            ),
+        ),
+        lazy: Ok(
+            Pipe(
+                Null,
+                Markdown,
+                "echo '<b>404</b>'",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "pipe x null pwd",
+        eager: Err(
+            PipeTargetExpected,
+        ),
+        lazy: Err(
+            PipeTargetExpected,
+        ),
+    },
+    ParseResult {
+        input: "read above",
+        eager: Ok(
+            ActionSetRead(
+                Above,
+            ),
+        ),
+        lazy: Ok(
+            ActionSetRead(
+                Above,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "read all",
+        eager: Ok(
+            ActionSetRead(
+                All,
+            ),
+        ),
+        lazy: Ok(
+            ActionSetRead(
+                All,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "read below",
+        eager: Ok(
+            ActionSetRead(
+                Below,
+            ),
+        ),
+        lazy: Ok(
+            ActionSetRead(
+                Below,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "read current",
+        eager: Ok(
+            ActionSetRead(
+                Current,
+            ),
+        ),
+        lazy: Ok(
+            ActionSetRead(
+                Current,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "read eilmeldung",
+        eager: Ok(
+            ActionSetRead(
+                Query(
+                    ArticleQuery {
+                        query_string: "eilmeldung",
+                        query: [
+                            Id(
+                                All(
+                                    Word(
+                                        "eilmeldung",
+                                    ),
+                                ),
+                            ),
+                        ],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+        lazy: Ok(
+            ActionSetRead(
+                Query(
+                    ArticleQuery {
+                        query_string: "eilmeldung",
+                        query: [
+                            Id(
+                                All(
+                                    Word(
+                                        "eilmeldung",
+                                    ),
+                                ),
+                            ),
+                        ],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "read",
+        eager: Err(
+            ActionScopeExpected,
+        ),
+        lazy: Ok(
+            ActionSetRead(
+                Current,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "resize 1 unit",
+        eager: Err(
+            ResizeArgExpected,
+        ),
+        lazy: Err(
+            ResizeArgExpected,
+        ),
+    },
+    ParseResult {
+        input: "resize 2 units",
+        eager: Ok(
+            PanelResize(
+                Absolute(
+                    Length(
+                        2,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            PanelResize(
+                Absolute(
+                    Length(
+                        2,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "resize 3 lengths",
+        eager: Err(
+            ResizeArgExpected,
+        ),
+        lazy: Err(
+            ResizeArgExpected,
+        ),
+    },
+    ParseResult {
+        input: "resize 4 length",
+        eager: Ok(
+            PanelResize(
+                Absolute(
+                    Length(
+                        4,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            PanelResize(
+                Absolute(
+                    Length(
+                        4,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "resize 5",
+        eager: Ok(
+            PanelResize(
+                Absolute(
+                    Length(
+                        5,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            PanelResize(
+                Absolute(
+                    Length(
+                        5,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "resize 6%",
+        eager: Ok(
+            PanelResize(
+                Absolute(
+                    Percentage(
+                        6,
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            PanelResize(
+                Absolute(
+                    Percentage(
+                        6,
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "resize",
+        eager: Ok(
+            PanelResize(
+                Default,
+            ),
+        ),
+        lazy: Ok(
+            PanelResize(
+                Default,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "search articles /.*eilmeldung.*/",
+        eager: Err(
+            ArticleQueryExpected(
+                KeyOrWordExpected(
+                    0,
+                    "/.*eilmeldung.*/",
+                ),
+            ),
+        ),
+        lazy: Err(
+            ArticleQueryExpected(
+                KeyOrWordExpected(
+                    0,
+                    "/.*eilmeldung.*/",
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "search articles rust",
+        eager: Ok(
+            Search(
+                Articles(
+                    ArticleQuery {
+                        query_string: "rust",
+                        query: [
+                            Id(
+                                All(
+                                    Word(
+                                        "rust",
+                                    ),
+                                ),
+                            ),
+                        ],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Search(
+                Articles(
+                    ArticleQuery {
+                        query_string: "rust",
+                        query: [
+                            Id(
+                                All(
+                                    Word(
+                                        "rust",
+                                    ),
+                                ),
+                            ),
+                        ],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "search articles",
+        eager: Err(
+            ArticleQueryExpected(
+                KeyOrWordExpected(
+                    0,
+                    "",
+                ),
+            ),
+        ),
+        lazy: Err(
+            ArticleQueryExpected(
+                KeyOrWordExpected(
+                    0,
+                    "",
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "search feeds /.*eilmeldung.*/",
+        eager: Ok(
+            Search(
+                Feeds(
+                    Some(
+                        Regex(
+                            Regex(
+                                ".*eilmeldung.*",
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Search(
+                Feeds(
+                    Some(
+                        Regex(
+                            Regex(
+                                ".*eilmeldung.*",
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "search feeds rust",
+        eager: Ok(
+            Search(
+                Feeds(
+                    Some(
+                        Word(
+                            "rust",
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Search(
+                Feeds(
+                    Some(
+                        Word(
+                            "rust",
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "search feeds",
+        eager: Err(
+            SearchTermExpected,
+        ),
+        lazy: Err(
+            SearchTermExpected,
+        ),
+    },
+    ParseResult {
+        input: "search next",
+        eager: Ok(
+            Search(
+                Next,
+            ),
+        ),
+        lazy: Ok(
+            Search(
+                Next,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "search prev",
+        eager: Ok(
+            Search(
+                Prev,
+            ),
+        ),
+        lazy: Ok(
+            Search(
+                Prev,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "search",
+        eager: Err(
+            SearchArgExpected,
+        ),
+        lazy: Err(
+            ArticleQueryExpected(
+                KeyOrWordExpected(
+                    0,
+                    "",
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "share clipboard comments all",
+        eager: Ok(
+            Share(
+                "clipboard",
+                Comments(
+                    All,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Share(
+                "clipboard",
+                Comments(
+                    All,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "share instapaper",
+        eager: Err(
+            OpenTargetExpected,
+        ),
+        lazy: Ok(
+            Share(
+                "instapaper",
+                Article(
+                    Current,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "share mastodon article",
+        eager: Ok(
+            Share(
+                "mastodon",
+                Article(
+                    Current,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            Share(
+                "mastodon",
+                Article(
+                    Current,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "share reddit",
+        eager: Err(
+            OpenTargetExpected,
+        ),
+        lazy: Ok(
+            Share(
+                "reddit",
+                Article(
+                    Current,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "share telegram",
+        eager: Err(
+            OpenTargetExpected,
+        ),
+        lazy: Ok(
+            Share(
+                "telegram",
+                Article(
+                    Current,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "share",
+        eager: Err(
+            ShareTargetExpected,
+        ),
+        lazy: Err(
+            ShareTargetExpected,
+        ),
+    },
+    ParseResult {
+        input: "show all",
+        eager: Ok(
+            Show(
+                All,
+            ),
+        ),
+        lazy: Ok(
+            Show(
+                All,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "show marked",
+        eager: Ok(
+            Show(
+                Marked,
+            ),
+        ),
+        lazy: Ok(
+            Show(
+                Marked,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "show unread",
+        eager: Ok(
+            Show(
+                Unread,
+            ),
+        ),
+        lazy: Ok(
+            Show(
+                Unread,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "sort by <feed",
+        eager: Err(
+            SortOrderExpected(
+                UnknownError,
+            ),
+        ),
+        lazy: Ok(
+            Sort(
+                By(
+                    SortOrder {
+                        order: [
+                            Feed(
+                                Ascending,
+                            ),
+                        ],
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "sort by >date",
+        eager: Err(
+            SortOrderExpected(
+                UnknownError,
+            ),
+        ),
+        lazy: Ok(
+            Sort(
+                By(
+                    SortOrder {
+                        order: [
+                            Date(
+                                Descending,
+                            ),
+                        ],
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "sort by",
+        eager: Err(
+            SortOrderExpected(
+                UnknownError,
+            ),
+        ),
+        lazy: Ok(
+            Sort(
+                By(
+                    SortOrder {
+                        order: [],
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "sort clear",
+        eager: Ok(
+            Sort(
+                Clear,
+            ),
+        ),
+        lazy: Ok(
+            Sort(
+                Clear,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "sort feeds",
+        eager: Ok(
+            Sort(
+                Feeds,
+            ),
+        ),
+        lazy: Ok(
+            Sort(
+                Feeds,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "sort reverse",
+        eager: Ok(
+            Sort(
+                Reverse,
+            ),
+        ),
+        lazy: Ok(
+            Sort(
+                Reverse,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "sort",
+        eager: Err(
+            SortArgExpected,
+        ),
+        lazy: Err(
+            SortArgExpected,
+        ),
+    },
+    ParseResult {
+        input: "sync new",
+        eager: Ok(
+            FeedListSync(
+                New,
+            ),
+        ),
+        lazy: Ok(
+            FeedListSync(
+                New,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "sync unread",
+        eager: Ok(
+            FeedListSync(
+                Unread,
+            ),
+        ),
+        lazy: Ok(
+            FeedListSync(
+                Unread,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "sync",
+        eager: Err(
+            SyncArgExpected,
+        ),
+        lazy: Ok(
+            FeedListSync(
+                New,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "tag favourite",
+        eager: Ok(
+            ActionTagArticles(
+                Current,
+                "favourite",
+            ),
+        ),
+        lazy: Ok(
+            ActionTagArticles(
+                Current,
+                "favourite",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "tag later below",
+        eager: Ok(
+            ActionTagArticles(
+                Below,
+                "later",
+            ),
+        ),
+        lazy: Ok(
+            ActionTagArticles(
+                Below,
+                "later",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "tag",
+        eager: Err(
+            TagExpected,
+        ),
+        lazy: Err(
+            TagExpected,
+        ),
+    },
+    ParseResult {
+        input: "tagchangecolor #ff00",
+        eager: Err(
+            ColorExpected(
+                ParseColorError,
+            ),
+        ),
+        lazy: Err(
+            ColorExpected(
+                ParseColorError,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "tagchangecolor #ff0000",
+        eager: Ok(
+            FeedListTagChangeColor(
+                Rgb(
+                    255,
+                    0,
+                    0,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            FeedListTagChangeColor(
+                Rgb(
+                    255,
+                    0,
+                    0,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "tagchangecolor #ff000x",
+        eager: Err(
+            ColorExpected(
+                ParseColorError,
+            ),
+        ),
+        lazy: Err(
+            ColorExpected(
+                ParseColorError,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "tagchangecolor red",
+        eager: Ok(
+            FeedListTagChangeColor(
+                Red,
+            ),
+        ),
+        lazy: Ok(
+            FeedListTagChangeColor(
+                Red,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "tagchangecolor",
+        eager: Err(
+            ColorExpected(
+                ParseColorError,
+            ),
+        ),
+        lazy: Err(
+            ColorExpected(
+                ParseColorError,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "unread eilmeldung flagged marked",
+        eager: Ok(
+            ActionSetUnread(
+                Query(
+                    ArticleQuery {
+                        query_string: "eilmeldung flagged marked",
+                        query: [
+                            Id(
+                                All(
+                                    Word(
+                                        "eilmeldung",
+                                    ),
+                                ),
+                            ),
+                            Id(
+                                Flagged,
+                            ),
+                            Id(
+                                Marked(
+                                    Marked,
+                                ),
+                            ),
+                        ],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+        lazy: Ok(
+            ActionSetUnread(
+                Query(
+                    ArticleQuery {
+                        query_string: "eilmeldung flagged marked",
+                        query: [
+                            Id(
+                                All(
+                                    Word(
+                                        "eilmeldung",
+                                    ),
+                                ),
+                            ),
+                            Id(
+                                Flagged,
+                            ),
+                            Id(
+                                Marked(
+                                    Marked,
+                                ),
+                            ),
+                        ],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "unread flagged below",
+        eager: Ok(
+            ActionSetUnread(
+                Query(
+                    ArticleQuery {
+                        query_string: "flagged below",
+                        query: [
+                            Id(
+                                Flagged,
+                            ),
+                            Id(
+                                All(
+                                    Word(
+                                        "below",
+                                    ),
+                                ),
+                            ),
+                        ],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+        lazy: Ok(
+            ActionSetUnread(
+                Query(
+                    ArticleQuery {
+                        query_string: "flagged below",
+                        query: [
+                            Id(
+                                Flagged,
+                            ),
+                            Id(
+                                All(
+                                    Word(
+                                        "below",
+                                    ),
+                                ),
+                            ),
+                        ],
+                        sort_order: None,
+                    },
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "unread",
+        eager: Ok(
+            ActionSetUnread(
+                Current,
+            ),
+        ),
+        lazy: Ok(
+            ActionSetUnread(
+                Current,
+            ),
+        ),
+    },
+    ParseResult {
+        input: "up -1",
+        eager: Err(
+            AmountExpected,
+        ),
+        lazy: Err(
+            AmountExpected,
+        ),
+    },
+    ParseResult {
+        input: "up 123",
+        eager: Ok(
+            NavigateUp(
+                Some(
+                    123,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            NavigateUp(
+                Some(
+                    123,
+                ),
+            ),
+        ),
+    },
+    ParseResult {
+        input: "up 65535",
+        eager: Ok(
+            NavigateUp(
+                Some(
+                    65535,
+                ),
+            ),
+        ),
+        lazy: Ok(
+            NavigateUp(
+                Some(
+                    65535,
+                ),
+            ),
+        ),
+    },
+]
