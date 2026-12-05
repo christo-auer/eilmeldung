@@ -6,7 +6,6 @@ pub mod prelude {
 }
 
 use crate::ui::articles_list::{model::ArticleListModelData, view::FilterState};
-use itertools::Itertools;
 use log::trace;
 use news_flash::models::{Article, ArticleID, Marked, Read, Tag};
 use view::ArticleListViewData;
@@ -202,38 +201,24 @@ impl ArticlesList {
             None => None,
         };
 
-        let article_urls = if matches!(share_target, Some(ShareTarget::Clipboard)) {
-            // collapse all urls to a single share with the clipboard
-            vec![(
-                "".to_string(),
-                article_urls.into_iter().map(|(_, url)| url).join("\n"),
-            )]
+        if let Some(share_target) = share_target {
+            if let Err(error) = share_target.share_many(article_urls.into_iter()) {
+                tooltip(
+                    &self.message_sender,
+                    &*format!("unable to {} article: {error}", verb),
+                    TooltipFlavor::Error,
+                )?;
+                return Ok(());
+            }
         } else {
-            article_urls
-        };
-
-        for (title, url) in article_urls {
-            match share_target {
-                None => {
-                    if let Err(error) = webbrowser::open(&url) {
-                        tooltip(
-                            &self.message_sender,
-                            format!("unable to open article in webbrowser: {}", error).as_str(),
-                            TooltipFlavor::Error,
-                        )?;
-                        break;
-                    }
-                }
-
-                Some(share_target) => {
-                    if let Err(error) = share_target.share(&title, &url) {
-                        tooltip(
-                            &self.message_sender,
-                            &*format!("unable to {} article: {error}", verb),
-                            TooltipFlavor::Error,
-                        )?;
-                        return Ok(());
-                    }
+            for (_, url) in article_urls {
+                if let Err(error) = webbrowser::open(&url) {
+                    tooltip(
+                        &self.message_sender,
+                        &*format!("unable to open article in webbrowser: {}", error),
+                        TooltipFlavor::Error,
+                    )?;
+                    break;
                 }
             }
         }
@@ -593,17 +578,6 @@ impl ArticlesList {
             .cloned()
             .cloned()
             .collect::<HashSet<ArticleID>>();
-
-        // *self.model_data.flagged_articles_mut() = HashSet::from_iter(
-        //     self.model_data
-        //         .articles()
-        //         .iter()
-        //         .map(|article| &article.article_id)
-        //         .cloned(),
-        // )
-        // .difference(&flagged)
-        // .cloned()
-        // .collect();
 
         Ok(())
     }
