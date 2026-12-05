@@ -145,7 +145,7 @@ impl CommandInput {
 
         use CommandParseError as E;
         match parse_result {
-            Err(E::ArticleScopeExpected) => {
+            Err(E::ActionScopeExpected) => {
                 self.generate_help_content_enum::<ActionScope>(&current_part, "Action Scope")?
             }
             Err(E::OpenTargetExpected) => {
