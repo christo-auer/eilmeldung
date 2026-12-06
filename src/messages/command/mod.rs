@@ -8,8 +8,10 @@ mod filter_arg;
 mod focus_arg;
 mod image_load_arg;
 mod open_target;
+mod opml_arg;
 mod panel;
 mod parse;
+mod parse_error;
 mod paste_position;
 mod pipe_target;
 mod resize_arg;
@@ -34,8 +36,9 @@ pub mod prelude {
     pub use super::focus_arg::FocusArg;
     pub use super::image_load_arg::ImageLoadArg;
     pub use super::open_target::OpenTarget;
+    pub use super::opml_arg::OpmlArg;
     pub use super::panel::Panel;
-    pub use super::parse::CommandParseError;
+    pub use super::parse_error::CommandParseError;
     pub use super::paste_position::PastePosition;
     pub use super::pipe_target::PipeTarget;
     pub use super::resize_arg::ResizeArg;
@@ -399,18 +402,11 @@ pub enum Command {
     ArticleListQuery(ArticleQuery),
 
     #[strum(
-        serialize = "importopml",
-        message = "importopml <path>",
-        detailed_message = "imports an OPML file from the given path (all)"
+        serialize = "opml",
+        message = "opml <opml-arg> <path>",
+        detailed_message = "import or export feeds from or to OPML file"
     )]
-    ImportOpml(String),
-
-    #[strum(
-        serialize = "exportopml",
-        message = "exportopml <path>",
-        detailed_message = "exports an OPML file to the given path (all)"
-    )]
-    ExportOpml(String),
+    Opml(OpmlArg, String),
 
     // application
     #[strum(
@@ -641,6 +637,20 @@ pub enum Command {
         detailed_message = "use `focus prevc` instead"
     )]
     PanelFocusPreviousCyclic,
+
+    #[strum(
+        serialize = "importopml",
+        message = "deprecated",
+        detailed_message = "use `opml import` instead"
+    )]
+    ImportOpml(String),
+
+    #[strum(
+        serialize = "exportopml",
+        message = "deprecated",
+        detailed_message = "use `opml export` instead"
+    )]
+    ExportOpml(String),
 }
 
 impl Command {
@@ -786,8 +796,7 @@ impl Command {
             | C::FeedListRemoveEntityWithChildren
             | C::FeedListFeedChangeUrl(..)
             | C::FeedListPasteFeedOrCategory(..)
-            | C::ImportOpml(..)
-            | C::ExportOpml(..)
+            | C::Opml(..)
             | C::Logout(..) => true,
             C::CommandConfirm(command) => command.is_async(),
             C::In(_, command) => command.is_async(),

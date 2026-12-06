@@ -3,7 +3,7 @@ use std::fmt::Display;
 use news_flash::models::Enclosure;
 use strum::EnumMessage;
 
-use crate::messages::command::parse::CommandParseError;
+use crate::prelude::*;
 
 #[derive(
     Debug,

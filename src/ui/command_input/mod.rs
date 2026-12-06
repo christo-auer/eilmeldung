@@ -193,6 +193,9 @@ impl CommandInput {
             Err(E::PastePositionExpected) => {
                 self.generate_help_content_enum::<PastePosition>(&current_part, "Paste")?
             }
+            Err(E::OpmlArgExpected) => {
+                self.generate_help_content_enum::<OpmlArg>(&current_part, "OPML")?
+            }
 
             Err(E::TagExpected) => self.generate_help_content_for_tag(&current_part).await?,
             Err(E::ArticleQueryExpected(..)) => {

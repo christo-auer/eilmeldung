@@ -667,6 +667,10 @@ impl MessageReceiver for App {
                 self.import_opml(path_str).await?;
             }
 
+            Message::Command(C::Opml(OpmlArg::Import, path_str)) => {
+                self.export_opml(path_str).await?;
+            }
+
             Message::Command(C::Undo) => {
                 let undo_operation = self.news_flash_utils.undo_last_operation().await;
 
@@ -695,10 +699,6 @@ impl MessageReceiver for App {
             Message::Event(Event::AsyncLogoutFinished) => {
                 self.message_sender
                     .send(Message::Command(Command::ApplicationQuit))?;
-            }
-
-            Message::Command(C::ExportOpml(path_str)) => {
-                self.export_opml(path_str).await?;
             }
 
             Message::Event(E::Tooltip(tooltip)) => {
