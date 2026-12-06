@@ -1,8 +1,11 @@
 mod action_scope;
 mod add_arg;
+mod collapse_arg;
 mod command_sequence;
 mod enclosure_type;
+mod expand_arg;
 mod filter_arg;
+mod focus_arg;
 mod image_load_arg;
 mod open_target;
 mod panel;
@@ -23,9 +26,12 @@ pub mod prelude {
     pub use super::Command;
     pub use super::action_scope::ActionScope;
     pub use super::add_arg::AddArg;
+    pub use super::collapse_arg::CollapseArg;
     pub use super::command_sequence::CommandSequence;
     pub use super::enclosure_type::EnclosureType;
+    pub use super::expand_arg::ExpandArg;
     pub use super::filter_arg::FilterArg;
+    pub use super::focus_arg::FocusArg;
     pub use super::image_load_arg::ImageLoadArg;
     pub use super::open_target::OpenTarget;
     pub use super::panel::Panel;
@@ -145,36 +151,11 @@ pub enum Command {
 
     // Panels
     #[strum(
-        serialize = "next",
-        message = "next",
-        detailed_message = "focus next panel until article content (all)"
-    )]
-    PanelFocusNext,
-    #[strum(
-        serialize = "prev",
-        message = "prev",
-        detailed_message = "focus previous panel until feed list (all)"
-    )]
-    PanelFocusPrevious,
-    #[strum(
-        serialize = "nextc",
-        message = "nextc",
-        detailed_message = "focus next panel, cycling back to feed list (all)"
-    )]
-    PanelFocusNextCyclic,
-    #[strum(
-        serialize = "prevc",
-        message = "prevc",
-        detailed_message = "focus previous panel, cycling back to article content (all)"
-    )]
-    PanelFocusPreviousCyclic,
-
-    #[strum(
         serialize = "focus",
         message = "focus <panel>",
         detailed_message = "focuses the given panel (all)"
     )]
-    PanelFocus(Panel),
+    Focus(FocusArg),
 
     #[strum(
         serialize = "zen",
@@ -255,32 +236,18 @@ pub enum Command {
     FeedListToggleExpand,
 
     #[strum(
-        serialize = "expandcategories",
-        message = "expandcategories <scope>",
-        detailed_message = "expands current selected item or all categories belonging to scope (feed list)"
-    )]
-    FeedListExpandCategories(ArticleScope),
-
-    #[strum(
         serialize = "expand",
-        message = "expand",
-        detailed_message = "expands current selected item (feed list)"
+        message = "expand [<article-scope>]",
+        detailed_message = "expand curent node or `all`, `unread` or `marked` (feed list)"
     )]
-    FeedListExpand,
+    FeedListExpand(ExpandArg),
 
     #[strum(
         serialize = "collapse",
-        message = "collapse",
-        detailed_message = "collapses the currently selected item (feed list)"
+        message = "collapse [<collapse-arg>]",
+        detailed_message = "collapses the current or all categories (feed list)"
     )]
-    FeedListCollapse,
-
-    #[strum(
-        serialize = "collapseall",
-        message = "collapseall",
-        detailed_message = "collapses all items (feed list)"
-    )]
-    FeedListCollapseAll,
+    FeedListCollapse(CollapseArg),
 
     #[strum(
         serialize = "read",
@@ -632,6 +599,48 @@ pub enum Command {
         detailed_message = "use `share hint` instead"
     )]
     ContentShareHint(String, String),
+
+    #[strum(
+        serialize = "expandcategories",
+        message = "deprecated",
+        detailed_message = "use `expand` instead"
+    )]
+    FeedListExpandCategories(ArticleScope),
+
+    #[strum(
+        serialize = "collapseall",
+        message = "deprecated",
+        detailed_message = "use `collapse` instead"
+    )]
+    FeedListCollapseAll,
+
+    #[strum(
+        serialize = "next",
+        message = "deprecated",
+        detailed_message = "use `focus next` instead"
+    )]
+    PanelFocusNext,
+
+    #[strum(
+        serialize = "prev",
+        message = "deprecated",
+        detailed_message = "use `focus prev` instead"
+    )]
+    PanelFocusPrevious,
+
+    #[strum(
+        serialize = "nextc",
+        message = "deprecated",
+        detailed_message = "use `focus nextc` instead"
+    )]
+    PanelFocusNextCyclic,
+
+    #[strum(
+        serialize = "prevc",
+        message = "deprecated",
+        detailed_message = "use `focus prevc` instead"
+    )]
+    PanelFocusPreviousCyclic,
 }
 
 impl Command {
@@ -667,11 +676,7 @@ impl Display for Command {
             InputAbort => write!(f, "abort current input"),
             InputSubmit => write!(f, "submit current input"),
             InputClear => write!(f, "clear current input"),
-            PanelFocusNext => write!(f, "focus next"),
-            PanelFocus(panel) => write!(f, "focus {}", panel),
-            PanelFocusPrevious => write!(f, "focus previous"),
-            PanelFocusNextCyclic => write!(f, "focus previous (wrapping)"),
-            PanelFocusPreviousCyclic => write!(f, "focus next (wrapping)"),
+            Focus(focus_arg) => write!(f, "focus {focus_arg}"),
             PanelResize(ResizeArg::Increase(amount)) => {
                 write!(f, "increase size of panel by {amount}")
             }
@@ -682,16 +687,15 @@ impl Display for Command {
             PanelResize(ResizeArg::Default) => write!(f, "restore default size of panel"),
             ToggleDistractionFreeMode => write!(f, "distraction free mode"),
             FeedListToggleExpand => write!(f, "toggle selected node"),
-            FeedListExpand => write!(f, "expand the selected node"),
-            FeedListCollapse => write!(f, "collapse the selected node"),
-            FeedListCollapseAll => write!(f, "collapse the selected node"),
-            FeedListExpandCategories(ArticleScope::All) => write!(f, "expand all nodes"),
-            FeedListExpandCategories(ArticleScope::Unread) => {
-                write!(f, "expand all categories with unread items")
+            FeedListExpand(ExpandArg::Current) => write!(f, "expand the selected node"),
+            FeedListExpand(ExpandArg::Scope(ArticleScope::All)) => {
+                write!(f, "expand all categories")
             }
-            FeedListExpandCategories(ArticleScope::Marked) => {
-                write!(f, "expand all categories with marked items")
+            FeedListExpand(ExpandArg::Scope(article_scope)) => {
+                write!(f, "expand categories with {article_scope} items")
             }
+            FeedListCollapse(CollapseArg::All) => write!(f, "collapse all categories"),
+            FeedListCollapse(CollapseArg::Current) => write!(f, "collapse current category"),
             FeedListRenameEntity(name) => write!(f, "rename selected to {name}"),
             FeedListRemoveEntity => write!(f, "remove selected"),
             FeedListRemoveEntityWithChildren => write!(f, "remove selected and its children"),

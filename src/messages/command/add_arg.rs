@@ -5,7 +5,7 @@ use news_flash::models::Url;
 use crate::prelude::*;
 
 #[derive(Debug, Clone, strum::EnumIter, strum::EnumMessage, strum::AsRefStr, strum::EnumString)]
-#[strum(serialize_all = "lowercase")]
+#[strum(serialize_all = "lowercase", parse_err_ty = CommandParseError, parse_err_fn=add_arg_expected)]
 pub enum AddArg {
     #[strum(
         message = "feed <feed URL> [<label>]",
@@ -24,6 +24,10 @@ pub enum AddArg {
         detailed_message = "adds a new tag with the given name and optional color (feed list)"
     )]
     Tag(String, Option<Color>),
+}
+
+fn add_arg_expected(_: &str) -> CommandParseError {
+    CommandParseError::AddArgExpected
 }
 
 impl Display for AddArg {

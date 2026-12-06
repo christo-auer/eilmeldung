@@ -5,7 +5,7 @@ use crate::prelude::*;
 #[derive(
     Debug, Default, Clone, strum::EnumIter, strum::EnumMessage, strum::AsRefStr, strum::EnumString,
 )]
-#[strum(serialize_all = "lowercase")]
+#[strum(serialize_all = "lowercase", parse_err_ty = CommandParseError, parse_err_fn=search_arg_expected)]
 pub enum SearchArg {
     #[strum(message = "next", detailed_message = "search next element")]
     #[default]
@@ -25,6 +25,10 @@ pub enum SearchArg {
 
     #[strum(message = "prev", detailed_message = "search previous element")]
     Prev,
+}
+
+fn search_arg_expected(_: &str) -> CommandParseError {
+    CommandParseError::SearchArgExpected
 }
 
 impl Display for SearchArg {

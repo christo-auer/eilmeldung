@@ -114,6 +114,7 @@ impl HintType {
     strum::EnumString,
     strum::EnumMessage,
     strum::AsRefStr,
+    strum::Display,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum ArticleScope {

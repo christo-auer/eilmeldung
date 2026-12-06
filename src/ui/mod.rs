@@ -187,7 +187,9 @@ impl App {
 
         debug!("Select feeds panel");
         self.message_sender
-            .send(Message::Command(Command::PanelFocus(Panel::FeedList)))?;
+            .send(Message::Command(Command::Focus(FocusArg::Panel(
+                Panel::FeedList,
+            ))))?;
 
         // execute all startup commands
         debug!(
@@ -640,11 +642,11 @@ impl App {
 
 impl MessageReceiver for App {
     async fn process_message(&mut self, message: &Message) -> color_eyre::Result<()> {
-        use Command::*;
-        use Event::*;
+        use Command as C;
+        use Event as E;
         let mut needs_redraw = true;
         match message {
-            Message::Command(Logout(confirmation)) => {
+            Message::Command(C::Logout(confirmation)) => {
                 if confirmation.as_str() != "NOW" {
                     tooltip(
                         &self.message_sender,
@@ -656,16 +658,16 @@ impl MessageReceiver for App {
                 }
             }
 
-            Message::Command(ApplicationQuit) => {
+            Message::Command(C::ApplicationQuit) => {
                 info!("Application quit requested");
                 self.is_running = false;
             }
 
-            Message::Command(ImportOpml(path_str)) => {
+            Message::Command(C::ImportOpml(path_str)) => {
                 self.import_opml(path_str).await?;
             }
 
-            Message::Command(Undo) => {
+            Message::Command(C::Undo) => {
                 let undo_operation = self.news_flash_utils.undo_last_operation().await;
 
                 match undo_operation {
@@ -695,23 +697,23 @@ impl MessageReceiver for App {
                     .send(Message::Command(Command::ApplicationQuit))?;
             }
 
-            Message::Command(ExportOpml(path_str)) => {
+            Message::Command(C::ExportOpml(path_str)) => {
                 self.export_opml(path_str).await?;
             }
 
-            Message::Event(Tooltip(tooltip)) => {
+            Message::Event(E::Tooltip(tooltip)) => {
                 trace!("Tooltip updated");
                 self.tooltip = tooltip.clone();
                 needs_redraw = true;
             }
 
-            Message::Event(Resized(..)) => {
+            Message::Event(E::Resized(..)) => {
                 trace!("terminal resized, forcing redraw");
                 self.message_sender
                     .send(Message::Command(Command::Redraw))?;
             }
 
-            Message::Event(Tick) => {
+            Message::Event(E::Tick) => {
                 needs_redraw = self.tick();
             }
 
@@ -723,7 +725,7 @@ impl MessageReceiver for App {
                 )?;
             }
 
-            Message::Event(AsyncOperationFailed(error, starting_event)) => {
+            Message::Event(E::AsyncOperationFailed(error, starting_event)) => {
                 error!("Async operation {} failed: {:?}", error, starting_event);
 
                 // abort any batch operations
@@ -812,23 +814,23 @@ impl MessageReceiver for App {
                 }
             }
 
-            Message::Command(PanelFocus(next_state)) => {
-                self.switch_state((*next_state).into())?;
+            Message::Command(C::Focus(FocusArg::Panel(panel))) => {
+                self.switch_state((*panel).into())?;
             }
 
-            Message::Command(PanelFocusNext) => {
+            Message::Command(C::Focus(FocusArg::Next)) => {
                 self.switch_state(self.state.next())?;
             }
 
-            Message::Command(PanelFocusPrevious) => {
+            Message::Command(C::Focus(FocusArg::Prev)) => {
                 self.switch_state(self.state.previous())?;
             }
 
-            Message::Command(PanelFocusNextCyclic) => {
+            Message::Command(C::Focus(FocusArg::NextCyclic)) => {
                 self.switch_state(self.state.next_cyclic())?;
             }
 
-            Message::Command(PanelFocusPreviousCyclic) => {
+            Message::Command(C::Focus(FocusArg::PrevCyclic)) => {
                 self.switch_state(self.state.previous_cyclic())?;
             }
 
@@ -846,7 +848,7 @@ impl MessageReceiver for App {
                 }
             }
 
-            Message::Command(ReloadConfig) => {
+            Message::Command(C::ReloadConfig) => {
                 self.reload_config().await?;
             }
 
@@ -854,7 +856,7 @@ impl MessageReceiver for App {
                 self.reload_config().await?;
             }
 
-            Message::Event(ConfigReloaded(config)) => {
+            Message::Event(E::ConfigReloaded(config)) => {
                 self.config = Arc::clone(config);
             }
 
@@ -905,7 +907,7 @@ impl MessageReceiver for App {
                 }
             }
 
-            Message::Command(ToggleDistractionFreeMode) => {
+            Message::Command(C::ToggleDistractionFreeMode) => {
                 let old_state = self.state;
                 let new_state = match old_state {
                     AppState::ArticleContentDistractionFree => AppState::ArticleContent,

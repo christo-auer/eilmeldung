@@ -1,3 +1,4 @@
+use crate::prelude::*;
 use std::fmt::Display;
 use strum::EnumMessage;
 
@@ -6,13 +7,12 @@ use strum::EnumMessage;
     Default,
     Clone,
     Copy,
-    serde::Deserialize,
     strum::EnumString,
     strum::EnumIter,
     strum::EnumMessage,
     strum::AsRefStr,
 )]
-#[serde(rename_all = "snake_case")]
+#[strum(serialize_all = "lowercase", parse_err_ty = CommandParseError, parse_err_fn=pipe_target_expected)]
 pub enum PipeTarget {
     #[strum(serialize = "null", message = "null", detailed_message = "null")]
     #[default]
@@ -23,6 +23,10 @@ pub enum PipeTarget {
 
     #[strum(serialize = "md", message = "md", detailed_message = "markdown")]
     Markdown,
+}
+
+fn pipe_target_expected(_: &str) -> CommandParseError {
+    CommandParseError::PipeTargetExpected
 }
 
 impl Display for PipeTarget {

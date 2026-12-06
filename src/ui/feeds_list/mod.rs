@@ -823,24 +823,24 @@ impl MessageReceiver for FeedList {
                     selection_changed = true;
                 }
 
-                C::FeedListExpand => {
+                C::FeedListExpand(ExpandArg::Current) => {
                     let selected = self.view_data.tree_state().selected().to_vec();
                     self.view_data.tree_state_mut().open(selected);
                     selection_changed = true;
                 }
 
-                C::FeedListExpandCategories(scope) => {
+                C::FeedListExpand(ExpandArg::Scope(scope)) => {
                     self.expand_scope(scope);
                     selection_changed = true;
                 }
 
-                C::FeedListCollapse => {
+                C::FeedListCollapse(CollapseArg::Current) => {
                     let selected = self.view_data.tree_state().selected().to_vec();
                     self.view_data.tree_state_mut().close(&selected);
                     selection_changed = true;
                 }
 
-                C::FeedListCollapseAll => {
+                C::FeedListCollapse(CollapseArg::All) => {
                     self.view_data.tree_state_mut().close_all();
                 }
 

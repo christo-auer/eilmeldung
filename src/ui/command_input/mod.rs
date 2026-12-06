@@ -148,6 +148,9 @@ impl CommandInput {
             Err(E::ActionScopeExpected) => {
                 self.generate_help_content_enum::<ActionScope>(&current_part, "Action Scope")?
             }
+            Err(E::ArticleScopeExpected) => {
+                self.generate_help_content_enum::<ArticleScope>(&current_part, "Article Scope")?
+            }
             Err(E::OpenTargetExpected) => {
                 self.generate_help_content_enum::<OpenTarget>(&current_part, "Open Target")?
             }
@@ -178,6 +181,18 @@ impl CommandInput {
             Err(E::SyncArgExpected) => {
                 self.generate_help_content_enum::<SyncArg>(&current_part, "Sync")?
             }
+            Err(E::CollapseArgExpected) => {
+                self.generate_help_content_enum::<CollapseArg>(&current_part, "Collapse")?
+            }
+            Err(E::ExpandArgExpected) => {
+                self.generate_help_content_enum::<ExpandArg>(&current_part, "Expand")?
+            }
+            Err(E::FocusArgExpected) => {
+                self.generate_help_content_enum::<FocusArg>(&current_part, "Focus")?
+            }
+            Err(E::PastePositionExpected) => {
+                self.generate_help_content_enum::<PastePosition>(&current_part, "Paste")?
+            }
 
             Err(E::TagExpected) => self.generate_help_content_for_tag(&current_part).await?,
             Err(E::ArticleQueryExpected(..)) => {
@@ -187,6 +202,11 @@ impl CommandInput {
                 "URL",
                 "URL expected",
                 "e.g., https://www.example.org",
+            )?,
+            Err(E::ResizeArgExpected) => self.generate_help_content_static(
+                "Resize",
+                "Resize value expected",
+                "e.g., absolute values 3, 8, 30% or relative values +3, -8, +10%",
             )?,
             Err(E::SortOrderExpected(..)) => {
                 self.generate_help_content_static("Sort Order", "sort order", "e.g., >date, <feed")?
@@ -502,7 +522,7 @@ impl CommandInput {
                     .as_ref()
                     .starts_with(self.completion_prefix.as_str())
                     && !command.as_ref().starts_with("_") // exclude commands which start with _ (e.g., input commands)
-                    && !command.get_message().is_some_and(|message| message.starts_with("deprecated")) // exclude deprecated
+                    && !command.is_deprecated() // exclude deprecated
             })
             .collect::<Vec<Command>>();
 
@@ -536,11 +556,7 @@ impl CommandInput {
         };
 
         let targets = Command::iter()
-            .filter(|command| {
-                command
-                    .get_message()
-                    .is_some_and(|command| !command.starts_with("deprecated"))
-            })
+            .filter(|command| !command.is_deprecated())
             .map(|target| target.as_ref().to_owned())
             .filter(|command| !command.starts_with("_"))
             .collect::<Vec<String>>();

@@ -3,7 +3,7 @@ use std::fmt::Display;
 use crate::prelude::*;
 
 #[derive(Debug, Clone, strum::EnumIter, strum::EnumMessage, strum::AsRefStr, strum::EnumString)]
-#[strum(serialize_all = "lowercase")]
+#[strum(serialize_all = "lowercase", parse_err_ty = CommandParseError, parse_err_fn=open_target_expected)]
 pub enum OpenTarget {
     #[strum(
         message = "article [<scope>]",
@@ -22,6 +22,10 @@ pub enum OpenTarget {
 
     #[strum(message = "hint <hint>", detailed_message = "URL of hint")]
     Hint(String),
+}
+
+fn open_target_expected(_: &str) -> CommandParseError {
+    CommandParseError::OpenTargetExpected
 }
 
 impl Display for OpenTarget {

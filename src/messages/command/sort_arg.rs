@@ -3,7 +3,7 @@ use std::fmt::Display;
 use crate::prelude::*;
 
 #[derive(Debug, Clone, strum::EnumIter, strum::EnumMessage, strum::AsRefStr, strum::EnumString)]
-#[strum(serialize_all = "lowercase")]
+#[strum(serialize_all = "lowercase", parse_err_ty = CommandParseError, parse_err_fn=sort_arg_expected)]
 pub enum SortArg {
     #[strum(message = "by <sort-order>", detailed_message = "sort by sort order")]
     By(SortOrder),
@@ -16,6 +16,10 @@ pub enum SortArg {
 
     #[strum(message = "feeds", detailed_message = "sort feeds (cannot be undone!)")]
     Feeds,
+}
+
+fn sort_arg_expected(_: &str) -> CommandParseError {
+    CommandParseError::SortArgExpected
 }
 
 impl Display for SortArg {
