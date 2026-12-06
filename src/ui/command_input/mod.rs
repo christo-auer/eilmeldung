@@ -337,7 +337,7 @@ impl CommandInput {
 
         self.completion_targets = Some(tags.iter().map(|tag| tag.label.to_owned()).collect());
 
-        let tag_spans = tags
+        let mut tag_spans = tags
             .into_iter()
             .map(|tag| {
                 NewsFlashUtils::tag_to_line(
@@ -348,6 +348,13 @@ impl CommandInput {
                 )
             })
             .collect::<Vec<Line<'_>>>();
+
+        if tag_spans.is_empty() {
+            tag_spans.push(Line::styled(
+                "no tags defined",
+                self.config.theme.inactive(),
+            ));
+        }
 
         let text = Self::distribute_in_columns(tag_spans, 4);
 
