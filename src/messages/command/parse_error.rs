@@ -119,4 +119,7 @@ pub enum CommandParseError {
 
     #[error("move argument expected")]
     MoveArgExpected,
+
+    #[error("change argument expected")]
+    ChangeArgExpected,
 }

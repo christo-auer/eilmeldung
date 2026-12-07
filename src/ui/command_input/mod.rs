@@ -199,6 +199,9 @@ impl CommandInput {
             Err(E::MoveArgExpected) => {
                 self.generate_help_content_enum::<MoveArg>(&current_part, "Navigate")?
             }
+            Err(E::ChangeArgExpected) => {
+                self.generate_help_content_enum::<ChangeArg>(&current_part, "Change")?
+            }
 
             Err(E::TagExpected) => self.generate_help_content_for_tag(&current_part).await?,
             Err(E::ArticleQueryExpected(..)) => {
@@ -228,7 +231,6 @@ impl CommandInput {
             Err(E::ShareTargetExpected) => {
                 self.generate_help_content_share_target(&current_part)?
             }
-
             Err(E::ThemeNameExpected) => {
                 self.generate_help_content_theme_name(&current_part)?;
             }

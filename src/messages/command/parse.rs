@@ -1,7 +1,7 @@
 use std::{str::FromStr, sync::LazyLock};
 
 use news_flash::models::Url;
-use ratatui::style::{Color, ParseColorError};
+use ratatui::style::ParseColorError;
 use regex::Regex;
 use serde::Deserialize;
 use strum::EnumMessage;
@@ -190,22 +190,20 @@ impl Command {
                 }
             }),
 
-            C::FeedListFeedChangeUrl(..) => {
-                C::FeedListFeedChangeUrl(Some(Url::new(expect_from_rest(args)?)))
-            }
+            C::Change(..) => C::Change({
+                let change_arg = expect_from_next_word(&mut args)?;
 
-            C::FeedListPasteFeedOrCategory(..) => {
-                C::FeedListPasteFeedOrCategory(expect_from_rest(args)?)
-            }
-
-            C::FeedListRenameEntity(..) => C::FeedListRenameEntity(match args {
-                None if eager => return Err(E::WordExpected("new name expected".into())),
-                _ => args
-                    .ok_or(E::WordExpected("new name expected".into()))?
-                    .into(),
+                match change_arg {
+                    ChangeArg::Color(_) => ChangeArg::Color(Some(expect_from_rest(args)?)),
+                    ChangeArg::Name(_) => ChangeArg::Name(match args {
+                        None if eager => return Err(E::WordExpected("new name expected".into())),
+                        _ => args
+                            .ok_or(E::WordExpected("new name expected".into()))?
+                            .into(),
+                    }),
+                    ChangeArg::Url(_) => ChangeArg::Url(Some(Url::new(expect_from_rest(args)?))),
+                }
             }),
-
-            C::FeedListTagChangeColor(..) => C::FeedListTagChangeColor(expect_from_rest(args)?),
 
             C::FeedListExpand(_) => C::FeedListExpand(match args {
                 None if eager => return Err(E::ExpandArgExpected),

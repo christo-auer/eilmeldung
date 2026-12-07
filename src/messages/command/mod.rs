@@ -1,5 +1,6 @@
 mod action_scope;
 mod add_arg;
+mod change_arg;
 mod collapse_arg;
 mod command_sequence;
 mod enclosure_type;
@@ -21,7 +22,6 @@ mod sort_arg;
 mod sync_arg;
 
 use news_flash::models::Url;
-use ratatui::style::Color;
 use std::fmt::Display;
 use strum::EnumMessage;
 
@@ -29,6 +29,7 @@ pub mod prelude {
     pub use super::Command;
     pub use super::action_scope::ActionScope;
     pub use super::add_arg::AddArg;
+    pub use super::change_arg::ChangeArg;
     pub use super::collapse_arg::CollapseArg;
     pub use super::command_sequence::CommandSequence;
     pub use super::enclosure_type::EnclosureType;
@@ -49,7 +50,7 @@ pub mod prelude {
     pub use super::sync_arg::SyncArg;
 }
 
-use crate::{messages::command::image_load_arg::ImageLoadArg, prelude::*};
+use crate::prelude::*;
 
 #[derive(
     Clone, Debug, Default, strum::AsRefStr, strum::EnumString, strum::EnumIter, strum::EnumMessage,
@@ -130,20 +131,6 @@ pub enum Command {
     FeedListSync(SyncArg),
 
     #[strum(
-        serialize = "tagchangecolor",
-        message = "tagchangecolor <color>",
-        detailed_message = "change the color of the selected tag (feed list)"
-    )]
-    FeedListTagChangeColor(Color),
-
-    #[strum(
-        serialize = "rename",
-        message = "rename <new name>",
-        detailed_message = "rename the selected item (feed list)"
-    )]
-    FeedListRenameEntity(String),
-
-    #[strum(
         serialize = "remove",
         message = "remove",
         detailed_message = "remove the selected childless item (feed list)"
@@ -156,13 +143,6 @@ pub enum Command {
         detailed_message = "remove the selected item with children (feed list)"
     )]
     FeedListRemoveEntityWithChildren,
-
-    #[strum(
-        serialize = "feedchangeurl",
-        message = "feedchangeurl",
-        detailed_message = "change URL of the selected feed (feed list)"
-    )]
-    FeedListFeedChangeUrl(Option<Url>),
 
     #[strum(
         serialize = "yank",
@@ -184,6 +164,13 @@ pub enum Command {
         detailed_message = "toggle selected item open/closed (feed list)"
     )]
     FeedListToggleExpand,
+
+    #[strum(
+        serialize = "change",
+        message = "change",
+        detailed_message = "change name, color or url of selected entity (feed list)"
+    )]
+    Change(ChangeArg),
 
     #[strum(
         serialize = "expand",
@@ -659,6 +646,27 @@ pub enum Command {
         detailed_message = "use `navigate nextunread` instead"
     )]
     SelectNextUnread,
+
+    #[strum(
+        serialize = "rename",
+        message = "deprecated",
+        detailed_message = "use `change name` instead"
+    )]
+    FeedListRenameEntity(String),
+
+    #[strum(
+        serialize = "tagchangecolor",
+        message = "deprecated",
+        detailed_message = "use `change color` instead"
+    )]
+    FeedListTagChangeColor(Color),
+
+    #[strum(
+        serialize = "feedchangeurl",
+        message = "deprecated",
+        detailed_message = "use `change url` instead"
+    )]
+    FeedListFeedChangeUrl(Option<Url>),
 }
 
 impl Command {
@@ -717,13 +725,8 @@ impl Display for Command {
             }
             C::FeedListCollapse(CollapseArg::All) => write!(f, "collapse all categories"),
             C::FeedListCollapse(CollapseArg::Current) => write!(f, "collapse current category"),
-            C::FeedListRenameEntity(name) => write!(f, "rename selected to {name}"),
             C::FeedListRemoveEntity => write!(f, "remove selected"),
             C::FeedListRemoveEntityWithChildren => write!(f, "remove selected and its children"),
-            C::FeedListFeedChangeUrl(Some(url)) => {
-                write!(f, "change url of selected feed to {url}")
-            }
-            C::FeedListFeedChangeUrl(None) => unreachable!(),
             C::FeedListYankFeedOrCategory => write!(f, "yank selected feed or category"),
             C::FeedListPasteFeedOrCategory(position) => {
                 write!(
@@ -731,9 +734,13 @@ impl Display for Command {
                     "paste yanked feed or category {position} selected element"
                 )
             }
-            C::FeedListTagChangeColor(color) => {
-                write!(f, "change color of tag to {}", color)
+            C::Change(ChangeArg::Color(Some(color))) => {
+                write!(f, "change color of selected tag to {}", color)
             }
+            C::Change(ChangeArg::Url(Some(url))) => {
+                write!(f, "change url of selected feed to {url}")
+            }
+            C::Change(ChangeArg::Name(name)) => write!(f, "rename selected item to {name}"),
             C::Show(ArticleScope::Marked) => write!(f, "show only marked"),
             C::Show(ArticleScope::Unread) => write!(f, "show only unread"),
             C::Show(ArticleScope::All) => write!(f, "show all"),
@@ -802,11 +809,9 @@ impl Command {
         match self {
             C::FeedListSync(..)
             | C::Add(..)
-            | C::FeedListTagChangeColor(..)
-            | C::FeedListRenameEntity(..)
             | C::FeedListRemoveEntity
             | C::FeedListRemoveEntityWithChildren
-            | C::FeedListFeedChangeUrl(..)
+            | C::Change(..)
             | C::FeedListPasteFeedOrCategory(..)
             | C::Opml(..)
             | C::Logout(..) => true,

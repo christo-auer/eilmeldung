@@ -909,7 +909,7 @@ impl MessageReceiver for FeedList {
                     self.add_category(&name).await?;
                 }
 
-                C::FeedListFeedChangeUrl(url) => {
+                C::Change(ChangeArg::Url(url)) => {
                     self.change_feed_url(
                         url.as_ref()
                             .ok_or(color_eyre::eyre::eyre!("no url defined"))?,
@@ -929,7 +929,7 @@ impl MessageReceiver for FeedList {
                     }
                 }
 
-                C::FeedListTagChangeColor(color) => match self.selected() {
+                C::Change(ChangeArg::Color(Some(color))) => match self.selected() {
                     Some(FeedListItem::Tag(tag)) => {
                         self.model_data.edit_tag(
                             tag.tag_id.to_owned(),
@@ -954,7 +954,7 @@ impl MessageReceiver for FeedList {
                     self.model_data.sync_unread()?;
                 }
 
-                C::FeedListRenameEntity(name) => {
+                C::Change(ChangeArg::Name(name)) => {
                     self.rename_current(name.to_owned()).await?;
                 }
 
