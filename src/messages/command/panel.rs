@@ -29,14 +29,14 @@ pub enum Panel {
 
     #[strum(serialize = "articles")]
     #[strum(
-        message = "article list",
+        message = "articles",
         detailed_message = "panel with the list of articles"
     )]
     ArticleList,
 
     #[strum(serialize = "content")]
     #[strum(
-        message = "article content",
+        message = "content",
         detailed_message = "content of the selected article"
     )]
     ArticleContent,
