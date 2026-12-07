@@ -1,20 +1,22 @@
-use std::str::FromStr;
+use std::{str::FromStr, sync::LazyLock};
 
 use news_flash::models::Url;
 use ratatui::style::{Color, ParseColorError};
+use regex::Regex;
 use serde::Deserialize;
 use strum::EnumMessage;
 
 use crate::prelude::*;
+
+static SPLIT_WHITESPACE_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::from_str(r"[ \t]+").unwrap());
 
 fn expect_word<'a>(s: &mut Option<&'a str>) -> Option<&'a str> {
     let Some(rest) = s else {
         return None;
     };
 
-    let regex = regex::Regex::from_str(r"[ \t]+").unwrap();
-
-    let mut pieces = regex.splitn(rest, 2);
+    let mut pieces = SPLIT_WHITESPACE_REGEX.splitn(rest, 2);
 
     let word = pieces.next();
     *s = pieces.next();
