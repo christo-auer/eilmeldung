@@ -55,15 +55,24 @@ impl Command {
         let command: Command = expect_from_next_word(&mut args)?;
 
         Ok(match command {
-            C::CommandConfirm(_) => C::CommandConfirm(Box::new(Command::parse(
-                args.ok_or(E::CommandExpected)?,
-                eager,
-            )?)),
+            C::CommandConfirm(_) => {
+                let command = Command::parse(args.ok_or(E::CommandExpected)?, eager)?;
 
-            C::In(..) => C::In(
-                expect_from_next_word(&mut args)?,
-                Box::new(Command::parse(args.ok_or(E::CommandExpected)?, eager)?),
-            ),
+                match command {
+                    C::Deprecated(..) => command,
+                    _ => C::CommandConfirm(Box::new(command)),
+                }
+            }
+
+            C::In(..) => {
+                let panel = expect_from_next_word(&mut args)?;
+                let command = Command::parse(args.ok_or(E::CommandExpected)?, eager)?;
+
+                match command {
+                    C::Deprecated(..) => command,
+                    _ => C::In(panel, Box::new(command)),
+                }
+            }
 
             C::Move(..) => C::Move({
                 let navigate_arg = expect_from_next_word(&mut args)?;
