@@ -4,7 +4,6 @@ use news_flash::models::Url;
 use ratatui::style::ParseColorError;
 use regex::Regex;
 use serde::Deserialize;
-use strum::EnumMessage;
 
 use crate::prelude::*;
 
@@ -338,12 +337,7 @@ impl Command {
             C::CommandLineOpen(..) => C::CommandLineOpen(args.map(Into::into)),
 
             deprecated_command if deprecated_command.is_deprecated() => {
-                return Err(E::Deprecated(
-                    deprecated_command
-                        .get_detailed_message()
-                        .unwrap()
-                        .to_owned(),
-                )); // <- this must fail hard
+                C::Deprecated(Box::new(deprecated_command))
             }
 
             command_without_args => command_without_args,

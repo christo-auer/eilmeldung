@@ -423,250 +423,258 @@ pub enum Command {
         detailed_message = "changes to the given color theme (leave empty to unset theme)"
     )]
     ChangeTheme(Option<String>),
+
     // DEPRECATED
     #[strum(
         serialize = "feedadd",
-        message = "deprecated",
+        message = "feedadd",
         detailed_message = "use `add feed` instead"
     )]
     FeedListFeedAdd(Option<Url>, Option<String>),
 
     #[strum(
         serialize = "categoryadd",
-        message = "deprecated",
+        message = "categoryadd",
         detailed_message = "use `add category` instead"
     )]
     FeedListCategoryAdd(String),
 
     #[strum(
         serialize = "tagadd",
-        message = "deprecated",
+        message = "tagadd",
         detailed_message = "use `add tag instead`"
     )]
     TagAdd(String, Option<Color>),
 
     #[strum(
         serialize = "openenclosure",
-        message = "deprecated",
+        message = "openenclosure",
         detailed_message = "use `open enclosure [<enclosure type>] instead`"
     )]
     ArticleOpenEnclosure,
 
     #[strum(
         serialize = "sortreverse",
-        message = "deprecated",
+        message = "sortreverse",
         detailed_message = "use `sort reverse` instead"
     )]
     ArticleListSortReverse,
 
     #[strum(
         serialize = "sortclear",
-        message = "deprecated",
+        message = "sortclear",
         detailed_message = "use `sort clear` instead"
     )]
     ArticleListSortClear,
 
     #[strum(
         serialize = "sortfeeds",
-        message = "deprecated",
+        message = "sortfeeds",
         detailed_message = "use `sort feeds` instead"
     )]
     FeedListSort,
 
     #[strum(
         serialize = "hintfollow",
-        message = "deprecated",
+        message = "hintfollow",
         detailed_message = "use `open hint <url hint> instead`"
     )]
     ContentFollowHint,
 
     #[strum(
         serialize = "filtersticky",
-        message = "deprecated",
+        message = "filtersticky",
         detailed_message = "use `filter sticky <query>` instead"
     )]
     ArticleListFilterSetSticky,
 
     #[strum(
         serialize = "filterapply",
-        message = "deprecated",
+        message = "filterapply",
         detailed_message = "use `filter apply` instead"
     )]
     ArticleListFilterApply,
 
     #[strum(
         serialize = "filterclear",
-        message = "deprecated",
+        message = "filterclear",
         detailed_message = "use `filter clear` instead"
     )]
     ArticleListFilterClear,
 
     #[strum(
         serialize = "searcharticles",
-        message = "deprecated",
+        message = "searcharticles",
         detailed_message = "use `search articles` instead"
     )]
     ArticleListSearch(ArticleQuery),
 
     #[strum(
         serialize = "searchnext",
-        message = "deprecated",
+        message = "searchnext",
         detailed_message = "use `search next` instead"
     )]
     SearchNext,
 
     #[strum(
         serialize = "searchprev",
-        message = "deprecated",
+        message = "searchprev",
         detailed_message = "use `search prev` instead"
     )]
     SearchPrevious,
 
     #[strum(
         serialize = "hintshare",
-        message = "deprecated",
+        message = "hintshare",
         detailed_message = "use `share hint` instead"
     )]
     ContentShareHint(String, String),
 
     #[strum(
         serialize = "expandcategories",
-        message = "deprecated",
+        message = "expandcategories",
         detailed_message = "use `expand` instead"
     )]
     FeedListExpandCategories(ArticleScope),
 
     #[strum(
         serialize = "collapseall",
-        message = "deprecated",
+        message = "collapseall",
         detailed_message = "use `collapse` instead"
     )]
     FeedListCollapseAll,
 
     #[strum(
         serialize = "next",
-        message = "deprecated",
+        message = "next",
         detailed_message = "use `focus next` instead"
     )]
     PanelFocusNext,
 
     #[strum(
         serialize = "prev",
-        message = "deprecated",
+        message = "prev",
         detailed_message = "use `focus prev` instead"
     )]
     PanelFocusPrevious,
 
     #[strum(
         serialize = "nextc",
-        message = "deprecated",
+        message = "nextc",
         detailed_message = "use `focus nextc` instead"
     )]
     PanelFocusNextCyclic,
 
     #[strum(
         serialize = "prevc",
-        message = "deprecated",
+        message = "prevc",
         detailed_message = "use `focus prevc` instead"
     )]
     PanelFocusPreviousCyclic,
 
     #[strum(
         serialize = "importopml",
-        message = "deprecated",
+        message = "importopml",
         detailed_message = "use `opml import` instead"
     )]
     ImportOpml(String),
 
     #[strum(
         serialize = "exportopml",
-        message = "deprecated",
+        message = "exportopml",
         detailed_message = "use `opml export` instead"
     )]
     ExportOpml(String),
 
     #[strum(
         serialize = "up",
-        message = "deprecated",
+        message = "up",
         detailed_message = "use `move up` instead"
     )]
     NavigateUp(Option<u16>),
 
     #[strum(
         serialize = "down",
-        message = "deprecated",
+        message = "down",
         detailed_message = "use `move down` instead"
     )]
     NavigateDown(Option<u16>),
 
     #[strum(
         serialize = "pageup",
-        message = "deprecated",
+        message = "pageup",
         detailed_message = "use `move pageup` instead"
     )]
     NavigatePageUp,
     #[strum(
         serialize = "pagedown",
-        message = "deprecated",
+        message = "pagedown",
         detailed_message = "use `move pagedown` instead"
     )]
     NavigatePageDown,
 
     #[strum(
         serialize = "gotofirst",
-        message = "deprecated",
+        message = "gotofirst",
         detailed_message = "use `move first` instead"
     )]
     NavigateFirst,
 
     #[strum(
         serialize = "gotolast",
-        message = "deprecated",
+        message = "gotolast",
         detailed_message = "use `move last` instead"
     )]
     NavigateLast,
 
     #[strum(
         serialize = "left",
-        message = "deprecated",
+        message = "left",
         detailed_message = "use `move left` instead"
     )]
     NavigateLeft,
 
     #[strum(
         serialize = "right",
-        message = "deprecated",
+        message = "right",
         detailed_message = "use `move right` instead"
     )]
     NavigateRight,
 
     #[strum(
         serialize = "nextunread",
-        message = "deprecated",
+        message = "nextunread",
         detailed_message = "use `move nextunread` instead"
     )]
     SelectNextUnread,
 
     #[strum(
         serialize = "rename",
-        message = "deprecated",
+        message = "rename",
         detailed_message = "use `change name` instead"
     )]
     FeedListRenameEntity(String),
 
     #[strum(
         serialize = "tagchangecolor",
-        message = "deprecated",
+        message = "tagchangecolor",
         detailed_message = "use `change color` instead"
     )]
     FeedListTagChangeColor(Color),
 
     #[strum(
         serialize = "feedchangeurl",
-        message = "deprecated",
+        message = "feedchangeurl",
         detailed_message = "use `change url` instead"
     )]
     FeedListFeedChangeUrl(Option<Url>),
+
+    #[strum(
+        serialize = "_deprecated",
+        message = "_deprecated",
+        detailed_message = "deprecation warning for command"
+    )]
+    Deprecated(Box<Command>),
 }
 
 impl Command {
@@ -678,8 +686,45 @@ impl Command {
     }
 
     pub fn is_deprecated(&self) -> bool {
-        self.get_message()
-            .is_some_and(|msg| msg.starts_with("deprecated"))
+        use Command as C;
+        matches!(
+            self,
+            C::FeedListFeedAdd(..)
+                | C::FeedListCategoryAdd(..)
+                | C::TagAdd(..)
+                | C::ArticleOpenEnclosure
+                | C::ArticleListSortReverse
+                | C::ArticleListSortClear
+                | C::FeedListSort
+                | C::ContentFollowHint
+                | C::ArticleListFilterSetSticky
+                | C::ArticleListFilterApply
+                | C::ArticleListFilterClear
+                | C::ArticleListSearch(..)
+                | C::SearchNext
+                | C::SearchPrevious
+                | C::ContentShareHint(..)
+                | C::FeedListExpandCategories(..)
+                | C::FeedListCollapseAll
+                | C::PanelFocusNext
+                | C::PanelFocusPrevious
+                | C::PanelFocusNextCyclic
+                | C::PanelFocusPreviousCyclic
+                | C::ImportOpml(..)
+                | C::ExportOpml(..)
+                | C::NavigateUp(..)
+                | C::NavigateDown(..)
+                | C::NavigatePageUp
+                | C::NavigatePageDown
+                | C::NavigateFirst
+                | C::NavigateLast
+                | C::NavigateLeft
+                | C::NavigateRight
+                | C::SelectNextUnread
+                | C::FeedListRenameEntity(..)
+                | C::FeedListTagChangeColor(..)
+                | C::FeedListFeedChangeUrl(..)
+        )
     }
 }
 

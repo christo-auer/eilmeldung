@@ -44,6 +44,7 @@ use ratatui::crossterm::event::Event as TermEvent;
 use std::collections::HashMap;
 use std::process::Stdio;
 use std::{path::Path, sync::Arc, time::Duration};
+use strum::EnumMessage;
 use throbber_widgets_tui::ThrobberState;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
@@ -695,6 +696,17 @@ impl MessageReceiver for App {
             Message::Command(Command::ChangeTheme(theme_name)) => {
                 self.change_theme(theme_name.as_ref()).await?;
             }
+
+            Message::Command(Command::Deprecated(deprecated_command)) => tooltip(
+                &self.message_sender,
+                &*format!(
+                    "command `{deprecated_command}` is deprecated: {}",
+                    deprecated_command
+                        .get_detailed_message()
+                        .unwrap_or("check documentation for which command to use")
+                ),
+                TooltipFlavor::Error,
+            )?,
 
             Message::Event(Event::AsyncLogoutFinished) => {
                 self.message_sender
