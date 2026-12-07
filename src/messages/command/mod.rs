@@ -588,62 +588,62 @@ pub enum Command {
     #[strum(
         serialize = "up",
         message = "deprecated",
-        detailed_message = "use `navigate up` instead"
+        detailed_message = "use `move up` instead"
     )]
     NavigateUp(Option<u16>),
 
     #[strum(
         serialize = "down",
         message = "deprecated",
-        detailed_message = "use `navigate down` instead"
+        detailed_message = "use `move down` instead"
     )]
     NavigateDown(Option<u16>),
 
     #[strum(
         serialize = "pageup",
         message = "deprecated",
-        detailed_message = "use `navigate pageup` instead"
+        detailed_message = "use `move pageup` instead"
     )]
     NavigatePageUp,
     #[strum(
         serialize = "pagedown",
         message = "deprecated",
-        detailed_message = "use `navigate pagedown` instead"
+        detailed_message = "use `move pagedown` instead"
     )]
     NavigatePageDown,
 
     #[strum(
         serialize = "gotofirst",
         message = "deprecated",
-        detailed_message = "use `navigate first` instead"
+        detailed_message = "use `move first` instead"
     )]
     NavigateFirst,
 
     #[strum(
         serialize = "gotolast",
         message = "deprecated",
-        detailed_message = "use `navigate last` instead"
+        detailed_message = "use `move last` instead"
     )]
     NavigateLast,
 
     #[strum(
         serialize = "left",
         message = "deprecated",
-        detailed_message = "use `navigate left` instead"
+        detailed_message = "use `move left` instead"
     )]
     NavigateLeft,
 
     #[strum(
         serialize = "right",
         message = "deprecated",
-        detailed_message = "use `navigate right` instead"
+        detailed_message = "use `move right` instead"
     )]
     NavigateRight,
 
     #[strum(
         serialize = "nextunread",
         message = "deprecated",
-        detailed_message = "use `navigate nextunread` instead"
+        detailed_message = "use `move nextunread` instead"
     )]
     SelectNextUnread,
 
