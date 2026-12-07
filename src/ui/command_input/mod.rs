@@ -196,6 +196,9 @@ impl CommandInput {
             Err(E::OpmlArgExpected) => {
                 self.generate_help_content_enum::<OpmlArg>(&current_part, "OPML")?
             }
+            Err(E::MoveArgExpected) => {
+                self.generate_help_content_enum::<MoveArg>(&current_part, "Navigate")?
+            }
 
             Err(E::TagExpected) => self.generate_help_content_for_tag(&current_part).await?,
             Err(E::ArticleQueryExpected(..)) => {
@@ -213,6 +216,9 @@ impl CommandInput {
             )?,
             Err(E::SortOrderExpected(..)) => {
                 self.generate_help_content_static("Sort Order", "sort order", "e.g., >date, <feed")?
+            }
+            Err(E::AmountExpected) => {
+                self.generate_help_content_static("Amount", "amount expected", "e.g., 1, 2, 3")?
             }
             Err(E::CommandNameExpected(..)) => {
                 self.generate_help_content_command_name(&current_part)?

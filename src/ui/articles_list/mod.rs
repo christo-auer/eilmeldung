@@ -124,7 +124,7 @@ impl ArticlesList {
                 trace!("no next unread item");
                 self.message_sender.send(Message::Command(Command::In(
                     Panel::FeedList,
-                    Box::new(Command::SelectNextUnread),
+                    Box::new(Command::Move(MoveArg::NextUnread)),
                 )))?;
             }
             _ => {}
@@ -625,19 +625,19 @@ impl crate::messages::MessageReceiver for ArticlesList {
             };
 
             match command {
-                C::NavigateUp(amount) if handle_command => {
+                C::Move(MoveArg::Up(amount)) if handle_command => {
                     for _ in 0..amount.unwrap_or(1) {
                         self.view_data.get_table_state_mut().select_previous();
                     }
                     self.select_index_and_send_message(None)?;
                 }
-                C::NavigateDown(amount) if handle_command => {
+                C::Move(MoveArg::Down(amount)) if handle_command => {
                     for _ in 0..amount.unwrap_or(1) {
                         self.view_data.get_table_state_mut().select_next();
                     }
                     self.select_index_and_send_message(None)?;
                 }
-                C::NavigatePageUp if handle_command => {
+                C::Move(MoveArg::PageUp) if handle_command => {
                     let lines = *self.view_data.article_lines();
                     if let Some(lines) = lines {
                         self.view_data
@@ -646,7 +646,7 @@ impl crate::messages::MessageReceiver for ArticlesList {
                         self.select_index_and_send_message(None)?;
                     };
                 }
-                C::NavigatePageDown if handle_command => {
+                C::Move(MoveArg::PageDown) if handle_command => {
                     let lines = *self.view_data.article_lines();
                     if let Some(lines) = lines {
                         self.view_data.get_table_state_mut().scroll_down_by(
@@ -655,11 +655,11 @@ impl crate::messages::MessageReceiver for ArticlesList {
                         self.select_index_and_send_message(None)?;
                     }
                 }
-                C::NavigateFirst if handle_command => {
+                C::Move(MoveArg::First) if handle_command => {
                     self.view_data.get_table_state_mut().select_first();
                     self.select_index_and_send_message(None)?;
                 }
-                C::NavigateLast if handle_command => {
+                C::Move(MoveArg::Last) if handle_command => {
                     self.view_data.get_table_state_mut().select_last();
                     // manually "select" as select_last does not know the number of rows
                     self.select_index_and_send_message(Some(self.model_data.articles().len() - 1))?;
@@ -736,7 +736,7 @@ impl crate::messages::MessageReceiver for ArticlesList {
                         ))))?;
                 }
 
-                C::SelectNextUnread if handle_command => {
+                C::Move(MoveArg::NextUnread) if handle_command => {
                     self.select_next_unread(handle_here)?;
                 }
 

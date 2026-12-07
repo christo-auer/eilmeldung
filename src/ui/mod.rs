@@ -663,11 +663,11 @@ impl MessageReceiver for App {
                 self.is_running = false;
             }
 
-            Message::Command(C::ImportOpml(path_str)) => {
+            Message::Command(C::Opml(OpmlArg::Import, path_str)) => {
                 self.import_opml(path_str).await?;
             }
 
-            Message::Command(C::Opml(OpmlArg::Import, path_str)) => {
+            Message::Command(C::Opml(OpmlArg::Export, path_str)) => {
                 self.export_opml(path_str).await?;
             }
 

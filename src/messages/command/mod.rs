@@ -7,6 +7,7 @@ mod expand_arg;
 mod filter_arg;
 mod focus_arg;
 mod image_load_arg;
+mod move_arg;
 mod open_target;
 mod opml_arg;
 mod panel;
@@ -35,6 +36,7 @@ pub mod prelude {
     pub use super::filter_arg::FilterArg;
     pub use super::focus_arg::FocusArg;
     pub use super::image_load_arg::ImageLoadArg;
+    pub use super::move_arg::MoveArg;
     pub use super::open_target::OpenTarget;
     pub use super::opml_arg::OpmlArg;
     pub use super::panel::Panel;
@@ -63,66 +65,11 @@ pub enum Command {
 
     // general navigation
     #[strum(
-        serialize = "up",
-        message = "up [<amount>]",
-        detailed_message = "navigates up in the current context (by amount) (all)"
+        serialize = "move",
+        message = "move <move-arg>",
+        detailed_message = "move, i.e., move current selection and/or position"
     )]
-    NavigateUp(Option<u16>),
-
-    #[strum(
-        serialize = "down",
-        message = "down [<amount>]",
-        detailed_message = "navigates down in the current context (by amount) (all)"
-    )]
-    NavigateDown(Option<u16>),
-
-    #[strum(
-        serialize = "pageup",
-        message = "pageup",
-        detailed_message = "navigates up by several items (all)"
-    )]
-    NavigatePageUp,
-    #[strum(
-        serialize = "pagedown",
-        message = "pagedown",
-        detailed_message = "navigates down by several items (all)"
-    )]
-    NavigatePageDown,
-
-    #[strum(
-        serialize = "gotofirst",
-        message = "gotofirst",
-        detailed_message = "navigate to first element (all)"
-    )]
-    NavigateFirst,
-
-    #[strum(
-        serialize = "gotolast",
-        message = "gotolast",
-        detailed_message = "navigate to last element (all)"
-    )]
-    NavigateLast,
-
-    #[strum(
-        serialize = "left",
-        message = "left",
-        detailed_message = "nagivate left in the current context (all)"
-    )]
-    NavigateLeft,
-
-    #[strum(
-        serialize = "right",
-        message = "right",
-        detailed_message = "nagivate right in the current context (all)"
-    )]
-    NavigateRight,
-
-    #[strum(
-        serialize = "nextunread",
-        message = "nextunread",
-        detailed_message = "select next unread item (feed list, article list)"
-    )]
-    SelectNextUnread,
+    Move(MoveArg),
 
     #[strum(
         serialize = "_search",
@@ -489,7 +436,6 @@ pub enum Command {
         detailed_message = "changes to the given color theme (leave empty to unset theme)"
     )]
     ChangeTheme(Option<String>),
-
     // DEPRECATED
     #[strum(
         serialize = "feedadd",
@@ -651,6 +597,68 @@ pub enum Command {
         detailed_message = "use `opml export` instead"
     )]
     ExportOpml(String),
+
+    #[strum(
+        serialize = "up",
+        message = "deprecated",
+        detailed_message = "use `navigate up` instead"
+    )]
+    NavigateUp(Option<u16>),
+
+    #[strum(
+        serialize = "down",
+        message = "deprecated",
+        detailed_message = "use `navigate down` instead"
+    )]
+    NavigateDown(Option<u16>),
+
+    #[strum(
+        serialize = "pageup",
+        message = "deprecated",
+        detailed_message = "use `navigate pageup` instead"
+    )]
+    NavigatePageUp,
+    #[strum(
+        serialize = "pagedown",
+        message = "deprecated",
+        detailed_message = "use `navigate pagedown` instead"
+    )]
+    NavigatePageDown,
+
+    #[strum(
+        serialize = "gotofirst",
+        message = "deprecated",
+        detailed_message = "use `navigate first` instead"
+    )]
+    NavigateFirst,
+
+    #[strum(
+        serialize = "gotolast",
+        message = "deprecated",
+        detailed_message = "use `navigate last` instead"
+    )]
+    NavigateLast,
+
+    #[strum(
+        serialize = "left",
+        message = "deprecated",
+        detailed_message = "use `navigate left` instead"
+    )]
+    NavigateLeft,
+
+    #[strum(
+        serialize = "right",
+        message = "deprecated",
+        detailed_message = "use `navigate right` instead"
+    )]
+    NavigateRight,
+
+    #[strum(
+        serialize = "nextunread",
+        message = "deprecated",
+        detailed_message = "use `navigate nextunread` instead"
+    )]
+    SelectNextUnread,
 }
 
 impl Command {
@@ -669,115 +677,119 @@ impl Command {
 
 impl Display for Command {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        use Command::*;
+        use Command as C;
         match self.clone() {
-            NoOperation => write!(f, "no operation"),
-            NavigateUp(None) => write!(f, "up"),
-            NavigateUp(Some(amount)) => write!(f, "up by {amount}"),
-            NavigateDown(None) => write!(f, "down"),
-            NavigateDown(Some(amount)) => write!(f, "down by {amount}"),
-            NavigatePageUp => write!(f, "page up"),
-            NavigatePageDown => write!(f, "page down"),
-            NavigateFirst => write!(f, "to first"),
-            NavigateLast => write!(f, "to last"),
-            NavigateLeft => write!(f, "left"),
-            NavigateRight => write!(f, "right"),
-            InputSearch => write!(f, "open find prompt"),
-            InputAbort => write!(f, "abort current input"),
-            InputSubmit => write!(f, "submit current input"),
-            InputClear => write!(f, "clear current input"),
-            Focus(focus_arg) => write!(f, "focus {focus_arg}"),
-            PanelResize(ResizeArg::Increase(amount)) => {
+            C::NoOperation => write!(f, "no operation"),
+            C::Move(MoveArg::Up(None)) => write!(f, "up"),
+            C::Move(MoveArg::Up(Some(amount))) => write!(f, "up by {amount}"),
+            C::Move(MoveArg::Down(None)) => write!(f, "down"),
+            C::Move(MoveArg::Down(Some(amount))) => write!(f, "down by {amount}"),
+            C::Move(MoveArg::PageUp) => write!(f, "page up"),
+            C::Move(MoveArg::PageDown) => write!(f, "page down"),
+            C::Move(MoveArg::First) => write!(f, "to first"),
+            C::Move(MoveArg::Last) => write!(f, "to last"),
+            C::Move(MoveArg::Left) => write!(f, "left"),
+            C::Move(MoveArg::Right) => write!(f, "right"),
+            C::Move(MoveArg::NextUnread) => write!(f, "select next unread"),
+            C::InputSearch => write!(f, "open find prompt"),
+            C::InputAbort => write!(f, "abort current input"),
+            C::InputSubmit => write!(f, "submit current input"),
+            C::InputClear => write!(f, "clear current input"),
+            C::Focus(focus_arg) => write!(f, "focus {focus_arg}"),
+            C::PanelResize(ResizeArg::Increase(amount)) => {
                 write!(f, "increase size of panel by {amount}")
             }
-            PanelResize(ResizeArg::Decrease(amount)) => {
+            C::PanelResize(ResizeArg::Decrease(amount)) => {
                 write!(f, "decrease size of panel by {amount}")
             }
-            PanelResize(ResizeArg::Absolute(amount)) => write!(f, "set size of panel to {amount}"),
-            PanelResize(ResizeArg::Default) => write!(f, "restore default size of panel"),
-            ToggleDistractionFreeMode => write!(f, "distraction free mode"),
-            FeedListToggleExpand => write!(f, "toggle selected node"),
-            FeedListExpand(ExpandArg::Current) => write!(f, "expand the selected node"),
-            FeedListExpand(ExpandArg::Scope(ArticleScope::All)) => {
+            C::PanelResize(ResizeArg::Absolute(amount)) => {
+                write!(f, "set size of panel to {amount}")
+            }
+            C::PanelResize(ResizeArg::Default) => write!(f, "restore default size of panel"),
+            C::ToggleDistractionFreeMode => write!(f, "distraction free mode"),
+            C::FeedListToggleExpand => write!(f, "toggle selected node"),
+            C::FeedListExpand(ExpandArg::Current) => write!(f, "expand the selected node"),
+            C::FeedListExpand(ExpandArg::Scope(ArticleScope::All)) => {
                 write!(f, "expand all categories")
             }
-            FeedListExpand(ExpandArg::Scope(article_scope)) => {
+            C::FeedListExpand(ExpandArg::Scope(article_scope)) => {
                 write!(f, "expand categories with {article_scope} items")
             }
-            FeedListCollapse(CollapseArg::All) => write!(f, "collapse all categories"),
-            FeedListCollapse(CollapseArg::Current) => write!(f, "collapse current category"),
-            FeedListRenameEntity(name) => write!(f, "rename selected to {name}"),
-            FeedListRemoveEntity => write!(f, "remove selected"),
-            FeedListRemoveEntityWithChildren => write!(f, "remove selected and its children"),
-            FeedListFeedChangeUrl(Some(url)) => write!(f, "change url of selected feed to {url}"),
-            FeedListFeedChangeUrl(None) => unreachable!(),
-            FeedListYankFeedOrCategory => write!(f, "yank selected feed or category"),
-            FeedListPasteFeedOrCategory(position) => {
+            C::FeedListCollapse(CollapseArg::All) => write!(f, "collapse all categories"),
+            C::FeedListCollapse(CollapseArg::Current) => write!(f, "collapse current category"),
+            C::FeedListRenameEntity(name) => write!(f, "rename selected to {name}"),
+            C::FeedListRemoveEntity => write!(f, "remove selected"),
+            C::FeedListRemoveEntityWithChildren => write!(f, "remove selected and its children"),
+            C::FeedListFeedChangeUrl(Some(url)) => {
+                write!(f, "change url of selected feed to {url}")
+            }
+            C::FeedListFeedChangeUrl(None) => unreachable!(),
+            C::FeedListYankFeedOrCategory => write!(f, "yank selected feed or category"),
+            C::FeedListPasteFeedOrCategory(position) => {
                 write!(
                     f,
                     "paste yanked feed or category {position} selected element"
                 )
             }
-            FeedListTagChangeColor(color) => {
+            C::FeedListTagChangeColor(color) => {
                 write!(f, "change color of tag to {}", color)
             }
-            SelectNextUnread => write!(f, "select next unread"),
-            Show(ArticleScope::Marked) => write!(f, "show only marked"),
-            Show(ArticleScope::Unread) => write!(f, "show only unread"),
-            Show(ArticleScope::All) => write!(f, "show all"),
-            Share(share_target, open_target) => {
+            C::Show(ArticleScope::Marked) => write!(f, "show only marked"),
+            C::Show(ArticleScope::Unread) => write!(f, "show only unread"),
+            C::Show(ArticleScope::All) => write!(f, "show all"),
+            C::Share(share_target, open_target) => {
                 write!(f, "share {share_target} with {open_target}")
             }
-            Pipe(in_target, out_target, command) => {
+            C::Pipe(in_target, out_target, command) => {
                 write!(f, "pipe {in_target} to {out_target} using {command}")
             }
 
-            ActionScrape(action_scope) => write!(f, "scrape {action_scope}"),
+            C::ActionScrape(action_scope) => write!(f, "scrape {action_scope}"),
 
-            ImportOpml(path) => write!(f, "import OPML file from {path}"),
-            ExportOpml(path) => write!(f, "export OPML file to {path}"),
+            C::Opml(OpmlArg::Import, path) => write!(f, "import OPML file from {path}"),
+            C::Opml(OpmlArg::Export, path) => write!(f, "export OPML file to {path}"),
 
-            ApplicationQuit => write!(f, "quit application"),
-            Redraw => write!(f, "redraw UI"),
-            Clear => write!(f, "clear terminal"),
-            Refresh => write!(f, "refresh UI"),
-            CommandLineOpen(input) => write!(f, ":{}", input.unwrap_or_default()),
-            Search(search_arg) => write!(f, "search {search_arg}"),
-            Filter(filter_arg) => write!(f, "filter {filter_arg}"),
-            ContentImageLoad(ImageLoadArg::Hint(hint)) => write!(f, "load image at {hint}"),
+            C::ApplicationQuit => write!(f, "quit application"),
+            C::Redraw => write!(f, "redraw UI"),
+            C::Clear => write!(f, "clear terminal"),
+            C::Refresh => write!(f, "refresh UI"),
+            C::CommandLineOpen(input) => write!(f, ":{}", input.unwrap_or_default()),
+            C::Search(search_arg) => write!(f, "search {search_arg}"),
+            C::Filter(filter_arg) => write!(f, "filter {filter_arg}"),
+            C::ContentImageLoad(ImageLoadArg::Hint(hint)) => write!(f, "load image at {hint}"),
 
-            FeedListSync(SyncArg::New) => write!(f, "sync new articles"),
-            FeedListSync(SyncArg::Unread) => write!(f, "sync unread articles"),
+            C::FeedListSync(SyncArg::New) => write!(f, "sync new articles"),
+            C::FeedListSync(SyncArg::Unread) => write!(f, "sync unread articles"),
 
-            ActionSetRead(action_scope) => {
+            C::ActionSetRead(action_scope) => {
                 write!(f, "mark {action_scope} as read",)
             }
-            ActionSetUnread(action_scope) => write!(f, "mark {} as unread", action_scope),
-            ActionSetMarked(action_scope) => write!(f, "mark {}", action_scope),
-            ActionSetUnmarked(action_scope) => write!(f, "unmark {}", action_scope),
-            ActionSetFlagged(action_scope) => write!(f, "flag {}", action_scope),
-            ActionSetUnflagged(action_scope) => write!(f, "unflag {}", action_scope),
-            ActionFlagInvert(action_scope) => write!(f, "invert flags {}", action_scope),
-            Open(open_target) => write!(f, "open {} in browser", open_target),
-            Sort(sort_arg) => write!(f, "sort {sort_arg}"),
-            Add(Some(add_arg)) => write!(f, "add {add_arg}"),
-            ActionTagArticles(action_scope, tag) => {
+            C::ActionSetUnread(action_scope) => write!(f, "mark {} as unread", action_scope),
+            C::ActionSetMarked(action_scope) => write!(f, "mark {}", action_scope),
+            C::ActionSetUnmarked(action_scope) => write!(f, "unmark {}", action_scope),
+            C::ActionSetFlagged(action_scope) => write!(f, "flag {}", action_scope),
+            C::ActionSetUnflagged(action_scope) => write!(f, "unflag {}", action_scope),
+            C::ActionFlagInvert(action_scope) => write!(f, "invert flags {}", action_scope),
+            C::Open(open_target) => write!(f, "open {} in browser", open_target),
+            C::Sort(sort_arg) => write!(f, "sort {sort_arg}"),
+            C::Add(Some(add_arg)) => write!(f, "add {add_arg}"),
+            C::ActionTagArticles(action_scope, tag) => {
                 write!(f, "add #{} to {}", tag, action_scope)
             }
-            ActionUntagArticles(action_scope, tag) => {
+            C::ActionUntagArticles(action_scope, tag) => {
                 write!(f, "remove #{} from {}", tag, action_scope)
             }
-            Logout(_) => write!(
+            C::Logout(_) => write!(
                 f,
                 "logout from provider, NOTE: this will remove ALL LOCAL DATA!"
             ),
-            HelpInput => write!(f, "show help on input mappings"),
-            Undo => write!(f, "undos the last read/unread operation"),
-            ChangeTheme(Some(theme_name)) => write!(f, "change color theme to {theme_name}"),
-            ChangeTheme(None) => write!(f, "unset theme"),
-            ReloadConfig => write!(f, "reload configuration file"),
-            CommandConfirm(command) => write!(f, "{}?", command),
-            In(panel, command) => write!(f, "{command} in {panel}"),
+            C::HelpInput => write!(f, "show help on input mappings"),
+            C::Undo => write!(f, "undos the last read/unread operation"),
+            C::ChangeTheme(Some(theme_name)) => write!(f, "change color theme to {theme_name}"),
+            C::ChangeTheme(None) => write!(f, "unset theme"),
+            C::ReloadConfig => write!(f, "reload configuration file"),
+            C::CommandConfirm(command) => write!(f, "{}?", command),
+            C::In(panel, command) => write!(f, "{command} in {panel}"),
             command => write!(f, "{}", command.get_message().unwrap()), // <- this must fail hard in
                                                                         // case of None
         }

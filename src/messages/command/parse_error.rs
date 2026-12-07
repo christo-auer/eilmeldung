@@ -116,4 +116,7 @@ pub enum CommandParseError {
 
     #[error("opml argument expected")]
     OpmlArgExpected,
+
+    #[error("move argument expected")]
+    MoveArgExpected,
 }

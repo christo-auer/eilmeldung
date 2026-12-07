@@ -307,29 +307,29 @@ impl ArticleContent {
         };
 
         Ok(match command {
-            C::NavigateDown(amount) if handle_command => {
+            C::Move(MoveArg::Down(amount)) if handle_command => {
                 self.view_data.scroll_down(amount.unwrap_or(1));
                 S::Clean
             }
-            C::NavigateUp(amount) if handle_command => {
+            C::Move(MoveArg::Up(amount)) if handle_command => {
                 self.view_data.scroll_up(amount.unwrap_or(1));
                 S::Clean
             }
-            C::NavigatePageUp if handle_command => {
+            C::Move(MoveArg::PageUp) if handle_command => {
                 self.view_data
                     .scroll_page_up(self.config.input_config.scroll_amount as u16);
                 S::Clean
             }
-            C::NavigatePageDown if handle_command => {
+            C::Move(MoveArg::PageDown) if handle_command => {
                 self.view_data
                     .scroll_page_down(self.config.input_config.scroll_amount as u16);
                 S::Clean
             }
-            C::NavigateFirst if handle_command => {
+            C::Move(MoveArg::First) if handle_command => {
                 self.view_data.scroll_to_top();
                 S::Clean
             }
-            C::NavigateLast if handle_command => {
+            C::Move(MoveArg::Last) if handle_command => {
                 self.view_data.scroll_to_bottom();
                 S::Clean
             }

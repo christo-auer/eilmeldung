@@ -69,31 +69,31 @@ impl<'a> HelpPopup<'a> {
         use Command as C;
 
         match command {
-            C::NavigateUp(amount) => {
+            C::Move(MoveArg::Up(amount)) => {
                 self.scroll_offset_y = (self.scroll_offset_y.saturating_sub(amount.unwrap_or(1)))
                     .clamp(0, self.contents.height() as u16)
             }
-            C::NavigateDown(amount) => {
+            C::Move(MoveArg::Down(amount)) => {
                 self.scroll_offset_y = (self.scroll_offset_y.saturating_add(amount.unwrap_or(1)))
                     .clamp(0, self.contents.height() as u16)
             }
-            C::NavigatePageUp => {
+            C::Move(MoveArg::PageUp) => {
                 self.scroll_offset_y = (self
                     .scroll_offset_y
                     .saturating_sub(self.config.input_config.scroll_amount as u16))
                 .clamp(0, self.contents.height() as u16)
             }
-            C::NavigatePageDown => {
+            C::Move(MoveArg::PageDown) => {
                 self.scroll_offset_y = (self
                     .scroll_offset_y
                     .saturating_add(self.config.input_config.scroll_amount as u16))
                 .clamp(0, self.contents.height() as u16)
             }
-            C::NavigateLeft => {
+            C::Move(MoveArg::Left) => {
                 self.scroll_offset_x =
                     (self.scroll_offset_x.saturating_sub(1)).clamp(0, self.contents.width() as u16)
             }
-            C::NavigateRight => {
+            C::Move(MoveArg::Right) => {
                 self.scroll_offset_x =
                     (self.scroll_offset_x.saturating_add(1)).clamp(0, self.contents.width() as u16)
             }

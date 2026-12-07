@@ -664,7 +664,7 @@ impl FeedList {
                 // tell article list to select the next unread article (which must be there!)
                 self.message_sender.send(Message::Command(Command::In(
                     Panel::ArticleList,
-                    Box::new(Command::SelectNextUnread),
+                    Box::new(Command::Move(MoveArg::NextUnread)),
                 )))?;
             }
         } else {
@@ -786,36 +786,48 @@ impl MessageReceiver for FeedList {
             };
 
             match command {
-                C::NavigateUp(amount) if handle_command => {
+                C::Move(MoveArg::Up(amount)) if handle_command => {
                     for _ in 0..amount.unwrap_or(1) {
                         self.view_data.tree_state_mut().key_up();
                     }
                     selection_changed = true;
                 }
-                C::NavigateDown(amount) if handle_command => {
+                C::Move(MoveArg::Down(amount)) if handle_command => {
                     for _ in 0..amount.unwrap_or(1) {
                         self.view_data.tree_state_mut().key_down();
                     }
                     selection_changed = true;
                 }
-                C::NavigateRight if handle_command => {
+                C::Move(MoveArg::Right) if handle_command => {
                     self.view_data.tree_state_mut().key_right();
                     selection_changed = true;
                 }
-                C::NavigateLeft if handle_command => {
+                C::Move(MoveArg::Left) if handle_command => {
                     self.view_data.tree_state_mut().key_left();
                     selection_changed = true;
                 }
-                C::NavigateFirst if handle_command => {
+                C::Move(MoveArg::First) if handle_command => {
                     self.view_data.tree_state_mut().select_first();
                     selection_changed = true;
                 }
-                C::NavigateLast if handle_command => {
+                C::Move(MoveArg::Last) if handle_command => {
                     self.view_data.tree_state_mut().select_last();
                     selection_changed = true;
                 }
-                C::SelectNextUnread if handle_command => {
+                C::Move(MoveArg::NextUnread) if handle_command => {
                     self.select_next_unread(handle_here)?;
+                    selection_changed = true;
+                }
+                C::Move(MoveArg::PageDown) if handle_command => {
+                    self.view_data
+                        .tree_state_mut()
+                        .scroll_down(self.config.input_config.scroll_amount);
+                    selection_changed = true;
+                }
+                C::Move(MoveArg::PageUp) if handle_command => {
+                    self.view_data
+                        .tree_state_mut()
+                        .scroll_up(self.config.input_config.scroll_amount);
                     selection_changed = true;
                 }
                 C::FeedListToggleExpand => {
@@ -844,18 +856,6 @@ impl MessageReceiver for FeedList {
                     self.view_data.tree_state_mut().close_all();
                 }
 
-                C::NavigatePageDown if handle_command => {
-                    self.view_data
-                        .tree_state_mut()
-                        .scroll_down(self.config.input_config.scroll_amount);
-                    selection_changed = true;
-                }
-                C::NavigatePageUp if handle_command => {
-                    self.view_data
-                        .tree_state_mut()
-                        .scroll_up(self.config.input_config.scroll_amount);
-                    selection_changed = true;
-                }
                 C::Show(scope) if handle_command => {
                     *self.view_data.scope_mut() = scope;
                     view_needs_update = true;
@@ -998,15 +998,15 @@ impl MessageReceiver for FeedList {
                     view_needs_update = true;
                     self.message_sender.send(Message::Command(Command::In(
                         Panel::FeedList,
-                        Box::new(Command::SearchNext),
+                        Box::new(Command::Search(SearchArg::Next)),
                     )))?;
                 }
 
-                C::SearchNext if handle_command => {
+                C::Search(SearchArg::Next) if handle_command => {
                     self.search_next(false)?;
                 }
 
-                C::SearchPrevious if handle_command => {
+                C::Search(SearchArg::Prev) if handle_command => {
                     self.search_next(true)?;
                 }
 

@@ -145,20 +145,20 @@ impl<'a, T, M: SelectionPopupMapper<Item = T>> TermEventHandler for SelectionPop
             .input_config
             .match_single_key_to_single_command(&Key::from(*key_event))
         {
-            Some(Command::NavigateUp(amount)) => {
+            Some(Command::Move(MoveArg::Up(amount))) => {
                 for _ in 0..amount.unwrap_or(1) {
                     self.list_state.select_previous();
                 }
             }
-            Some(Command::NavigateDown(amount)) => {
+            Some(Command::Move(MoveArg::Down(amount))) => {
                 for _ in 0..amount.unwrap_or(1) {
                     self.list_state.select_next();
                 }
             }
-            Some(Command::NavigatePageDown) => self
+            Some(Command::Move(MoveArg::PageDown)) => self
                 .list_state
                 .scroll_down_by(self.config.input_config.scroll_amount as u16),
-            Some(Command::NavigatePageUp) => self
+            Some(Command::Move(MoveArg::PageUp)) => self
                 .list_state
                 .scroll_up_by(self.config.input_config.scroll_amount as u16),
             Some(Command::InputAbort) => self

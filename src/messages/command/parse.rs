@@ -64,17 +64,24 @@ impl Command {
                 Box::new(Command::parse(args.ok_or(E::CommandExpected)?, eager)?),
             ),
 
-            navigate @ (C::NavigateUp(_) | C::NavigateDown(_)) => {
-                let amount = args
-                    .map(|args| args.parse::<u16>().map_err(|_| E::AmountExpected))
-                    .transpose()?;
+            C::Move(..) => C::Move({
+                let navigate_arg = expect_from_next_word(&mut args)?;
 
-                match navigate {
-                    C::NavigateDown(_) => C::NavigateDown(amount),
-                    C::NavigateUp(_) => C::NavigateUp(amount),
-                    _ => unreachable!(),
+                match navigate_arg {
+                    direction @ (MoveArg::Up(_) | MoveArg::Down(_)) => {
+                        let amount = args
+                            .map(|args| args.parse::<u16>().map_err(|_| E::AmountExpected))
+                            .transpose()?;
+
+                        match direction {
+                            MoveArg::Up(_) => MoveArg::Up(amount),
+                            MoveArg::Down(_) => MoveArg::Down(amount),
+                            _ => unreachable!(),
+                        }
+                    }
+                    _ => navigate_arg,
                 }
-            }
+            }),
 
             C::Focus(_) => C::Focus({
                 let focus_arg = expect_from_next_word(&mut args)?;
