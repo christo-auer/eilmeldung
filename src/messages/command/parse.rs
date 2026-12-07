@@ -32,11 +32,11 @@ where
     T::from_str(word).map_err(Into::into)
 }
 
-fn expect_from_rest<T: FromStr>(s: &mut Option<&str>) -> Result<T, CommandParseError>
+fn expect_from_rest<T: FromStr>(s: Option<&str>) -> Result<T, CommandParseError>
 where
     T::Err: Into<CommandParseError>,
 {
-    T::from_str(s.as_deref().unwrap_or_default()).map_err(|e| e.into())
+    T::from_str(s.unwrap_or_default()).map_err(|e| e.into())
 }
 
 fn expect_nothing(s: Option<&str>) -> Result<(), CommandParseError> {
@@ -89,7 +89,7 @@ impl Command {
                 let focus_arg = expect_from_next_word(&mut args)?;
 
                 match focus_arg {
-                    FocusArg::Panel(_) => FocusArg::Panel(expect_from_rest(&mut args)?),
+                    FocusArg::Panel(_) => FocusArg::Panel(expect_from_rest(args)?),
                     _ => {
                         expect_nothing(args)?;
                         focus_arg
@@ -99,7 +99,7 @@ impl Command {
 
             C::PanelResize(_) => match args {
                 None if eager => return Err(E::ResizeArgExpected),
-                _ => C::PanelResize(expect_from_rest(&mut args)?),
+                _ => C::PanelResize(expect_from_rest(args)?),
             },
 
             action @ (C::ActionSetRead(_)
@@ -171,7 +171,7 @@ impl Command {
                         let color: Option<Color> = match args {
                             None if eager => return Err(E::ColorExpected(ParseColorError)),
                             None => None,
-                            _ => Some(expect_from_rest(&mut args)?),
+                            _ => Some(expect_from_rest(args)?),
                         };
                         A::Tag(tag_title.to_owned(), color)
                     }
@@ -191,11 +191,11 @@ impl Command {
             }),
 
             C::FeedListFeedChangeUrl(..) => {
-                C::FeedListFeedChangeUrl(Some(Url::new(expect_from_rest(&mut args)?)))
+                C::FeedListFeedChangeUrl(Some(Url::new(expect_from_rest(args)?)))
             }
 
             C::FeedListPasteFeedOrCategory(..) => {
-                C::FeedListPasteFeedOrCategory(expect_from_rest(&mut args)?)
+                C::FeedListPasteFeedOrCategory(expect_from_rest(args)?)
             }
 
             C::FeedListRenameEntity(..) => C::FeedListRenameEntity(match args {
@@ -205,9 +205,7 @@ impl Command {
                     .into(),
             }),
 
-            C::FeedListTagChangeColor(..) => {
-                C::FeedListTagChangeColor(expect_from_rest(&mut args)?)
-            }
+            C::FeedListTagChangeColor(..) => C::FeedListTagChangeColor(expect_from_rest(args)?),
 
             C::FeedListExpand(_) => C::FeedListExpand(match args {
                 None if eager => return Err(E::ExpandArgExpected),
@@ -217,7 +215,7 @@ impl Command {
 
                     match expand_arg {
                         ExpandArg::Scope(_) => ExpandArg::Scope(
-                            expect_from_rest(&mut args).map_err(|_| E::ArticleScopeExpected)?,
+                            expect_from_rest(args).map_err(|_| E::ArticleScopeExpected)?,
                         ),
                         ExpandArg::Current => ExpandArg::Current,
                     }
@@ -227,7 +225,7 @@ impl Command {
             C::FeedListCollapse(_) => C::FeedListCollapse(match args {
                 None if eager => return Err(E::CollapseArgExpected),
                 None => CollapseArg::Current,
-                Some(_) => expect_from_rest(&mut args)?,
+                Some(_) => expect_from_rest(args)?,
             }),
 
             C::Show(..) => {
@@ -235,16 +233,16 @@ impl Command {
             }
 
             C::Search(..) => C::Search({
-                let mut args_before = args.to_owned();
+                let args_before = args.to_owned();
                 let search_arg = expect_from_next_word(&mut args).ok();
 
                 use SearchArg as A;
                 match search_arg {
                     None if eager => return Err(E::SearchArgExpected),
-                    None => SearchArg::Articles(expect_from_rest(&mut args_before)?),
-                    Some(A::Articles(..)) => SearchArg::Articles(expect_from_rest(&mut args)?),
+                    None => SearchArg::Articles(expect_from_rest(args_before)?),
+                    Some(A::Articles(..)) => SearchArg::Articles(expect_from_rest(args)?),
                     Some(A::Feeds(..)) => A::Feeds(Some(
-                        expect_from_rest(&mut args).map_err(|_| E::SearchTermExpected)?,
+                        expect_from_rest(args).map_err(|_| E::SearchTermExpected)?,
                     )),
                     Some(search_arg) => search_arg,
                 }
@@ -283,7 +281,7 @@ impl Command {
                     T::By(_) if eager => {
                         return Err(E::SortOrderExpected(SortOrderParseError::UnknownError));
                     }
-                    T::By(_) => T::By(expect_from_rest(&mut args)?),
+                    T::By(_) => T::By(expect_from_rest(args)?),
                     target => {
                         expect_nothing(args)?;
                         target
@@ -291,7 +289,7 @@ impl Command {
                 }
             }),
 
-            C::ContentImageLoad(..) => C::ContentImageLoad(expect_from_rest(&mut args)?),
+            C::ContentImageLoad(..) => C::ContentImageLoad(expect_from_rest(args)?),
 
             C::Share(..) => {
                 let share_target = args.ok_or(E::ShareTargetExpected)?.into();
