@@ -846,6 +846,12 @@ impl Display for Command {
             C::ReloadConfig => write!(f, "reload configuration file"),
             C::CommandConfirm(command) => write!(f, "{}?", command),
             C::In(panel, command) => write!(f, "{command} in {panel}"),
+            C::Deprecated(command) => write!(
+                f,
+                "{} is deprecated: {}",
+                command.get_message().unwrap(),
+                command.get_detailed_message().unwrap()
+            ),
             command => write!(f, "{}", command.get_message().unwrap()), // <- this must fail hard in
                                                                         // case of None
         }

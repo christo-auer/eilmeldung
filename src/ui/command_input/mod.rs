@@ -802,13 +802,10 @@ impl CommandInput {
     fn update_command_hint(&mut self) {
         let current_input = self.text_input.lines()[0].as_str();
         if let Ok(command) = Command::parse(current_input, false) {
-            self.command_hint = Some(Line::from(vec![
-                Span::styled(command.to_string(), self.config.theme.header()),
-                Span::styled(
-                    format!(" ({})", command.get_message().unwrap_or_default()),
-                    self.config.theme.paragraph(),
-                ),
-            ]));
+            self.command_hint = Some(Line::from(vec![Span::styled(
+                command.to_string(),
+                self.config.theme.header(),
+            )]));
             return;
         }
 
