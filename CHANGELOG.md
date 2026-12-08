@@ -1,5 +1,7 @@
 # Unreleased
 
+there are **breaking changes** (see below!)
+
 - *eilmeldung* now supports displaying images in the article! 
   - This was made possible by the awesome [limner crate](https://github.com/Sylviromi/limner) developed by @Sylviromi. Please also check out Sylviromi's terminal RSS reader [brochure](https://github.com/Sylviromi/brochure) and give it a star!
   - by default, images are loaded automatically as soon as they become visible when viewing the scraped content
@@ -19,6 +21,10 @@
 - eilmeldung now displays rich content served from your RSS provider if available
   - if you scrape the article (press `x`), it will switch to the scraped content and display a little newspaper icon
   - remember, if you don't want to automatically scrape articles when the content panel is selected, set `auto_scrape = false`
+- there are **breaking changes** 
+  - many commands have been consolidated into new commands `move`, `focus`, `add`, `change`, `open`, `share`, `search`, `filter`, `sort`, `expand`, `collapse`, `remove`, `sync`, and `opml` command families; 
+  - What do you need to do? **Nothing** if you haven't defined any **custom keybindings**, `after_sync_commands` or `startup_commands`. Otherwise:
+  - deprecated commands now display migration hints instead of executing their former action. See the [2.0.0 migration guide](docs/migration-guides.md#with-200) for the complete old-to-new command mapping.
 - You won't believe this but the display style of links, urls and hints in articles was not configurable! I made up for this by introducing new style settings `link_*`
 - in order to make image fetching faster, *eilmeldung* uses an in-memory HTTP cache whose size you can set with `article_images_cache_size` (`512MiB` by default).
 - bugfix: 

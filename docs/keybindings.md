@@ -58,7 +58,7 @@ This document provides a comprehensive reference of all default key bindings in 
 | `C-s` | Sync all unread articles with your RSS provider |
 
 
-**Note**: Depending on the provider, `sync` may not sync articles which are already marked as read on the provider side. To really sync all articles, use `syncall`.
+**Note**: Depending on the provider, `sync new` may not sync articles which are already marked as read on the provider side. To sync all unread articles, use `sync unread`.
 
 ---
 
@@ -176,7 +176,7 @@ This document provides a comprehensive reference of all default key bindings in 
 | `t`   | Open command line to tag article (e.g., `:tag tech`), **TAB** to autocomplete tag names     |
 | `T`   | Open command line to untag article (e.g., `:untag tech`), **TAB** to autocomplete tag names |
 
-You can create new tags with `:tagadd urgent red` (press **TAB** for autocomplete colors!). Once created, you can bulk-tag articles: `:tag tech unread` tags all unread articles as `tech`.
+You can create new tags with `:add tag urgent red` (press **TAB** for autocomplete colors!). Once created, you can bulk-tag articles: `:tag tech unread` tags all unread articles as `tech`.
 
 ---
 
@@ -233,9 +233,9 @@ The "codes" (letters in this case, see setting `hint_type`) before the icons are
 
 | Key   | Action                                                                                   |
 | ----- | --------                                                                                 |
-| `; ;` | Open a hint in the webbrowser, by entering the hint (see also command `hintfollow`)      |
-| `; s` | Share URL of hint: enter a share target and then the hint (see also command `hintshare`) |
-| `; y` | Copy URL of hint to clipboard (see also command `hintshare`)                             |
+| `; ;` | Open a hint in the webbrowser by entering the hint (see also command `open hint <hint>`)               |
+| `; s` | Share a hinted URL: enter a share target and then the hint (see also `share <target> hint <hint>`)      |
+| `; y` | Copy a hinted URL to the clipboard (see also `share clipboard hint <hint>`)                             |
 | `; p` | Load (and display) image of hint                                                         |
 
 ## Article Views
@@ -260,7 +260,7 @@ The "codes" (letters in this case, see setting `hint_type`) before the icons are
 
 See [Article Queries](queries.md) for how to craft powerful queries.
 
-**Note**: `=` executes `filter` which is *non-sticky*, i.e., when you change the selected entry in the feed tree, it is not applied automatically. If you want to apply a *sticky* filter, you have to use `filtersticky`, i.e., re-map `=` to `cmd filtersticky`.
+**Note**: `=` opens `filter by`, which creates a *non-sticky* filter: when you change the selected entry in the feed tree, it is not applied automatically. If you want to apply a *sticky* filter, use `filter sticky <query>`, i.e., re-map `=` to `cmd filter sticky`.
 
 ---
 
@@ -276,10 +276,10 @@ Articles can be sorted by multiple criteria: `feed`, `date`, `synced`, `title`, 
 
 **Examples:**
 ```
-:sort date                    # Sort by date (newest first)
-:sort >date                   # Sort by date (oldest first)
-:sort feed title              # Sort by feed name, then by title
-:sort feed date               # Sort by feed (A-Z), then by date (newest first)
+:sort by date                    # Sort by date (newest first)
+:sort by >date                   # Sort by date (oldest first)
+:sort by feed title              # Sort by feed name, then by title
+:sort by feed date               # Sort by feed (A-Z), then by date (newest first)
 ```
 
 For complete sorting documentation, see [Commands](commands.md#sorting-articles).
@@ -335,8 +335,8 @@ All key bindings can be customized in your configuration file. See the [Input Co
 "t u" = ["tag urgent"]
 
 # Custom navigation
-"C-j" = ["pagedown"]
-"C-k" = ["pageup"]
+"C-j" = ["move pagedown"]
+"C-k" = ["move pageup"]
 
 # Using modifiers
 "C-k" = ["..."] # Ctrl
@@ -355,33 +355,33 @@ When creating custom keybindings, it's important to understand the difference be
 **Example - Opening hints:**
 ```toml
 [input_config.mappings]
-# This will NOT work as hintfollow expects an argument
-"; f" = ["hintfollow"]
+# This will NOT work as open hint expects an argument
+"; f" = ["open hint"]
 
 # This works - opens command line to enter hint
-"; f" = ["cmd hintfollow"]
+"; f" = ["cmd open hint"]
 
 # This also works if you know the hint in advance
-"; f" = ["hintfollow a"]
+"; f" = ["open hint a"]
 ```
 
 **Example - Filtering articles:**
 ```toml
 # Opens command line to type filter query
-"=" = ["cmd filter"]
+"=" = ["cmd filter by"]
 
 # Applies specific filter immediately
-"=" = ["filter unread today"]
+"=" = ["filter by unread today"]
 ```
 
 **When to use `cmd`:**
-- Commands expecting user input: `hintfollow`, `hintshare`, `tag`, `filter`, `sort`, `rename`
+- Commands expecting user input, such as `open hint`, `share <target> hint <hint>`, `tag`, `filter by`, `sort by`, or `change name`
 - When you want Tab completion for suggestions
 - When you want to see/edit before executing
 
 **When NOT to use `cmd`:**
 - Commands that work standalone: `sync`, `quit`, `zen`, `read`, `mark`
-- Multi-command sequences: `["open", "read", "nextunread"]`
+- Multi-command sequences: `["open", "read", "move nextunread"]`
 
 See [Commands Reference](commands.md#using-commands-in-key-bindings) for more details.
 

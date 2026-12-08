@@ -50,15 +50,15 @@ After setup, you'll want to add some feeds and organize them:
 
 ### Adding Feeds
 
-- Press `c f` (command: `feedadd`) to add a new feed - you'll be prompted for the RSS/Atom feed URL
-- Example: `:feedadd https://example.com/feed.xml`
-- Or with a custom name: `:feedadd https://news.site/rss News Site` (note: no quotes around the name)
+- Press `c f` (command: `add feed`) to add a new feed - you'll be prompted for the RSS/Atom feed URL
+- Example: `:add feed https://example.com/feed.xml`
+- Or with a custom name: `:add feed https://news.site/rss News Site` (note: no quotes around the name)
 - Finding RSS feeds: Many websites provide RSS feeds. Look for an RSS icon or search for "RSS" on the site. You can also use [RSS Lookup](https://www.rsslookup.com/) to find RSS feeds for any website.
 
 ### Creating Categories
 
 - Press `c a` to add a new category for organizing your feeds
-- Example: `:categoryadd Technology`
+- Example: `:add category Technology`
 
 ### Organizing Feeds
 
@@ -71,9 +71,9 @@ After setup, you'll want to add some feeds and organize them:
 Instead of manually adding feeds and categories, you can also import an OPML file. An OPML file contains all the categories and feeds you have defined in another RSS reader or provider:
 
 - Export an OPML file from your current provider and save the OPML file somewhere in your home directory.
-- In `eilmeldung`, open the command line (`:`) and enter `importopml path/to/your/feeds.opml` and press enter.
+- In `eilmeldung`, open the command line (`:`) and enter `opml import path/to/your/feeds.opml` and press enter.
 
-**Hint**: You can also export an OPML file via `exportopml path/to/your/feeds.opml`
+**Hint**: You can also export an OPML file via `opml export path/to/your/feeds.opml`
 
 ---
 

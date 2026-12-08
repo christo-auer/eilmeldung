@@ -80,7 +80,7 @@ For detailed installation instructions including Nix/Home Manager setup, see **[
 1. **Install** eilmeldung (see above)
 2. **Run** `eilmeldung` - you'll be guided through the initial setup
 3. **Choose a provider** (select "Local" if you're new to RSS)
-4. **Add feeds** with `c f` or import an OPML file with `:importopml path/to/file.opml`
+4. **Add feeds** with `c f` or import an OPML file with `:opml import path/to/file.opml`
 5. **Sync** your feeds with `s`
 6. **Start reading!** Use `j`/`k` to navigate up/down, `h`/`l` to navigate between panels, `o` to open articles in the browser, `z` to enjoy "zen mode"
 
@@ -190,7 +190,7 @@ Absolutely! Everything is customizable via the [configuration file](docs/configu
 
 ### How do I save articles for later?
 
-Create a tag (`:tagadd readlater red`), bind it to a key, and create a query in your feed list. See the [FAQ](docs/faq.md#how-can-i-save-articles-for-reading-later) for details.
+Create a tag (`:add tag readlater red`), bind `tag readlater` to a key, and create a query in your feed list. See the [FAQ](docs/faq.md#how-can-i-save-articles-for-reading-later) for details.
 
 ### Can I hide feeds/categories/tags without unread/marked articles?
 

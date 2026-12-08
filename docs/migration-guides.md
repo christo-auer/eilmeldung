@@ -7,48 +7,70 @@ Here you can find migration guides for breaking changes.
 
 ## With 2.0.0
 
-- the following commands have been depcreated and replaced
-  - `feedadd`: use `add feed` instead
-  - `categoryadd`: use `add category` instead
-  - `tagadd`: use `add tag instead`
-  - `openenclosure`: use `open enclosure [<enclosure type>] instead`
-  - `sortreverse`: use `sort reverse` instead
-  - `sortclear`: use `sort clear` instead
-  - `sortfeeds`: use `sort feeds` instead
-  - `hintfollow`: use `open hint <url hint> instead`
-  - `filtersticky`: use `filter sticky <query>` instead
-  - `filterapply`: use `filter apply` instead
-  - `filterclear`: use `filter clear` instead
-  - `searcharticles`: use `search articles` instead
-  - `searchnext`: use `search next` instead
-  - `searchprev`: use `search prev` instead
-  - `hintshare`: use `share hint` instead
-  - `expandcategories`: use `expand` instead
-  - `collapseall`: use `collapse` instead
-  - `next`: use `focus next` instead
-  - `prev`: use `focus prev` instead
-  - `nextc`: use `focus nextc` instead
-  - `prevc`: use `focus prevc` instead
-  - `importopml`: use `opml import` instead
-  - `exportopml`: use `opml export` instead
-  - `up`: use `move up` instead
-  - `down`: use `move down` instead
-  - `pageup`: use `move pageup` instead
-  - `pagedown`: use `move pagedown` instead
-  - `gotofirst`: use `move first` instead
-  - `gotolast`: use `move last` instead
-  - `left`: use `move left` instead
-  - `right`: use `move right` instead
-  - `nextunread`: use `move nextunread` instead
-  - `rename`: use `change name` instead
-  - `tagchangecolor`: use `change color` instead
-  - `feedchangeurl`: use `change url` instead
-  - `yank`: use `change yank` instead
-  - `paste`: use `change paste` instead
-  - `removeall`: use `remove all` instead
-- the following options have been depcreated
-  - `thumbnail_resize`
-  - `content_preferred_type`
+### Commands
+
+Many commands have been consolidated into command families. Deprecated commands are still recognized so that eilmeldung can show a migration hint, but they no longer perform their former action. Update all uses in `[input_config.mappings]`, `[mouse_config.*_mappings]`, `startup_commands`, and `after_sync_commands`.
+
+| Deprecated command | Replacement |
+| --- | --- |
+| `feedadd <URL> [<label>]` | `add feed <URL> [<label>]` |
+| `categoryadd <name>` | `add category <name>` |
+| `tagadd <name> [<color>]` | `add tag <name> [<color>]` |
+| `openenclosure [<enclosure-type>]` | `open enclosure [<enclosure-type>]` |
+| `sortreverse` | `sort reverse` |
+| `sortclear` | `sort clear` |
+| `sortfeeds` | `sort feeds` |
+| `hintfollow <hint>` | `open hint <hint>` |
+| `filtersticky <query>` | `filter sticky <query>` |
+| `filterapply` | `filter apply` |
+| `filterclear` | `filter clear` |
+| `searcharticles <query>` | `search articles <query>` |
+| `searchnext` | `search next` |
+| `searchprev` | `search prev` |
+| `hintshare <share-target> <hint>` | `share <share-target> hint <hint>` |
+| `expandcategories <scope>` | `expand scope <scope>` |
+| `collapseall` | `collapse all` |
+| `next` | `focus next` |
+| `prev` | `focus prev` |
+| `nextc` | `focus nextc` |
+| `prevc` | `focus prevc` |
+| `importopml <path>` | `opml import <path>` |
+| `exportopml <path>` | `opml export <path>` |
+| `up [<amount>]` | `move up [<amount>]` |
+| `down [<amount>]` | `move down [<amount>]` |
+| `pageup` | `move pageup` |
+| `pagedown` | `move pagedown` |
+| `gotofirst` | `move first` |
+| `gotolast` | `move last` |
+| `left` | `move left` |
+| `right` | `move right` |
+| `nextunread` | `move nextunread` |
+| `rename <name>` | `change name <name>` |
+| `tagchangecolor <color>` | `change color <color>` |
+| `feedchangeurl <URL>` | `change url <URL>` |
+| `yank` | `change yank` |
+| `paste <position>` | `change paste <position>` |
+| `removeall` | `remove all` |
+
+Other commands now use a more explicit argument syntax:
+
+| Previous syntax | Current syntax |
+| --- | --- |
+| `syncunread` | `sync unread` |
+| `opencomments [<scope>]` | `open comments [<scope>]` |
+| `focus feeds`, `focus articles`, `focus content` | `focus panel feeds`, `focus panel articles`, `focus panel content` |
+| `search <search-term>` in the feed list | `search feeds <search-term>` |
+| `filter <query>` | `filter by <query>` |
+| `sort <sort-order>` | `sort by <sort-order>` |
+
+See the [Commands Reference](commands.md) for the complete current syntax.
+
+### Configuration options
+
+The following options have been deprecated:
+
+- `thumbnail_resize`
+- `content_preferred_type`
 
 ## With 1.10.0
 
