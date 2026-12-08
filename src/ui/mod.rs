@@ -815,6 +815,10 @@ impl MessageReceiver for App {
                             TooltipFlavor::Error,
                         )?;
                     }
+                    AsyncOperationError::ImageFetchError(report) => {
+                        // no tooltip for image fetch errors
+                        log::error!("{report}");
+                    }
                     AsyncOperationError::Report(report) => {
                         tooltip(
                             &self.message_sender,

@@ -908,22 +908,33 @@ impl AsyncOperation for FetchImageWithCache {
                 let response = res.client.get(url).send().await?;
 
                 if !response.status().is_success() {
-                    Err(color_eyre::eyre::eyre!(response.status().to_string()))?
+                    return Err(AsyncOperationError::ImageFetchError(
+                        response.status().to_string(),
+                    ));
                 }
 
                 // now get the binary data
-                let bytes = Cursor::new(response.bytes().await.map_err(|error| {
-                    color_eyre::eyre::eyre!("couldn't read image data from response: {error}")
-                })?);
+                let bytes = Cursor::new(
+                    response
+                        .bytes()
+                        .await
+                        .map_err(|error| {
+                            color_eyre::eyre::eyre!(
+                                "couldn't read image data from response: {error}"
+                            )
+                        })
+                        .map_err(|error| AsyncOperationError::ImageFetchError(error.to_string()))?,
+                );
 
                 // try to read into a image
                 let mut image = ImageReader::new(bytes)
                     .with_guessed_format()
                     .map_err(|error| {
                         color_eyre::eyre::eyre!("unable to guess image format: {error}")
-                    })?
+                    })
+                    .map_err(|error| AsyncOperationError::ImageFetchError(error.to_string()))?
                     .decode()
-                    .map_err(|error| color_eyre::eyre::eyre!("unable to decode image: {error}"))?;
+                    .map_err(|error| AsyncOperationError::ImageFetchError(error.to_string()))?;
 
                 if image.width() + shadow_width > max_width
                     || image.height() + shadow_width > max_height
@@ -936,24 +947,34 @@ impl AsyncOperation for FetchImageWithCache {
                         )
                     })
                     .await
-                    .map_err(|error| color_eyre::eyre::eyre!("unable to resize image: {error}"))?;
+                    .map_err(|error| {
+                        AsyncOperationError::ImageFetchError(format!(
+                            "unable to resize image: {error}"
+                        ))
+                    })?;
                 }
 
+                image = if !image.has_alpha() {
+                    // don't apply drop shadow if image contain an alpha channel
+                    spawn_blocking(move || {
+                        add_drop_shadow(&image, shadow_color, shadow_width, border_radius)
+                    })
+                    .await
+                    .map_err(|error| {
+                        color_eyre::eyre::eyre!("unable to add border to image: {error}")
+                    })?
+                } else {
+                    image
+                };
                 let image_arc = Arc::new(image);
                 ctx.set_cached_image(url, Arc::clone(&image_arc)).await;
                 image_arc
             }
         };
 
-        let image_with_dropshadow = spawn_blocking(move || {
-            add_drop_shadow(&image, shadow_color, shadow_width, border_radius)
-        })
-        .await
-        .map_err(|error| color_eyre::eyre::eyre!("unable to add border to image: {error}"))?;
-
         Ok(Event::AsyncImageFetchFinished(
             url.to_owned(),
-            image_with_dropshadow,
+            (*image).clone(), // make a clone
         ))
     }
 }

@@ -18,6 +18,9 @@ pub enum AsyncOperationError {
     #[error("error report: {0}")]
     Report(#[from] color_eyre::Report),
 
+    #[error("image fetch error: {0}")]
+    ImageFetchError(String),
+
     #[error("feed parse error: {0}")]
     FeedParseError(#[from] news_flash::error::FeedParserError),
 
