@@ -7,9 +7,69 @@ Here you can find migration guides for breaking changes.
 
 ## With 2.0.0
 
-- the following options are depcrecated
-  - `thumbnail_resize`
-  - `content_preferred_type`
+### Commands
+
+Many commands have been consolidated into command families. Deprecated commands are still recognized so that eilmeldung can show a migration hint, but they no longer perform their former action. Update all uses in `[input_config.mappings]`, `[mouse_config.*_mappings]`, `startup_commands`, and `after_sync_commands`.
+
+| Deprecated command | Replacement |
+| --- | --- |
+| `feedadd <URL> [<label>]` | `add feed <URL> [<label>]` |
+| `categoryadd <name>` | `add category <name>` |
+| `tagadd <name> [<color>]` | `add tag <name> [<color>]` |
+| `openenclosure [<enclosure-type>]` | `open enclosure [<enclosure-type>]` |
+| `sortreverse` | `sort reverse` |
+| `sortclear` | `sort clear` |
+| `sortfeeds` | `sort feeds` |
+| `hintfollow <hint>` | `open hint <hint>` |
+| `filtersticky <query>` | `filter sticky <query>` |
+| `filterapply` | `filter apply` |
+| `filterclear` | `filter clear` |
+| `searcharticles <query>` | `search articles <query>` |
+| `searchnext` | `search next` |
+| `searchprev` | `search prev` |
+| `hintshare <share-target> <hint>` | `share <share-target> hint <hint>` |
+| `expandcategories <scope>` | `expand scope <scope>` |
+| `collapseall` | `collapse all` |
+| `next` | `focus next` |
+| `prev` | `focus prev` |
+| `nextc` | `focus nextc` |
+| `prevc` | `focus prevc` |
+| `importopml <path>` | `opml import <path>` |
+| `exportopml <path>` | `opml export <path>` |
+| `up [<amount>]` | `move up [<amount>]` |
+| `down [<amount>]` | `move down [<amount>]` |
+| `pageup` | `move pageup` |
+| `pagedown` | `move pagedown` |
+| `gotofirst` | `move first` |
+| `gotolast` | `move last` |
+| `left` | `move left` |
+| `right` | `move right` |
+| `nextunread` | `move nextunread` |
+| `rename <name>` | `change name <name>` |
+| `tagchangecolor <color>` | `change color <color>` |
+| `feedchangeurl <URL>` | `change url <URL>` |
+| `yank` | `change yank` |
+| `paste <position>` | `change paste <position>` |
+| `removeall` | `remove all` |
+
+Other commands now use a more explicit argument syntax:
+
+| Previous syntax | Current syntax |
+| --- | --- |
+| `syncunread` | `sync unread` |
+| `focus feeds`, `focus articles`, `focus content` | `focus panel feeds`, `focus panel articles`, `focus panel content` |
+| `search <search-term>` in the feed list | `search feeds <search-term>` |
+| `filter <query>` | `filter by <query>` |
+| `sort <sort-order>` | `sort by <sort-order>` |
+
+See the [Commands Reference](commands.md) for the complete current syntax.
+
+### Configuration options
+
+The following options have been deprecated:
+
+- `thumbnail_resize`
+- `content_preferred_type`
 
 ## With 1.10.0
 

@@ -16,7 +16,7 @@ use crate::prelude::*;
     strum::AsRefStr,
 )]
 #[strum(
-    parse_err_fn = CommandParseError::panel_expected,
+    parse_err_fn = panel_expected,
     parse_err_ty = CommandParseError)]
 pub enum Panel {
     #[default]
@@ -29,14 +29,14 @@ pub enum Panel {
 
     #[strum(serialize = "articles")]
     #[strum(
-        message = "article list",
+        message = "articles",
         detailed_message = "panel with the list of articles"
     )]
     ArticleList,
 
     #[strum(serialize = "content")]
     #[strum(
-        message = "article content",
+        message = "content",
         detailed_message = "content of the selected article"
     )]
     ArticleContent,
@@ -47,10 +47,8 @@ impl Display for Panel {
     }
 }
 
-impl CommandParseError {
-    fn panel_expected(_: &str) -> CommandParseError {
-        CommandParseError::PanelExpected
-    }
+fn panel_expected(_: &str) -> CommandParseError {
+    CommandParseError::PanelExpected
 }
 
 impl From<AppState> for Panel {

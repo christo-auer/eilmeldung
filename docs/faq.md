@@ -65,7 +65,7 @@ Not directly, however, you can use the `[Pipe Command](pipe.md)` for to achieve 
 
 ### Can I open enclosures? Can I open a video/audio/image enclosure in a custom program?
 
-Yes, you can: the command `openenclosure` call the command given in the option `enclosure_command`, which you can customize. If you want different commands depending on the type, you can further customize, for instance:
+Yes, you can: the command `open enclosure` calls the command given in the option `enclosure_command`, which you can customize. If you want different commands depending on the type, you can further customize, for instance:
 
 ```toml
 audio_enclosure_command = "vlc {url}"
@@ -95,7 +95,7 @@ See [Article Queries](queries.md) and [Feed List Configuration](configuration.md
 You can define a tag for this:
 
 ```
-:tagadd readlater red
+:add tag readlater red
 ```
 
 Then define a keybinding to quickly tag an article:
@@ -104,7 +104,7 @@ Then define a keybinding to quickly tag an article:
 [input_config.mappings]
 "R" = ["tag readlater"]
 # or if you want to navigate to the next unread article after tagging
-"R" = ["tag readlater", "nextunread"]
+"R" = ["tag readlater", "move nextunread"]
 ```
 
 And finally create a query in the feed list for quick access:
@@ -139,21 +139,21 @@ Yes, in your `config.toml` add `sync` to your `startup_commands` (`startup_comma
 
 ### Can I automatically select the article list on startup?
 
-Yes, in your `config.toml` add `focus articles` to your `startup_commands` (`startup_commands=["articles"]`).
+Yes, in your `config.toml` add `focus panel articles` to your `startup_commands` (`startup_commands=["focus panel articles"]`).
 
 ### How can I expand all categories with unread articles?
 
-Use the command `expandcategories unread`. Call with `all` to expand all categories and `marked` to expand all categories with marked articles. Create a keybinding for quick action or add it `startup_commands`.
+Use the command `expand scope unread`. Use `expand scope all` to expand all categories and `expand scope marked` to expand all categories with marked articles. Create a keybinding for quick action or add it to `startup_commands`.
 
 ### Can I sync/refresh without starting eilmeldung? 
 
 Yes, use `--sync`. See [CLI Arguments](cli_args.md). This even outputs sync statistics for further shell shenanigans.
 
-### What is the difference between `filter` and `filtersticky`? My filter/query is reset/not applied when changing the entry in the feed tree?
+### What is the difference between `filter by` and `filter sticky`? My filter/query is reset/not applied when changing the entry in the feed tree?
 
-`filter` (keymap `=`) applies the filter to the current article list. When chaning the selection in the feed tree, the filter ist *not applied automatically* (press `+ +` to re-apply, command `filterapply`).
+`filter by <query>` (keymap `=`) applies a non-sticky filter to the current article list. When changing the selection in the feed tree, the filter is *not applied automatically* (press `+ +` to re-apply, command `filter apply`).
 
-Use `filtersticky` to create a filter which is *always applied* automatically. You can reset the filter with `+ r` (command `filterclear`).
+Use `filter sticky <query>` to create a filter which is *always applied* automatically. You can reset the filter with `+ r` (command `filter clear`).
 
 ### Can I mark all articles above or below the selected article as read/unread/marked/unmarked?
 
@@ -178,7 +178,7 @@ Yes, `eilmeldung` supports *hints*:
 
 ![Image showing several link/image hints in the article content display of eilmeldung](images/hints.png)
 
-Press `; ;` (command `hintopen`) and enter the letter before the icons to open the link/image in your webbrowser. You can also share links/images with `; s`  or copy it to the clipboard with `; y` (command `hintshare`). 
+Press `; ;` (command `open hint`) and enter the letter before the icons to open the link/image in your webbrowser. You can also share links/images with `; s` or copy them to the clipboard with `; y` using `share <target> hint <hint>` and `share clipboard hint <hint>`, respectively.
 
 
 
@@ -253,7 +253,7 @@ Yes, use `--import-opml` and `--export-opml`. See [CLI Arguments](cli_args.md) f
 
 ### Do I always have to focus a panel to move/execute a command there?
 
-No, the `in <panel> <command>` executes the command in the panel (`feeds`, `articles`, `content`). For instance, to move down in the feed list, the command is `in feeds down`; use this for customizing your key bindings!
+No, the `in <panel> <command>` executes the command in the panel (`feeds`, `articles`, `content`). For instance, to move down in the feed list, the command is `in feeds move down`; use this for customizing your key bindings!
 
 ### Can I have a larger thumbnail display?
 
@@ -282,7 +282,7 @@ share_targets = [
 Now you can open image links by sharing them with `feh`, e.g., by defining the following key binding:
 ```toml
 [input_config.mappings]
-"; i" = ["cmd hintshare feh"]
+"; i" = ["cmd share feh hint"]
 ```
 Then pressing `; i` and entering the hint pointing to the image opens `feh` with the URL.
 

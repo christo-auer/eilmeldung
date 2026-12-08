@@ -1,31 +1,58 @@
 mod action_scope;
+mod add_arg;
+mod change_arg;
+mod collapse_arg;
 mod command_sequence;
 mod enclosure_type;
+mod expand_arg;
+mod filter_arg;
+mod focus_arg;
 mod image_load_arg;
+mod move_arg;
+mod open_target;
+mod opml_arg;
 mod panel;
 mod parse;
+mod parse_error;
 mod paste_position;
 mod pipe_target;
+mod remove_arg;
 mod resize_arg;
+mod search_arg;
+mod sort_arg;
+mod sync_arg;
 
 use news_flash::models::Url;
-use ratatui::style::Color;
 use std::fmt::Display;
+use strum::EnumMessage;
 
 pub mod prelude {
     pub use super::Command;
     pub use super::action_scope::ActionScope;
+    pub use super::add_arg::AddArg;
+    pub use super::change_arg::ChangeArg;
+    pub use super::collapse_arg::CollapseArg;
     pub use super::command_sequence::CommandSequence;
     pub use super::enclosure_type::EnclosureType;
+    pub use super::expand_arg::ExpandArg;
+    pub use super::filter_arg::FilterArg;
+    pub use super::focus_arg::FocusArg;
     pub use super::image_load_arg::ImageLoadArg;
+    pub use super::move_arg::MoveArg;
+    pub use super::open_target::OpenTarget;
+    pub use super::opml_arg::OpmlArg;
     pub use super::panel::Panel;
-    pub use super::parse::CommandParseError;
+    pub use super::parse_error::CommandParseError;
     pub use super::paste_position::PastePosition;
     pub use super::pipe_target::PipeTarget;
+    pub use super::remove_arg::RemoveArg;
     pub use super::resize_arg::ResizeArg;
+    pub use super::search_arg::SearchArg;
+    pub use super::sort_arg::SortArg;
+    pub use super::sync_arg::SyncArg;
 }
 
-use crate::{messages::command::image_load_arg::ImageLoadArg, prelude::*};
+use crate::prelude::*;
 
 #[derive(
     Clone, Debug, Default, strum::AsRefStr, strum::EnumString, strum::EnumIter, strum::EnumMessage,
@@ -41,66 +68,11 @@ pub enum Command {
 
     // general navigation
     #[strum(
-        serialize = "up",
-        message = "up [<amount>]",
-        detailed_message = "navigates up in the current context (by amount) (all)"
+        serialize = "move",
+        message = "move <move-arg>",
+        detailed_message = "move, i.e., move current selection and/or position"
     )]
-    NavigateUp(Option<u16>),
-
-    #[strum(
-        serialize = "down",
-        message = "down [<amount>]",
-        detailed_message = "navigates down in the current context (by amount) (all)"
-    )]
-    NavigateDown(Option<u16>),
-
-    #[strum(
-        serialize = "pageup",
-        message = "pageup",
-        detailed_message = "navigates up by several items (all)"
-    )]
-    NavigatePageUp,
-    #[strum(
-        serialize = "pagedown",
-        message = "pagedown",
-        detailed_message = "navigates down by several items (all)"
-    )]
-    NavigatePageDown,
-
-    #[strum(
-        serialize = "gotofirst",
-        message = "gotofirst",
-        detailed_message = "navigate to first element (all)"
-    )]
-    NavigateFirst,
-
-    #[strum(
-        serialize = "gotolast",
-        message = "gotolast",
-        detailed_message = "navigate to last element (all)"
-    )]
-    NavigateLast,
-
-    #[strum(
-        serialize = "left",
-        message = "left",
-        detailed_message = "nagivate left in the current context (all)"
-    )]
-    NavigateLeft,
-
-    #[strum(
-        serialize = "right",
-        message = "right",
-        detailed_message = "nagivate right in the current context (all)"
-    )]
-    NavigateRight,
-
-    #[strum(
-        serialize = "nextunread",
-        message = "nextunread",
-        detailed_message = "select next unread item (feed list, article list)"
-    )]
-    SelectNextUnread,
+    Move(MoveArg),
 
     #[strum(
         serialize = "_search",
@@ -132,36 +104,11 @@ pub enum Command {
 
     // Panels
     #[strum(
-        serialize = "next",
-        message = "next",
-        detailed_message = "focus next panel until article content (all)"
-    )]
-    PanelFocusNext,
-    #[strum(
-        serialize = "prev",
-        message = "prev",
-        detailed_message = "focus previous panel until feed list (all)"
-    )]
-    PanelFocusPrevious,
-    #[strum(
-        serialize = "nextc",
-        message = "nextc",
-        detailed_message = "focus next panel, cycling back to feed list (all)"
-    )]
-    PanelFocusNextCyclic,
-    #[strum(
-        serialize = "prevc",
-        message = "prevc",
-        detailed_message = "focus previous panel, cycling back to article content (all)"
-    )]
-    PanelFocusPreviousCyclic,
-
-    #[strum(
         serialize = "focus",
-        message = "focus <panel>",
-        detailed_message = "focuses the given panel (all)"
+        message = "focus <panel-arg>",
+        detailed_message = "changes focus (next, prev, nextc, prevc, panel <panel>) (all)"
     )]
-    PanelFocus(Panel),
+    Focus(FocusArg),
 
     #[strum(
         serialize = "zen",
@@ -180,80 +127,17 @@ pub enum Command {
     // feed list
     #[strum(
         serialize = "sync",
-        message = "sync",
-        detailed_message = "sync new unread articles (feed list)"
+        message = "sync [<sync-arg>]",
+        detailed_message = "sync feeds (feed list)"
     )]
-    FeedListSync,
-
-    #[strum(
-        serialize = "syncunread",
-        message = "syncunread",
-        detailed_message = "sync all unread articles (feed list)"
-    )]
-    FeedListSyncUnread,
-
-    #[strum(
-        serialize = "categoryadd",
-        message = "categoryadd <category name>",
-        detailed_message = "add a new category with the given name (feed list)"
-    )]
-    FeedListCategoryAdd(String),
-
-    #[strum(
-        serialize = "feedadd",
-        message = "feedadd <feed URL> [<label>]",
-        detailed_message = "add a new feed with the given URL and optional label"
-    )]
-    FeedListFeedAdd(Option<Url>, Option<String>),
-
-    #[strum(
-        serialize = "tagchangecolor",
-        message = "tagchangecolor <color>",
-        detailed_message = "change the color of the selected tag (feed list)"
-    )]
-    FeedListTagChangeColor(Color),
-
-    #[strum(
-        serialize = "rename",
-        message = "rename <new name>",
-        detailed_message = "rename the selected item (feed list)"
-    )]
-    FeedListRenameEntity(String),
+    FeedListSync(SyncArg),
 
     #[strum(
         serialize = "remove",
         message = "remove",
-        detailed_message = "remove the selected childless item (feed list)"
+        detailed_message = "remove selected item (feed list)"
     )]
-    FeedListRemoveEntity,
-
-    #[strum(
-        serialize = "removeall",
-        message = "removeall",
-        detailed_message = "remove the selected item with children (feed list)"
-    )]
-    FeedListRemoveEntityWithChildren,
-
-    #[strum(
-        serialize = "feedchangeurl",
-        message = "feedchangeurl",
-        detailed_message = "change URL of the selected feed (feed list)"
-    )]
-    FeedListFeedChangeUrl(Option<Url>),
-
-    #[strum(
-        serialize = "yank",
-        message = "yank",
-        detailed_message = "yank the selected item (feed or category) for moving (feed list)"
-    )]
-    FeedListYankFeedOrCategory,
-
-    #[strum(
-        serialize = "paste",
-        message = "paste <paste position>",
-        detailed_message = "paste the yanked item before/after selected item (feed list)"
-    )]
-    FeedListPasteFeedOrCategory(PastePosition),
+    Remove(RemoveArg),
 
     #[strum(
         serialize = "toggle",
@@ -263,32 +147,25 @@ pub enum Command {
     FeedListToggleExpand,
 
     #[strum(
-        serialize = "expandcategories",
-        message = "expandcategories <scope>",
-        detailed_message = "expands current selected item or all categories belonging to scope (feed list)"
+        serialize = "change",
+        message = "change",
+        detailed_message = "change name, color or url of selected entity (feed list)"
     )]
-    FeedListExpandCategories(ArticleScope),
+    Change(ChangeArg),
 
     #[strum(
         serialize = "expand",
-        message = "expand",
-        detailed_message = "expands current selected item (feed list)"
+        message = "expand [<article-scope>]",
+        detailed_message = "expand current node or scope all/unread/marked (feed list)"
     )]
-    FeedListExpand,
+    FeedListExpand(ExpandArg),
 
     #[strum(
         serialize = "collapse",
-        message = "collapse",
-        detailed_message = "collapses the currently selected item (feed list)"
+        message = "collapse [<collapse-arg>]",
+        detailed_message = "collapses the current or all categories (feed list)"
     )]
-    FeedListCollapse,
-
-    #[strum(
-        serialize = "collapseall",
-        message = "collapseall",
-        detailed_message = "collapses all items (feed list)"
-    )]
-    FeedListCollapseAll,
+    FeedListCollapse(CollapseArg),
 
     #[strum(
         serialize = "read",
@@ -341,17 +218,38 @@ pub enum Command {
 
     #[strum(
         serialize = "open",
-        message = "open",
-        detailed_message = "opens all articles matching the scope in the webbrowser (article list)"
+        message = "open [<target>]",
+        detailed_message = "opens a target (article, enclosure, comments, hint)"
     )]
-    ActionOpenInBrowser(ActionScope),
+    Open(OpenTarget),
 
     #[strum(
-        serialize = "opencomments",
-        message = "opencomments",
-        detailed_message = "opens all comments matching the scope in the webbrowser (article list)"
+        serialize = "add",
+        message = "add <target>",
+        detailed_message = "add feed, category, tag (feeds, articles)"
     )]
-    ActionOpenCommentsInBrowser(ActionScope),
+    Add(Option<AddArg>),
+
+    #[strum(
+        serialize = "share",
+        message = "share <share-target> [<share-arg>]",
+        detailed_message = "share arg (article, enclosure, comments, hint)"
+    )]
+    Share(String, OpenTarget),
+
+    #[strum(
+        serialize = "sort",
+        message = "sort [<sort-arg>]",
+        detailed_message = "sort commands (by, reverse, clear, feeds)"
+    )]
+    Sort(SortArg),
+
+    #[strum(
+        serialize = "filter",
+        message = "filter [<filter-arg>]",
+        detailed_message = "filter commands (by, sticky, apply, clear)"
+    )]
+    Filter(FilterArg),
 
     #[strum(
         serialize = "tag",
@@ -366,13 +264,6 @@ pub enum Command {
         detailed_message = "removes the tag from all articles matching the scope (article list)"
     )]
     ActionUntagArticles(ActionScope, String),
-
-    #[strum(
-        serialize = "tagadd",
-        message = "tagadd <tag name> [<color>]",
-        detailed_message = "adds a new tag with the given name and optional color (feed list)"
-    )]
-    TagAdd(String, Option<Color>),
 
     #[strum(
         serialize = "undo",
@@ -390,13 +281,6 @@ pub enum Command {
     Show(ArticleScope),
 
     #[strum(
-        serialize = "openenclosure",
-        message = "openenclosure [<enclosure type>]",
-        detailed_message = "open the default enclosure or the enclosure of the given type (article content)"
-    )]
-    ArticleOpenEnclosure(Option<EnclosureType>),
-
-    #[strum(
         serialize = "scrape",
         message = "scrape <article scope>",
         detailed_message = "scrape articles (article list, article content)"
@@ -405,74 +289,11 @@ pub enum Command {
 
     // article list searching
     #[strum(
-        serialize = "searcharticles",
-        message = "searcharticles <article query>",
-        detailed_message = "search for articles matching the query (article list)"
-    )]
-    ArticleListSearch(ArticleQuery),
-
-    #[strum(
         serialize = "search",
-        message = "search <search term>",
-        detailed_message = "search item by search term (feed list)"
+        message = "search <search arg>",
+        detailed_message = "search (articles, feeds, prev, next)"
     )]
-    Search(Option<SearchTerm>),
-
-    #[strum(
-        serialize = "searchnext",
-        message = "searchnext",
-        detailed_message = "search next matching item (feed list, article list)"
-    )]
-    SearchNext,
-
-    #[strum(
-        serialize = "searchprev",
-        message = "searchprev",
-        detailed_message = "search previous matching item (feed list, article list)"
-    )]
-    SearchPrevious,
-
-    #[strum(
-        serialize = "filter",
-        message = "filter <article query>",
-        detailed_message = "filter articles by query (article list)"
-    )]
-    ArticleListFilterSet(ArticleQuery),
-
-    #[strum(
-        serialize = "filtersticky",
-        message = "filtersticky <article query>",
-        detailed_message = "filter articles by query sticky, i.e., always apply filter (article list)"
-    )]
-    ArticleListFilterSetSticky(ArticleQuery),
-
-    #[strum(
-        serialize = "filterapply",
-        message = "filterapply",
-        detailed_message = "apply current filter (article list)"
-    )]
-    ArticleListFilterApply,
-
-    #[strum(
-        serialize = "filterclear",
-        message = "filterclear",
-        detailed_message = "clear current filter (article list)"
-    )]
-    ArticleListFilterClear,
-
-    #[strum(
-        serialize = "sort",
-        message = "sort <sort order>",
-        detailed_message = "sort articles according to sort order (article list)"
-    )]
-    ArticleListSort(SortOrder),
-
-    #[strum(
-        serialize = "hintfollow",
-        message = "hintfollow <url hint>",
-        detailed_message = "opens the URL of the given hint (article content)"
-    )]
-    ContentFollowHint(String),
+    Search(SearchArg),
 
     #[strum(
         serialize = "imageload",
@@ -482,39 +303,11 @@ pub enum Command {
     ContentImageLoad(ImageLoadArg),
 
     #[strum(
-        serialize = "hintshare",
-        message = "hintshare <share> <url hint>",
-        detailed_message = "shares the URL of the given hint (article content)"
-    )]
-    ContentShareHint(String, String),
-
-    #[strum(
         serialize = "pipe",
         message = "pipe <in> <out> <command>",
         detailed_message = "pipes the article content through an exernal command (article content)"
     )]
     Pipe(PipeTarget, PipeTarget, String),
-
-    #[strum(
-        serialize = "sortfeeds",
-        message = "sortfeeds",
-        detailed_message = "sorts the feeds alphabetically (cannot be undone)"
-    )]
-    FeedListSort,
-
-    #[strum(
-        serialize = "sortreverse",
-        message = "sortreverse",
-        detailed_message = "reverse the current sort order (article list)"
-    )]
-    ArticleListSortReverse,
-
-    #[strum(
-        serialize = "sortclear",
-        message = "sortclear",
-        detailed_message = "clear the current sort order (article list)"
-    )]
-    ArticleListSortClear,
 
     #[strum(
         serialize = "query",
@@ -524,25 +317,11 @@ pub enum Command {
     ArticleListQuery(ArticleQuery),
 
     #[strum(
-        serialize = "share",
-        message = "share <target>",
-        detailed_message = "shares title and url with target (article list, article content)"
+        serialize = "opml",
+        message = "opml <opml-arg> <path>",
+        detailed_message = "import or export feeds from or to OPML file"
     )]
-    ArticleShare(String),
-
-    #[strum(
-        serialize = "importopml",
-        message = "importopml <path>",
-        detailed_message = "imports an OPML file from the given path (all)"
-    )]
-    ImportOpml(String),
-
-    #[strum(
-        serialize = "exportopml",
-        message = "exportopml <path>",
-        detailed_message = "exports an OPML file to the given path (all)"
-    )]
-    ExportOpml(String),
+    Opml(OpmlArg, String),
 
     // application
     #[strum(
@@ -625,6 +404,279 @@ pub enum Command {
         detailed_message = "changes to the given color theme (leave empty to unset theme)"
     )]
     ChangeTheme(Option<String>),
+
+    // DEPRECATED
+    #[strum(
+        serialize = "feedadd",
+        message = "feedadd",
+        detailed_message = "use `add feed` instead"
+    )]
+    FeedListFeedAdd(Option<Url>, Option<String>),
+
+    #[strum(
+        serialize = "categoryadd",
+        message = "categoryadd",
+        detailed_message = "use `add category` instead"
+    )]
+    FeedListCategoryAdd(String),
+
+    #[strum(
+        serialize = "tagadd",
+        message = "tagadd",
+        detailed_message = "use `add tag` instead"
+    )]
+    TagAdd(String, Option<Color>),
+
+    #[strum(
+        serialize = "openenclosure",
+        message = "openenclosure",
+        detailed_message = "use `open enclosure [<enclosure type>]` instead"
+    )]
+    ArticleOpenEnclosure,
+
+    #[strum(
+        serialize = "sortreverse",
+        message = "sortreverse",
+        detailed_message = "use `sort reverse` instead"
+    )]
+    ArticleListSortReverse,
+
+    #[strum(
+        serialize = "sortclear",
+        message = "sortclear",
+        detailed_message = "use `sort clear` instead"
+    )]
+    ArticleListSortClear,
+
+    #[strum(
+        serialize = "sortfeeds",
+        message = "sortfeeds",
+        detailed_message = "use `sort feeds` instead"
+    )]
+    FeedListSort,
+
+    #[strum(
+        serialize = "hintfollow",
+        message = "hintfollow",
+        detailed_message = "use `open hint <url hint>` instead"
+    )]
+    ContentFollowHint,
+
+    #[strum(
+        serialize = "filtersticky",
+        message = "filtersticky",
+        detailed_message = "use `filter sticky <query>` instead"
+    )]
+    ArticleListFilterSetSticky,
+
+    #[strum(
+        serialize = "filterapply",
+        message = "filterapply",
+        detailed_message = "use `filter apply` instead"
+    )]
+    ArticleListFilterApply,
+
+    #[strum(
+        serialize = "filterclear",
+        message = "filterclear",
+        detailed_message = "use `filter clear` instead"
+    )]
+    ArticleListFilterClear,
+
+    #[strum(
+        serialize = "searcharticles",
+        message = "searcharticles",
+        detailed_message = "use `search articles` instead"
+    )]
+    ArticleListSearch(ArticleQuery),
+
+    #[strum(
+        serialize = "searchnext",
+        message = "searchnext",
+        detailed_message = "use `search next` instead"
+    )]
+    SearchNext,
+
+    #[strum(
+        serialize = "searchprev",
+        message = "searchprev",
+        detailed_message = "use `search prev` instead"
+    )]
+    SearchPrevious,
+
+    #[strum(
+        serialize = "hintshare",
+        message = "hintshare",
+        detailed_message = "use `share <share-target> hint <hint>` instead"
+    )]
+    ContentShareHint(String, String),
+
+    #[strum(
+        serialize = "expandcategories",
+        message = "expandcategories",
+        detailed_message = "use `expand scope <scope>` instead"
+    )]
+    FeedListExpandCategories(ArticleScope),
+
+    #[strum(
+        serialize = "collapseall",
+        message = "collapseall",
+        detailed_message = "use `collapse all` instead"
+    )]
+    FeedListCollapseAll,
+
+    #[strum(
+        serialize = "next",
+        message = "next",
+        detailed_message = "use `focus next` instead"
+    )]
+    PanelFocusNext,
+
+    #[strum(
+        serialize = "prev",
+        message = "prev",
+        detailed_message = "use `focus prev` instead"
+    )]
+    PanelFocusPrevious,
+
+    #[strum(
+        serialize = "nextc",
+        message = "nextc",
+        detailed_message = "use `focus nextc` instead"
+    )]
+    PanelFocusNextCyclic,
+
+    #[strum(
+        serialize = "prevc",
+        message = "prevc",
+        detailed_message = "use `focus prevc` instead"
+    )]
+    PanelFocusPreviousCyclic,
+
+    #[strum(
+        serialize = "importopml",
+        message = "importopml",
+        detailed_message = "use `opml import` instead"
+    )]
+    ImportOpml(String),
+
+    #[strum(
+        serialize = "exportopml",
+        message = "exportopml",
+        detailed_message = "use `opml export` instead"
+    )]
+    ExportOpml(String),
+
+    #[strum(
+        serialize = "up",
+        message = "up",
+        detailed_message = "use `move up` instead"
+    )]
+    NavigateUp(Option<u16>),
+
+    #[strum(
+        serialize = "down",
+        message = "down",
+        detailed_message = "use `move down` instead"
+    )]
+    NavigateDown(Option<u16>),
+
+    #[strum(
+        serialize = "pageup",
+        message = "pageup",
+        detailed_message = "use `move pageup` instead"
+    )]
+    NavigatePageUp,
+    #[strum(
+        serialize = "pagedown",
+        message = "pagedown",
+        detailed_message = "use `move pagedown` instead"
+    )]
+    NavigatePageDown,
+
+    #[strum(
+        serialize = "gotofirst",
+        message = "gotofirst",
+        detailed_message = "use `move first` instead"
+    )]
+    NavigateFirst,
+
+    #[strum(
+        serialize = "gotolast",
+        message = "gotolast",
+        detailed_message = "use `move last` instead"
+    )]
+    NavigateLast,
+
+    #[strum(
+        serialize = "left",
+        message = "left",
+        detailed_message = "use `move left` instead"
+    )]
+    NavigateLeft,
+
+    #[strum(
+        serialize = "right",
+        message = "right",
+        detailed_message = "use `move right` instead"
+    )]
+    NavigateRight,
+
+    #[strum(
+        serialize = "nextunread",
+        message = "nextunread",
+        detailed_message = "use `move nextunread` instead"
+    )]
+    SelectNextUnread,
+
+    #[strum(
+        serialize = "rename",
+        message = "rename",
+        detailed_message = "use `change name` instead"
+    )]
+    FeedListRenameEntity(String),
+
+    #[strum(
+        serialize = "tagchangecolor",
+        message = "tagchangecolor",
+        detailed_message = "use `change color` instead"
+    )]
+    FeedListTagChangeColor(Color),
+
+    #[strum(
+        serialize = "feedchangeurl",
+        message = "feedchangeurl",
+        detailed_message = "use `change url` instead"
+    )]
+    FeedListFeedChangeUrl(Option<Url>),
+
+    #[strum(
+        serialize = "yank",
+        message = "yank",
+        detailed_message = "use `change yank` instead"
+    )]
+    FeedListYankFeedOrCategory,
+
+    #[strum(
+        serialize = "paste",
+        message = "paste <paste position>",
+        detailed_message = "use `change paste` instead"
+    )]
+    FeedListPasteFeedOrCategory(PastePosition),
+
+    #[strum(
+        serialize = "removeall",
+        message = "removeall",
+        detailed_message = "use `remove all` instead"
+    )]
+    FeedListRemoveEntityWithChildren,
+
+    #[strum(
+        serialize = "_deprecated",
+        message = "_deprecated",
+        detailed_message = "deprecation warning for command"
+    )]
+    Deprecated(Box<Command>),
 }
 
 impl Command {
@@ -634,167 +686,174 @@ impl Command {
         }
         Some(self)
     }
+
+    pub fn is_deprecated(&self) -> bool {
+        use Command as C;
+        matches!(
+            self,
+            C::FeedListFeedAdd(..)
+                | C::FeedListCategoryAdd(..)
+                | C::TagAdd(..)
+                | C::ArticleOpenEnclosure
+                | C::ArticleListSortReverse
+                | C::ArticleListSortClear
+                | C::FeedListSort
+                | C::ContentFollowHint
+                | C::ArticleListFilterSetSticky
+                | C::ArticleListFilterApply
+                | C::ArticleListFilterClear
+                | C::ArticleListSearch(..)
+                | C::SearchNext
+                | C::SearchPrevious
+                | C::ContentShareHint(..)
+                | C::FeedListExpandCategories(..)
+                | C::FeedListCollapseAll
+                | C::PanelFocusNext
+                | C::PanelFocusPrevious
+                | C::PanelFocusNextCyclic
+                | C::PanelFocusPreviousCyclic
+                | C::ImportOpml(..)
+                | C::ExportOpml(..)
+                | C::NavigateUp(..)
+                | C::NavigateDown(..)
+                | C::NavigatePageUp
+                | C::NavigatePageDown
+                | C::NavigateFirst
+                | C::NavigateLast
+                | C::NavigateLeft
+                | C::NavigateRight
+                | C::SelectNextUnread
+                | C::FeedListRenameEntity(..)
+                | C::FeedListTagChangeColor(..)
+                | C::FeedListFeedChangeUrl(..)
+                | C::FeedListYankFeedOrCategory
+                | C::FeedListPasteFeedOrCategory(..)
+                | C::FeedListRemoveEntityWithChildren,
+        )
+    }
 }
 
 impl Display for Command {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        use Command::*;
+        use Command as C;
         match self.clone() {
-            NoOperation => write!(f, "no operation"),
-            NavigateUp(None) => write!(f, "up"),
-            NavigateUp(Some(amount)) => write!(f, "up by {amount}"),
-            NavigateDown(None) => write!(f, "down"),
-            NavigateDown(Some(amount)) => write!(f, "down by {amount}"),
-            NavigatePageUp => write!(f, "page up"),
-            NavigatePageDown => write!(f, "page down"),
-            NavigateFirst => write!(f, "to first"),
-            NavigateLast => write!(f, "to last"),
-            NavigateLeft => write!(f, "left"),
-            NavigateRight => write!(f, "right"),
-            InputSearch => write!(f, "open find prompt"),
-            InputAbort => write!(f, "abort current input"),
-            InputSubmit => write!(f, "submit current input"),
-            InputClear => write!(f, "clear current input"),
-            PanelFocusNext => write!(f, "focus next"),
-            PanelFocus(panel) => write!(f, "focus {}", panel),
-            PanelFocusPrevious => write!(f, "focus previous"),
-            PanelFocusNextCyclic => write!(f, "focus previous (wrapping)"),
-            PanelFocusPreviousCyclic => write!(f, "focus next (wrapping)"),
-            PanelResize(ResizeArg::Increase(amount)) => {
+            C::NoOperation => write!(f, "no operation"),
+            C::Move(MoveArg::Up(None)) => write!(f, "up"),
+            C::Move(MoveArg::Up(Some(amount))) => write!(f, "up by {amount}"),
+            C::Move(MoveArg::Down(None)) => write!(f, "down"),
+            C::Move(MoveArg::Down(Some(amount))) => write!(f, "down by {amount}"),
+            C::Move(MoveArg::PageUp) => write!(f, "page up"),
+            C::Move(MoveArg::PageDown) => write!(f, "page down"),
+            C::Move(MoveArg::First) => write!(f, "to first"),
+            C::Move(MoveArg::Last) => write!(f, "to last"),
+            C::Move(MoveArg::Left) => write!(f, "left"),
+            C::Move(MoveArg::Right) => write!(f, "right"),
+            C::Move(MoveArg::NextUnread) => write!(f, "select next unread"),
+            C::InputSearch => write!(f, "open find prompt"),
+            C::InputAbort => write!(f, "abort current input"),
+            C::InputSubmit => write!(f, "submit current input"),
+            C::InputClear => write!(f, "clear current input"),
+            C::Focus(focus_arg) => write!(f, "focus {focus_arg}"),
+            C::PanelResize(ResizeArg::Increase(amount)) => {
                 write!(f, "increase size of panel by {amount}")
             }
-            PanelResize(ResizeArg::Decrease(amount)) => {
+            C::PanelResize(ResizeArg::Decrease(amount)) => {
                 write!(f, "decrease size of panel by {amount}")
             }
-            PanelResize(ResizeArg::Absolute(amount)) => write!(f, "set size of panel to {amount}"),
-            PanelResize(ResizeArg::Default) => write!(f, "restore default size of panel"),
-            ToggleDistractionFreeMode => write!(f, "distraction free mode"),
-            FeedListToggleExpand => write!(f, "toggle selected node"),
-            FeedListExpand => write!(f, "expand the selected node"),
-            FeedListCollapse => write!(f, "collapse the selected node"),
-            FeedListCollapseAll => write!(f, "collapse the selected node"),
-            FeedListExpandCategories(ArticleScope::All) => write!(f, "expand all nodes"),
-            FeedListExpandCategories(ArticleScope::Unread) => {
-                write!(f, "expand all categories with unread items")
+            C::PanelResize(ResizeArg::Absolute(amount)) => {
+                write!(f, "set size of panel to {amount}")
             }
-            FeedListExpandCategories(ArticleScope::Marked) => {
-                write!(f, "expand all categories with marked items")
+            C::PanelResize(ResizeArg::Default) => write!(f, "restore default size of panel"),
+            C::ToggleDistractionFreeMode => write!(f, "distraction free mode"),
+            C::FeedListToggleExpand => write!(f, "toggle selected node"),
+            C::FeedListExpand(ExpandArg::Current) => write!(f, "expand the selected node"),
+            C::FeedListExpand(ExpandArg::Scope(ArticleScope::All)) => {
+                write!(f, "expand all categories")
             }
-            FeedListCategoryAdd(name) => write!(f, "add category {name}"),
-            FeedListFeedAdd(Some(url), None) => write!(f, "add feed {url}"),
-            FeedListFeedAdd(Some(url), Some(label)) => {
-                write!(f, "add feed {url} with label {label}")
+            C::FeedListExpand(ExpandArg::Scope(article_scope)) => {
+                write!(f, "expand categories with {article_scope} items")
             }
-            FeedListFeedAdd(None, _) => unreachable!(),
-            FeedListRenameEntity(name) => write!(f, "rename selected to {name}"),
-            FeedListRemoveEntity => write!(f, "remove selected"),
-            FeedListRemoveEntityWithChildren => write!(f, "remove selected and its children"),
-            FeedListFeedChangeUrl(Some(url)) => write!(f, "change url of selected feed to {url}"),
-            FeedListFeedChangeUrl(None) => unreachable!(),
-            FeedListYankFeedOrCategory => write!(f, "yank selected feed or category"),
-            FeedListPasteFeedOrCategory(position) => {
+            C::FeedListCollapse(CollapseArg::All) => write!(f, "collapse all categories"),
+            C::FeedListCollapse(CollapseArg::Current) => write!(f, "collapse current category"),
+            C::Remove(remove_arg) => write!(f, "remove {remove_arg}"),
+            C::Change(ChangeArg::Color(Some(color))) => {
+                write!(f, "change color of selected tag to {}", color)
+            }
+            C::Change(ChangeArg::Url(Some(url))) => {
+                write!(f, "change url of selected feed to {url}")
+            }
+            C::Change(ChangeArg::Name(name)) => write!(f, "rename selected item to {name}"),
+            C::Change(ChangeArg::Yank) => write!(f, "yank selected feed or category"),
+            C::Change(ChangeArg::Paste(position)) => {
                 write!(
                     f,
                     "paste yanked feed or category {position} selected element"
                 )
             }
-            FeedListTagChangeColor(color) => {
-                write!(f, "change color of tag to {}", color)
+            C::Show(ArticleScope::Marked) => write!(f, "show only marked"),
+            C::Show(ArticleScope::Unread) => write!(f, "show only unread"),
+            C::Show(ArticleScope::All) => write!(f, "show all"),
+            C::Share(share_target, open_target) => {
+                write!(f, "share {share_target} with {open_target}")
             }
-            FeedListSort => write!(f, "sort feed list alphabetically"),
-            SelectNextUnread => write!(f, "select next unread"),
-            Show(ArticleScope::Marked) => write!(f, "show only marked"),
-            Show(ArticleScope::Unread) => write!(f, "show only unread"),
-            Show(ArticleScope::All) => write!(f, "show all"),
-            ArticleOpenEnclosure(None) => write!(f, "open default enclosure"),
-            ArticleOpenEnclosure(Some(enclosure_type)) => {
-                write!(f, "open {enclosure_type} enclosure")
-            }
-            ArticleShare(share_target) => write!(f, "share article to {share_target}"),
-            Pipe(in_target, out_target, command) => {
+            C::Pipe(in_target, out_target, command) => {
                 write!(f, "pipe {in_target} to {out_target} using {command}")
             }
 
-            ActionScrape(action_scope) => write!(f, "scrape {action_scope}"),
+            C::ActionScrape(action_scope) => write!(f, "scrape {action_scope}"),
 
-            ImportOpml(path) => write!(f, "import OPML file from {path}"),
-            ExportOpml(path) => write!(f, "export OPML file to {path}"),
+            C::Opml(OpmlArg::Import, path) => write!(f, "import OPML file from {path}"),
+            C::Opml(OpmlArg::Export, path) => write!(f, "export OPML file to {path}"),
 
-            ApplicationQuit => write!(f, "quit application"),
-            Redraw => write!(f, "redraw UI"),
-            Clear => write!(f, "clear terminal"),
-            Refresh => write!(f, "refresh UI"),
-            CommandLineOpen(input) => write!(f, ":{}", input.unwrap_or_default()),
-            ArticleListSearch(query) => {
-                write!(f, "search article by query: {}", query.query_string())
-            }
-            SearchNext => write!(f, "article search next"),
-            SearchPrevious => write!(f, "article search previous"),
-            Search(Some(search_term)) => write!(f, "search for {search_term}"),
-            Search(None) => write!(f, "clear search"),
-            ArticleListFilterSet(query) => {
-                write!(
-                    f,
-                    "filter current article list by query: {}",
-                    query.query_string()
-                )
-            }
-            ArticleListFilterSetSticky(query) => {
-                write!(
-                    f,
-                    "always filter article list by query: {}",
-                    query.query_string()
-                )
-            }
-            ArticleListQuery(query) => {
-                write!(f, "query all articles by: {}", query.query_string())
-            }
-            ArticleListFilterApply => write!(f, "apply current article filter"),
-            ArticleListFilterClear => write!(f, "clear article filter"),
-            ArticleListSort(sort_order) => write!(f, "sort article list by {}", sort_order),
-            ArticleListSortReverse => write!(f, "reverse current sort order"),
-            ArticleListSortClear => write!(f, "clear current sort order"),
-            ContentFollowHint(hint) => write!(f, "open URL behind {hint}"),
-            ContentShareHint(target, hint) => write!(f, "share URL behind {hint} to {target}"),
-            ContentImageLoad(ImageLoadArg::Visible) => write!(f, "load visible images"),
-            ContentImageLoad(ImageLoadArg::Hint(hint)) => write!(f, "load image at {hint}"),
+            C::ApplicationQuit => write!(f, "quit application"),
+            C::Redraw => write!(f, "redraw UI"),
+            C::Clear => write!(f, "clear terminal"),
+            C::Refresh => write!(f, "refresh UI"),
+            C::CommandLineOpen(input) => write!(f, ":{}", input.unwrap_or_default()),
+            C::Search(search_arg) => write!(f, "search {search_arg}"),
+            C::Filter(filter_arg) => write!(f, "filter {filter_arg}"),
+            C::ContentImageLoad(ImageLoadArg::Hint(hint)) => write!(f, "load image at {hint}"),
 
-            FeedListSync => write!(f, "sync new articles"),
-            FeedListSyncUnread => write!(f, "sync unread articles"),
+            C::FeedListSync(SyncArg::New) => write!(f, "sync new articles"),
+            C::FeedListSync(SyncArg::Unread) => write!(f, "sync unread articles"),
 
-            ActionSetRead(action_scope) => {
+            C::ActionSetRead(action_scope) => {
                 write!(f, "mark {action_scope} as read",)
             }
-            ActionSetUnread(action_scope) => write!(f, "mark {} as unread", action_scope),
-            ActionSetMarked(action_scope) => write!(f, "mark {}", action_scope),
-            ActionSetUnmarked(action_scope) => write!(f, "unmark {}", action_scope),
-            ActionSetFlagged(action_scope) => write!(f, "flag {}", action_scope),
-            ActionSetUnflagged(action_scope) => write!(f, "unflag {}", action_scope),
-            ActionFlagInvert(action_scope) => write!(f, "invert flags {}", action_scope),
-            ActionOpenInBrowser(action_scope) => write!(f, "open {} in browser", action_scope),
-            ActionOpenCommentsInBrowser(action_scope) => {
-                write!(f, "open comments {} in browser", action_scope)
-            }
-            ActionTagArticles(action_scope, tag) => {
+            C::ActionSetUnread(action_scope) => write!(f, "mark {} as unread", action_scope),
+            C::ActionSetMarked(action_scope) => write!(f, "mark {}", action_scope),
+            C::ActionSetUnmarked(action_scope) => write!(f, "unmark {}", action_scope),
+            C::ActionSetFlagged(action_scope) => write!(f, "flag {}", action_scope),
+            C::ActionSetUnflagged(action_scope) => write!(f, "unflag {}", action_scope),
+            C::ActionFlagInvert(action_scope) => write!(f, "invert flags {}", action_scope),
+            C::Open(open_target) => write!(f, "open {} in browser", open_target),
+            C::Sort(sort_arg) => write!(f, "sort {sort_arg}"),
+            C::Add(Some(add_arg)) => write!(f, "add {add_arg}"),
+            C::ActionTagArticles(action_scope, tag) => {
                 write!(f, "add #{} to {}", tag, action_scope)
             }
-            ActionUntagArticles(action_scope, tag) => {
+            C::ActionUntagArticles(action_scope, tag) => {
                 write!(f, "remove #{} from {}", tag, action_scope)
             }
-            Logout(_) => write!(
+            C::Logout(_) => write!(
                 f,
                 "logout from provider, NOTE: this will remove ALL LOCAL DATA!"
             ),
-            HelpInput => write!(f, "show help on input mappings"),
-            TagAdd(tag_title, _) => {
-                write!(f, "add tag #{}", tag_title)
-            }
-            Undo => write!(f, "undos the last read/unread operation"),
-            ChangeTheme(Some(theme_name)) => write!(f, "change color theme to {theme_name}"),
-            ChangeTheme(None) => write!(f, "unset theme"),
-            ReloadConfig => write!(f, "reload configuration file"),
-            CommandConfirm(command) => write!(f, "{}?", command),
-            In(panel, command) => write!(f, "{command} in {panel}"),
+            C::HelpInput => write!(f, "show help on input mappings"),
+            C::Undo => write!(f, "undos the last read/unread operation"),
+            C::ChangeTheme(Some(theme_name)) => write!(f, "change color theme to {theme_name}"),
+            C::ChangeTheme(None) => write!(f, "unset theme"),
+            C::ReloadConfig => write!(f, "reload configuration file"),
+            C::CommandConfirm(command) => write!(f, "{}?", command),
+            C::In(panel, command) => write!(f, "{command} in {panel}"),
+            C::Deprecated(command) => write!(
+                f,
+                "{} is deprecated: {}",
+                command.get_message().unwrap(),
+                command.get_detailed_message().unwrap()
+            ),
+            command => write!(f, "{}", command.get_message().unwrap()), // <- this must fail hard in
+                                                                        // case of None
         }
     }
 }
@@ -803,18 +862,13 @@ impl Command {
     pub(crate) fn is_async(&self) -> bool {
         use Command as C;
         match self {
-            C::FeedListSync
-            | C::FeedListCategoryAdd(..)
-            | C::FeedListFeedAdd(..)
-            | C::FeedListTagChangeColor(..)
-            | C::FeedListRenameEntity(..)
-            | C::FeedListRemoveEntity
+            C::FeedListSync(..)
+            | C::Add(..)
+            | C::Remove(..)
             | C::FeedListRemoveEntityWithChildren
-            | C::FeedListFeedChangeUrl(..)
+            | C::Change(..)
             | C::FeedListPasteFeedOrCategory(..)
-            | C::TagAdd(..)
-            | C::ImportOpml(..)
-            | C::ExportOpml(..)
+            | C::Opml(..)
             | C::Logout(..) => true,
             C::CommandConfirm(command) => command.is_async(),
             C::In(_, command) => command.is_async(),

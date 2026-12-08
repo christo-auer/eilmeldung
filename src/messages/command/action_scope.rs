@@ -3,31 +3,27 @@ use std::{fmt::Display, str::FromStr};
 use crate::prelude::*;
 
 #[derive(Clone, Debug, Default, strum::EnumIter, strum::EnumMessage, strum::AsRefStr)]
+#[strum(serialize_all = "lowercase")]
 pub enum ActionScope {
     #[default]
-    #[strum(
-        serialize = "current",
-        message = "current",
-        detailed_message = "currently selected item"
-    )]
+    #[strum(message = "current", detailed_message = "currently selected item")]
     Current,
 
     #[strum(
-        serialize = "above",
         message = "above",
         detailed_message = "currently selected item and all above"
     )]
     Above,
 
     #[strum(
-        serialize = "below",
         message = "below",
         detailed_message = "currently selected item and all below"
     )]
     Below,
 
-    #[strum(serialize = "all", message = "all", detailed_message = "all items")]
+    #[strum(message = "all", detailed_message = "all items")]
     All,
+
     #[strum(
         message = "query",
         detailed_message = "all articles defined by a query"

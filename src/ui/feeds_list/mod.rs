@@ -664,7 +664,7 @@ impl FeedList {
                 // tell article list to select the next unread article (which must be there!)
                 self.message_sender.send(Message::Command(Command::In(
                     Panel::ArticleList,
-                    Box::new(Command::SelectNextUnread),
+                    Box::new(Command::Move(MoveArg::NextUnread)),
                 )))?;
             }
         } else {
@@ -747,7 +747,7 @@ impl MessageReceiver for FeedList {
                     .unwrap_or(false)
             {
                 self.message_sender
-                    .send(Message::Command(Command::FeedListSync))?;
+                    .send(Message::Command(Command::FeedListSync(SyncArg::New)))?;
                 self.last_sync = Instant::now();
             }
 
@@ -786,36 +786,48 @@ impl MessageReceiver for FeedList {
             };
 
             match command {
-                C::NavigateUp(amount) if handle_command => {
+                C::Move(MoveArg::Up(amount)) if handle_command => {
                     for _ in 0..amount.unwrap_or(1) {
                         self.view_data.tree_state_mut().key_up();
                     }
                     selection_changed = true;
                 }
-                C::NavigateDown(amount) if handle_command => {
+                C::Move(MoveArg::Down(amount)) if handle_command => {
                     for _ in 0..amount.unwrap_or(1) {
                         self.view_data.tree_state_mut().key_down();
                     }
                     selection_changed = true;
                 }
-                C::NavigateRight if handle_command => {
+                C::Move(MoveArg::Right) if handle_command => {
                     self.view_data.tree_state_mut().key_right();
                     selection_changed = true;
                 }
-                C::NavigateLeft if handle_command => {
+                C::Move(MoveArg::Left) if handle_command => {
                     self.view_data.tree_state_mut().key_left();
                     selection_changed = true;
                 }
-                C::NavigateFirst if handle_command => {
+                C::Move(MoveArg::First) if handle_command => {
                     self.view_data.tree_state_mut().select_first();
                     selection_changed = true;
                 }
-                C::NavigateLast if handle_command => {
+                C::Move(MoveArg::Last) if handle_command => {
                     self.view_data.tree_state_mut().select_last();
                     selection_changed = true;
                 }
-                C::SelectNextUnread if handle_command => {
+                C::Move(MoveArg::NextUnread) if handle_command => {
                     self.select_next_unread(handle_here)?;
+                    selection_changed = true;
+                }
+                C::Move(MoveArg::PageDown) if handle_command => {
+                    self.view_data
+                        .tree_state_mut()
+                        .scroll_down(self.config.input_config.scroll_amount);
+                    selection_changed = true;
+                }
+                C::Move(MoveArg::PageUp) if handle_command => {
+                    self.view_data
+                        .tree_state_mut()
+                        .scroll_up(self.config.input_config.scroll_amount);
                     selection_changed = true;
                 }
                 C::FeedListToggleExpand => {
@@ -823,39 +835,27 @@ impl MessageReceiver for FeedList {
                     selection_changed = true;
                 }
 
-                C::FeedListExpand => {
+                C::FeedListExpand(ExpandArg::Current) => {
                     let selected = self.view_data.tree_state().selected().to_vec();
                     self.view_data.tree_state_mut().open(selected);
                     selection_changed = true;
                 }
 
-                C::FeedListExpandCategories(scope) => {
+                C::FeedListExpand(ExpandArg::Scope(scope)) => {
                     self.expand_scope(scope);
                     selection_changed = true;
                 }
 
-                C::FeedListCollapse => {
+                C::FeedListCollapse(CollapseArg::Current) => {
                     let selected = self.view_data.tree_state().selected().to_vec();
                     self.view_data.tree_state_mut().close(&selected);
                     selection_changed = true;
                 }
 
-                C::FeedListCollapseAll => {
+                C::FeedListCollapse(CollapseArg::All) => {
                     self.view_data.tree_state_mut().close_all();
                 }
 
-                C::NavigatePageDown if handle_command => {
-                    self.view_data
-                        .tree_state_mut()
-                        .scroll_down(self.config.input_config.scroll_amount);
-                    selection_changed = true;
-                }
-                C::NavigatePageUp if handle_command => {
-                    self.view_data
-                        .tree_state_mut()
-                        .scroll_up(self.config.input_config.scroll_amount);
-                    selection_changed = true;
-                }
                 C::Show(scope) if handle_command => {
                     *self.view_data.scope_mut() = scope;
                     view_needs_update = true;
@@ -881,7 +881,7 @@ impl MessageReceiver for FeedList {
                     }
                 }
 
-                C::FeedListFeedAdd(url, label) => {
+                C::Add(Some(AddArg::Feed(url, label))) => {
                     let features = self.model_data.features().await?;
                     if !features.contains(PluginCapabilities::ADD_REMOVE_FEEDS) {
                         tooltip(
@@ -905,11 +905,11 @@ impl MessageReceiver for FeedList {
                     }
                 }
 
-                C::FeedListCategoryAdd(name) => {
+                C::Add(Some(AddArg::Category(name))) => {
                     self.add_category(&name).await?;
                 }
 
-                C::FeedListFeedChangeUrl(url) => {
+                C::Change(ChangeArg::Url(url)) => {
                     self.change_feed_url(
                         url.as_ref()
                             .ok_or(color_eyre::eyre::eyre!("no url defined"))?,
@@ -917,7 +917,16 @@ impl MessageReceiver for FeedList {
                     .await?
                 }
 
-                C::TagAdd(name, color) if self.check_tag_capability().await? => {
+                C::Change(ChangeArg::Yank) => {
+                    self.yank_feed_or_category()?;
+                    view_needs_update = true;
+                }
+
+                C::Change(ChangeArg::Paste(position)) => {
+                    self.paste_feed_or_category(position)?;
+                }
+
+                C::Add(Some(AddArg::Tag(name, color))) if self.check_tag_capability().await? => {
                     if self.model_data.tags().iter().any(|tag| *tag.label == *name) {
                         tooltip(
                             &self.message_sender,
@@ -929,7 +938,7 @@ impl MessageReceiver for FeedList {
                     }
                 }
 
-                C::FeedListTagChangeColor(color) => match self.selected() {
+                C::Change(ChangeArg::Color(Some(color))) => match self.selected() {
                     Some(FeedListItem::Tag(tag)) => {
                         self.model_data.edit_tag(
                             tag.tag_id.to_owned(),
@@ -944,38 +953,26 @@ impl MessageReceiver for FeedList {
                     )?,
                 },
 
-                C::FeedListSync => {
+                C::FeedListSync(SyncArg::New) => {
                     tooltip(&self.message_sender, "syncing new", TooltipFlavor::Info)?;
                     self.model_data.sync()?;
                 }
 
-                C::FeedListSyncUnread => {
+                C::FeedListSync(SyncArg::Unread) => {
                     tooltip(&self.message_sender, "syncing unread", TooltipFlavor::Info)?;
                     self.model_data.sync_unread()?;
                 }
 
-                C::FeedListRenameEntity(name) => {
+                C::Change(ChangeArg::Name(name)) => {
                     self.rename_current(name.to_owned()).await?;
                 }
 
-                C::FeedListRemoveEntity => {
-                    self.remove_current(false).await?;
+                C::Remove(remove_arg) => {
+                    self.remove_current(matches!(remove_arg, RemoveArg::All))
+                        .await?;
                 }
 
-                C::FeedListRemoveEntityWithChildren => {
-                    self.remove_current(true).await?;
-                }
-
-                C::FeedListYankFeedOrCategory => {
-                    self.yank_feed_or_category()?;
-                    view_needs_update = true;
-                }
-
-                C::FeedListPasteFeedOrCategory(position) => {
-                    self.paste_feed_or_category(position)?;
-                }
-
-                C::FeedListSort => {
+                C::Sort(SortArg::Feeds) => {
                     self.sort().await?;
                     model_needs_update = true;
                 }
@@ -988,25 +985,25 @@ impl MessageReceiver for FeedList {
                 C::InputSearch if handle_command => {
                     self.message_sender
                         .send(Message::Command(Command::CommandLineOpen(Some(
-                            "search".to_owned(),
+                            "search feeds".to_owned(),
                         ))))?;
                 }
 
-                C::Search(Some(search_term)) if handle_command => {
+                C::Search(SearchArg::Feeds(Some(search_term))) if handle_command => {
                     info!("searching in feed list for {search_term}");
                     self.search_term = Some(search_term);
                     view_needs_update = true;
                     self.message_sender.send(Message::Command(Command::In(
                         Panel::FeedList,
-                        Box::new(Command::SearchNext),
+                        Box::new(Command::Search(SearchArg::Next)),
                     )))?;
                 }
 
-                C::SearchNext if handle_command => {
+                C::Search(SearchArg::Next) if handle_command => {
                     self.search_next(false)?;
                 }
 
-                C::SearchPrevious if handle_command => {
+                C::Search(SearchArg::Prev) if handle_command => {
                     self.search_next(true)?;
                 }
 
@@ -1048,7 +1045,7 @@ impl MessageReceiver for FeedList {
                 E::AsyncFeedFetchFinished(..) => {
                     // sync to get new articles
                     self.message_sender
-                        .send(Message::Command(Command::FeedListSync))?;
+                        .send(Message::Command(Command::FeedListSync(SyncArg::New)))?;
                 }
 
                 E::AsyncSyncFinished(_) => {

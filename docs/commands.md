@@ -1,345 +1,446 @@
-## Commands
+# Commands
 
-**eilmeldung** provides a comprehensive command system that can be invoked in two ways:
+**eilmeldung** provides a command system that can be invoked in two ways:
 
-- **Command line**: Press `:` to open the command line, then type your command and press Enter
-- **Key bindings**: Commands are bound to key sequences (see the Keybindings section for defaults and customization)
+- **Command line**: Press `:` to open the command line, then type a command and press Enter.
+- **Key bindings**: Commands are bound to key sequences; see the [Key Bindings Reference](keybindings.md).
 
-Commands may accept parameters such as scopes, queries, names, URLs, and colors. On the command line, press TAB to see autocomplete suggestions for available values.
-
-### Using Commands in Key Bindings
-
-Commands can be used in two ways:
-
-1. **Via command line** (press `:`): Type the command and press Enter
-   - Example: `:hintfollow f` - opens hint 'f'
-   - Press Tab for autocompletion and tips.
-
-2. **Via key bindings**: Defined in `[input_config.mappings]` in your config file
-
-When creating custom key bindings, understand the difference between:
-
-- **Direct commands**: Execute immediately with all parameters specified
-  ```toml
-  "x" = ["hintfollow a"]  # Opens hint 'a' immediately
-  "s" = ["sync"]          # Syncs immediately
-  ```
-
-- **Command-line commands**: Open the command line for interactive input (use `cmd` prefix). This also automatically opens the autocompletion menu.
-  ```toml
-  "x" = ["cmd hintfollow"]  # Opens command line pre-filled with "hintfollow "
-  "f" = ["cmd filter"]      # Opens command line pre-filled with "filter "
-  ```
-
-**Common mistake:**
-```toml
-# This generates an error as hintfollow expects a hint parameter
-"x" = ["hintfollow"]  
-
-# Use this to open command line for interactive input
-"x" = ["cmd hintfollow"]
-
-# Or this if the parameter is known in advance
-"x" = ["hintfollow a"]
-```
-
-**When to use `cmd`:**
-- Commands expecting user input: `hintfollow`, `hintshare`, `tag`, `filter`, `sort`, `rename`
-- When you want to see/edit the command before executing
-- When you want Tab completion for parameters
-
-**When NOT to use `cmd`:**
-- Commands that work standalone: `sync`, `quit`, `zen`, `read`, `mark`, `open`
-- Multi-command sequences: `["open", "read", "nextunread"]`
-
----
+Commands may accept parameters such as scopes, queries, names, URLs, and colors. On the eilmeldung command line, press **Tab** to see autocomplete suggestions and usage hints.
 
 ## Table of Contents
 
 - [Using Commands in Key Bindings](#using-commands-in-key-bindings)
 - [Example Commands](#example-commands)
-- [Application Commands](#application-commands)
-- [Panel Management](#panel-management)
+- [Application and Meta Commands](#application-and-meta-commands)
+- [Navigation and Panels](#navigation-and-panels)
+  - [Move](#move)
+  - [Focus](#focus)
   - [Resize](#resize)
-- [Feed List Management](#feed-list-management)
-- [Article List](#article-list)
-- [Article Actions](#article-actions)
-- [Undo](#undo)
-- [Import/Export](#importexport)
-- [Navigation Commands](#navigation-commands)
-- [Input-Related Commands](#input-related-commands)
+- [Feed Management](#feed-management)
+  - [Adding and Changing Feeds, Categories, and Tags](#adding-and-changing-feeds-categories-and-tags)
+  - [Expanding and Collapsing the Feed Tree](#expanding-and-collapsing-the-feed-tree)
+  - [OPML Import and Export](#opml-import-and-export)
+- [Searching, Filtering, and Article Views](#searching-filtering-and-article-views)
 - [Sorting Articles](#sorting-articles)
+- [Article Actions](#article-actions)
+- [Opening and Sharing](#opening-and-sharing)
+- [Undo](#undo)
+- [Input-Related Commands](#input-related-commands)
 
 ---
+
+## Using Commands in Key Bindings
+
+Key bindings are defined in `[input_config.mappings]` in the configuration file. Understand the difference between direct commands and command-line commands when customizing them:
+
+- **Direct commands** execute immediately with all required parameters specified:
+
+  ```toml
+  [input_config.mappings]
+  "x" = ["open hint a"]       # Open hint 'a' immediately
+  "s" = ["sync new"]          # Sync new articles immediately
+  "f" = ["filter by unread"] # Apply a filter immediately
+  ```
+
+- **Command-line commands** use the `cmd` prefix to open the command line with pre-filled content. This lets you edit the command, enter parameters, and use autocomplete:
+
+  ```toml
+  [input_config.mappings]
+  "x" = ["cmd open hint"]     # Enter the hint interactively
+  "f" = ["cmd filter by"]     # Enter the filter query interactively
+  "c w" = ["cmd change name"] # Enter the new name interactively
+  ```
+
+For example, this direct binding is incomplete because opening a hint requires a hint parameter:
+
+```toml
+"x" = ["open hint"]
+```
+
+Use either `cmd open hint` for interactive input or `open hint a` when the parameter is known in advance.
+
+A key can also execute a sequence of commands:
+
+```toml
+"o" = ["open", "read", "move nextunread"]
+```
+
+Use `in <panel> <command>` to execute a command in a panel other than the currently focused one:
+
+```toml
+"C-j" = ["in feeds move down"]
+"M-r" = ["in articles read all"]
+```
 
 ## Example Commands
 
-Here are some common command examples to get you started:
-
-```
-:quit                                    # Quit the application
-:sync                                    # Sync new articles
-:read                                    # Mark current article as read
-:read %                                  # Mark all articles as read
-:read unread today                       # Mark all unread articles from today as read
-:in feeds read %                         # Mark all articles in selected feed as read
-:filter title:breaking newer:"1 hour"    # Filter breaking news from last hour
-:tag important                           # Tag current article as important
-:tag tech unread                         # Tag all unread articles as tech
-:untag work %                            # Remove work tag from all articles
-:share clipboard                         # Share current article to clipboard
-:feedadd https://example.com/feed.xml    # Add a new feed
-:feedadd https://news.site/rss News      # Add feed with custom name
-:categoryadd Technology                  # Add a new category
-:tagadd urgent red                       # Add a red "urgent" tag
-:rename Tech News Daily                  # Rename selected item
-:importopml feeds.opml                   # Import feeds from OPML file
-:exportopml backup.opml                  # Export feeds to OPML file
-:focus articles                          # Focus the article list panel
-:show unread                             # Show only unread articles in current panel
-:in feeds show all                          # Show all articles in the feed list
-:searcharticles author:john newer:"3 days"  # Search for articles by John from last 3 days
-:sort date                               # Sort by date (newest first)
-:sort >date                              # Sort by date (oldest first)
-:sort feed title                         # Sort by feed name, then by title
-:sort feed date                          # Sort by feed (A-Z), then by date (newest first)
-:sortreverse                             # Reverse current sort order
-:sortclear                               # Clear sort order, restore default
+```text
+:quit                                         # Quit the application
+:sync new                                     # Sync new articles
+:read                                         # Mark current article as read
+:read %                                       # Mark all articles as read
+:read unread today                            # Mark today's unread articles as read
+:in feeds read %                              # Mark all articles in the selected feed as read
+:add feed https://example.com/feed.xml        # Add a feed
+:add feed https://news.site/rss News Site     # Add a feed with a custom label
+:add category Technology                      # Add a category
+:add tag urgent red                           # Add a red "urgent" tag
+:change name Tech News Daily                  # Rename the selected feed/category/tag
+:opml import feeds.opml                       # Import feeds from OPML
+:opml export backup.opml                      # Export feeds to OPML
+:focus panel articles                         # Focus the article list
+:show unread                                  # Show only unread articles
+:filter by title:breaking newer:"1 hour"      # Filter recent breaking news
+:search articles author:john newer:"3 days"   # Search articles by John
+:sort by date                                 # Sort by date, newest first
+:sort by >date                                # Sort by date, oldest first
+:sort reverse                                 # Reverse the current sort order
+:sort clear                                   # Restore the default sort order
+:tag important                                # Tag the current article
+:tag tech unread                              # Tag all unread articles
+:untag work %                                 # Remove the work tag from all articles
+:share clipboard                              # Share the current article to the clipboard
+:open hint f                                  # Open the URL with hint 'f'
+:share clipboard hint f                       # Copy the hinted URL to the clipboard
 ```
 
----
+## Application and Meta Commands
 
-## Application Commands
+| Command | Syntax | Context | Description |
+|---------|--------|---------|-------------|
+| `quit` | `quit` | All | Quit eilmeldung. |
+| `cmd` | `cmd [<content>]` | All | Open the command line with optional pre-filled content. |
+| `confirm` | `confirm <command>` | All | Ask for confirmation before executing a command. |
+| `in` | `in <panel> <command>` | All | Run a command in `feeds`, `articles`, or `content`. |
+| `helpinput` | `helpinput` | All | Show all input mappings. |
+| `nop` | `nop` | All | No operation; useful for disabling a mapping. |
+| `clear` | `clear` | All | Clear the terminal and force a redraw. |
+| `redraw` | `redraw` | All | Redraw the screen. |
+| `refresh` | `refresh` | All | Refresh all panels according to the current selections. |
+| `reloadconfig` | `reloadconfig` | All | Reload the configuration file; see [Reloading the Configuration](configuration.md#reloading-the-configuration). |
+| `theme` | `theme [<theme>]` | All | Temporarily select a base16 theme; omit the parameter to unset it. See [Base16 Themes](configuration.md#base16-themes). |
+| `LOGOUT` | `LOGOUT NOW` | All | Log out and remove **all local data**. `NOW` is required as confirmation. |
 
-| Command        | Syntax                 | Context   | Description                                                                                                                                 |
-| ---------      | --------               | --------- | -------------                                                                                                                               |
-| `quit`         | `quit`                 | All       | Quit eilmeldung                                                                                                                             |
-| `cmd`          | `cmd [<content>]`      | All       | Open command line with optional pre-filled content                                                                                          |
-| `clear`        | `clear`                | All       | Clears the terminal and forces a redraw                                                                                                     |
-| `reloadconfig` | `reloadconfig`         | All       | Reloads the configuration file (see also [Reloading the Configuration](configuration.md#reloading-the-configuratio))                        |
-| `theme`        | `theme [<theme>]`      | All       | Temporarily selects a base16 theme; omit the parameter to unset the base16 theme (see also [Base16 Themes](configuration.md#base16-themes)) |
-| `redraw`       | `redraw`               | All       | Redraw the screen                                                                                                                           |
-| `refresh`      | `refresh`              | All       | Refreshes the contents of all panels according to the current selections                                                                    |
-| `confirm`      | `confirm <command>`    | All       | Ask for confirmation before executing command (typically used in key bindings)                                                              |
-| `in`           | `in <panel> <command>` | All       | Run a command in the given panel (`feeds`, `articles`, `content`) (typically used in key bindings or `read`, `show` and `unread`)           |
-| `LOGOUT`       | `LOGOUT NOW`           | All       | Logout and remove ALL local data (requires `NOW` as confirmation)                                                                           |
-| `nop`          | `nop`                  | All       | No operation (useful for unmapping key bindings)                                                                                            |
-| `helpinput`    | `helpinput`            | All       | Show help on input mappings (displays all keybindings)                                                                                      |
+## Navigation and Panels
 
-## Panel Management
+### Move
 
-| Command   | Syntax                  | Context         | Description                                                                                            |
-| --------- | --------                | ---------       | -------------                                                                                          |
-| `focus`   | `focus <panel>`         | All             | Focus a specific panel: `feeds`, `articles`, or `content`. Examples: `:focus feeds`, `:focus articles` |
-| `next`    | `next`                  | All             | Focus next panel (stops at article content)                                                            |
-| `prev`    | `prev`                  | All             | Focus previous panel (stops at feed list)                                                              |
-| `nextc`   | `nextc`                 | All             | Focus next panel (cycles back to feed list)                                                            |
-| `prevc`   | `prevc`                 | All             | Focus previous panel (cycles back to content)                                                          |
-| `resize`  | `resize [<resize-arg>]` | All             | resizes the panel relatively or absolutely (see below)                                                 |
-| `zen`     | `zen`                   | Article Content | Toggle distraction-free mode (hides all panels except article content)                                 |
+Use `move` for navigation within the current context, or combine it with `in` to navigate another panel.
+
+| Syntax | Description |
+|--------|-------------|
+| `move up [<amount>]` | Move up by the optional amount, defaulting to one item/line. |
+| `move down [<amount>]` | Move down by the optional amount, defaulting to one item/line. |
+| `move left` | Move left in the current context. |
+| `move right` | Move right in the current context. |
+| `move pageup` | Move up by one page. |
+| `move pagedown` | Move down by one page. |
+| `move first` | Move to the first item or top. |
+| `move last` | Move to the last item or bottom. |
+| `move nextunread` | Select the next unread article or feed-list item. |
+
+Examples:
+
+```text
+move down 5
+in content move pageup
+in feeds move first
+in articles move nextunread
+```
+
+### Focus
+
+| Syntax | Description |
+|--------|-------------|
+| `focus next` | Focus the next panel, stopping at article content. |
+| `focus prev` | Focus the previous panel, stopping at the feed list. |
+| `focus nextc` | Focus the next panel, cycling back to the feed list. |
+| `focus prevc` | Focus the previous panel, cycling back to article content. |
+| `focus panel feeds` | Focus the feed list. |
+| `focus panel articles` | Focus the article list. |
+| `focus panel content` | Focus article content. |
 
 ### Resize
 
-`resize` resizes the current panel along its *main axis*
+`resize` resizes the current panel along its main axis: horizontally for the feed list and vertically for the article list/content.
 
-- feed list/tree: horizontally
-- article list/conent: vertically
-
-`resize` accepts the following arguments:
-
-```
-resize 10               # sets the size of the current panel to 10 units
-resize +10              # increases the size of the current panel by 10 units
-resize -10              # decreases the size of the current panel by 10 units
-resize 30%              # sets the size of the current panel to 30% of the available space
-resize +5%              # increases the size of the current panel by 5% of the available space
-resize -5%              # decreases the size of the current panel by 5% of the available space
-resize                  # no argument restores the default size
+```text
+resize 10               # Set size to 10 units
+resize +10              # Increase size by 10 units
+resize -10              # Decrease size by 10 units
+resize 30%              # Set size to 30% of the available space
+resize +5%              # Increase size by 5% of the available space
+resize -5%              # Decrease size by 5% of the available space
+resize                  # Restore the default size
 ```
 
-`resize` itself resizes the *current panel*. If you want to resize a particular panel, use the `in` meta command:
+Use `in` to resize a particular panel:
 
+```text
+in articles resize 10
+in feeds resize +5%
+in content resize 100%
 ```
-in articles resize 10            # sets the height of the articel panel to 10 rows
-in feeds resize +5%              # increases the size of the feeds panel by 5%
-in content resize 100%           # makes the content panel use the full height 
+
+Panels can also be resized by dragging their borders; see [Resizing Panels](keybindings.md#resizing-panels).
+
+### Distraction-Free Mode
+
+`zen` toggles distraction-free mode, hiding all panels except article content.
+
+## Feed Management
+
+### Synchronizing
+
+| Syntax | Description |
+|--------|-------------|
+| `sync` or `sync new` | Sync new articles. |
+| `sync unread` | Sync all unread articles. |
+
+### Adding and Changing Feeds, Categories, and Tags
+
+| Command | Syntax | Description |
+|---------|--------|-------------|
+| `add` | `add feed <URL> [<label>]` | Add a feed, optionally with a custom label. The label may contain spaces. |
+| | `add category <name>` | Add a category. |
+| | `add tag <name> [<color>]` | Add a tag with an optional color such as `red` or `#ff0000`. |
+| `change` | `change name <name>` | Rename the selected feed, category, or tag. |
+| | `change url <URL>` | Change the URL of the selected feed. |
+| | `change color <color>` | Change the color of the selected tag. |
+| | `change yank` | Yank the selected feed or category for moving. |
+| | `change paste before` | Paste the yanked item before the selected item. |
+| | `change paste after` | Paste the yanked item after the selected item, or into a selected category. |
+| `remove` | `remove` or `remove current` | Remove the selected item without removing its children. |
+| | `remove all` | Remove the selected item and all its children. |
+| `toggle` | `toggle` | Toggle the selected feed-tree node open/closed. |
+| `sort` | `sort feeds` | Sort the feed list alphabetically. **This cannot be undone.** |
+
+Examples:
+
+```text
+:add feed https://example.com/feed.xml
+:add category Technology
+:add tag important red
+:change name Tech News
+:change color #0088ff
+:change yank
+:change paste after
+:confirm remove all
 ```
 
-There are already many key bindings defined for resizing (check out [key bindings](keybindings.md)). You can also resize the panels by clicking and dragging the border between them.
+### Expanding and Collapsing the Feed Tree
 
-## Feed List Management
+| Syntax | Description |
+|--------|-------------|
+| `expand` or `expand current` | Expand the current category. |
+| `expand scope all` | Expand all categories. |
+| `expand scope unread` | Expand categories containing unread articles. |
+| `expand scope marked` | Expand categories containing marked articles. |
+| `collapse` or `collapse current` | Collapse the current category. |
+| `collapse all` | Collapse all categories. |
 
-| Command            | Syntax                     | Context   | Description                                                                                                                                               |
-| ---------          | --------                   | --------- | -------------                                                                                                                                             |
-| `sync`             | `sync`                     | Feed List | Sync new articles feeds                                                                                                                          |
-| `syncunread`       | `syncunread`               | Feed List | Sync **all** unread articles                                                                                                                     |
-| `feedadd`          | `feedadd <URL> [<name>]`   | Feed List | Add a new feed. Examples: `:feedadd https://example.com/feed.xml`, `:feedadd https://news.site/rss "News Site"`                                  |
-| `categoryadd`      | `categoryadd <name>`       | Feed List | Add a new category. Example: `:categoryadd Technology`                                                                                           |
-| `tagadd`           | `tagadd <name> [<color>]`  | Feed List | Add a new tag with optional color (e.g., `red`, `#ff0000`). Press TAB for suggestions. Examples: `:tagadd important red`, `:tagadd tech #0088ff` |
-| `rename`           | `rename <new name>`        | Feed List | Rename the selected feed, category, or tag. Example: `:rename Tech News`                                                                                  |
-| `remove`           | `remove`                   | Feed List | Remove the selected item (only works for childless items)                                                                                                 |
-| `removeall`        | `removeall`                | Feed List | Remove the selected item with all its children                                                                                                            |
-| `feedchangeurl`    | `feedchangeurl <URL>`      | Feed List | Change the URL of the selected feed. Example: `:feedchangeurl https://newurl.com/feed.xml`                                                                |
-| `tagchangecolor`   | `tagchangecolor <color>`   | Feed List | Change color of selected tag (e.g., `blue`, `#0000ff`). Press TAB for suggestions. Examples: `:tagchangecolor green`, `:tagchangecolor #ff5500`      |
-| `toggle`           | `toggle`                   | Feed List | Toggle selected item in the tree                                                                                                                          |
-| `expand`           | `expand`                   | Feed List | Expands the current item in the tree                                                                                                                      |
-| `expandcategories` | `expandcategories <scope>` | Feed List | Expand categories with articles in scope, i.e., `all`, `unread` or `marked` articles                                                                      |
-| `collapse`         | `collapse`                 | Feed List | Collapses the current item in the tree                                                                                                                    |
-| `collapseall`      | `collapseall`              | Feed List | Collapses all items in the tree                                                                                                                           |
-| `yank`             | `yank`                     | Feed List | Yank (copy) the selected feed or category for moving                                                                                                      |
-| `paste`            | `paste <position>`         | Feed List | Paste the yanked item. Position: `before` or `after`. Examples: `:paste after`, `:paste before`                                                           |
-| `search`           | `search <searchterm>`      | Feed List | Search item in feed list; search term can be single word, quoted string or regular expression (see [Article Queries](queries.md))                  | 
-| `sortfeeds`        | `sortfeeds`                | Feed List | Sort feed list alphabetically (cannot be undone)                                                                                                          |
+### OPML Import and Export
 
-## Article List
+| Syntax | Description |
+|--------|-------------|
+| `opml import <path>` | Import feeds from an OPML file. |
+| `opml export <path>` | Export all feeds to an OPML file. |
 
-| Command | Syntax | Context | Description |
-|---------|--------|---------|-------------|
-| `nextunread` | `nextunread` | Article List | Select the next unread article in the list |
-| `searcharticles` | `searcharticles <query>` | Article List | Search for articles matching the query. Example: `:searcharticles title:security newer:"1 week"` |
-| `filter` | `filter <query>` | Article List | Filter the article list by query (non-sticky filter is not applied when changing when choosing another entry in feed list). Example: `:filter unread author:john` |
-| `filtersticky` | `filtersticky <query>` | Article List | *Always* filter the article list by query. Example: `:filtersticky unread today` |
-| `filterapply` | `filterapply` | Article List | Apply the current filter |
-| `filterclear` | `filterclear` | Article List | Clear the current filter and show all articles |
-| `query` | `query <query>` | Article List | Filter ALL articles and show result in article list. Example: `:filter lastsync unread` |
-| `sort` | `sort <sort order>` | Article List | Sort the article list by the specified sort order. Examples: `:sort date`, `:sort >date`, `:sort feed title`, `:sort <feed >date author` |
-| `sortreverse` | `sortreverse` | Article List | Reverse the current sort order (newest <-> oldest, A-Z <-> Z-A). Toggle between ascending and descending |
-| `sortclear` | `sortclear` | Article List | Clear the current sort order and restore the default sort order |
+```text
+:opml import feeds.opml
+:opml export backup-feeds.opml
+```
 
-## Article Actions
+## Searching, Filtering, and Article Views
 
-These commands support a **scope parameter** to target specific articles:
-- `.` or `current` or omitted: currently selected item only
-- `%` or `all`: all items  
-- `below`: all articles below (and including) the currently selected article (only in article list)
-- `above`: all articles above (and including) the currently selected article (only in article list)
-- Any query: all articles matching the query (only in article list)
+### Searching
 
-| Command         | Syntax                                       | Context                       | Description                                                                                                                                                                                                         |
-| ---------       | --------                                     | ---------                     | -------------                                                                                                                                                                                                       |
-| `show`          | `show <scope>`                               | Article List, Feed List       | Filter articles by scope: `all`, `unread`, or `marked`. Examples: `:show unread`, `:show marked`, `:in articles show all`                                                                                           |
-| `read`          | `read [<scope>]`                             | Feed List, Article List       | Mark articles as read. Examples: `:read` (current), `:read %` (all), `:read unread today` (unread from today), `:read feed:bbc` (all from BBC)                                                                      |
-| `unread`        | `unread [<scope>]`                           | Feed List, Article List       | Mark articles as unread. Examples: `:unread` (current), `:unread %` (all), `:unread marked` (all marked)                                                                                                            |
-| `mark`          | `mark [<scope>]`                             | Article List                  | Mark articles (starred/bookmarked). Examples: `:mark` (current), `:mark %` (all), `:mark unread` (all unread)                                                                                                       |
-| `flag`          | `flag [<scope>]`                             | Article List                  | Flag article (select for bulk-operation). Examples: `:flag` (current), `:flag %` (all), `:flag unread` (all unread)                                                                                                 |
-| `unflag`        | `unflag [<scope>]`                           | Article List                  | Unflag article (deselect for bulk-operation). Examples: `:unflag` (current), `:unflag %` (all), `:unflag read` (all read articles)                                                                                  |
-| `flaginvert`    | `flaginvert [<scope>]`                       | Article List                  | Invert flags (selection for bulk-operation). Examples: `:flaginvert` (current), `:flaginvert %` (all), `:flaginvert newer:"1 hour ago"` (articles newser than one hour)                                             |
-| `unmark`        | `unmark [<scope>]`                           | Article List                  | Unmark articles. Examples: `:unmark` (current), `:unmark %` (all)                                                                                                                                                   |
-| `open`          | `open [<scope>]`                             | Article List                  | Open articles in the web browser. Examples: `:open` (current), `:open marked` (all marked)                                                                                                                          |
-| `opencomments`          | `opencomments [<scope>]`                             | Article List                  | Open comments in the web browser. Examples: `:opencomments` (current), `:opencomments marked` (all marked)                                                                                                                          |
-| `openenclosure` | `openenclosure [<type>]`                     | Article Content               | Opens an enclosure of the article (if available), if a type (`audio`, `video`, `image`) is given, the enclosure of the given type is opened (see also configuration options `enclosure_command`)                    |
-| `tag`           | `tag <tag name> [<scope>]`                   | Article List                  | Add tag to articles. Examples: `:tag important` (current), `:tag tech unread` (all unread), `:tag news %` (all articles)                                                                                            |
-| `untag`         | `untag <tag name> [<scope>]`                 | Article List                  | Remove tag from articles. Examples: `:untag important` (current), `:untag tech marked` (all marked)                                                                                                                 |
-| `share`         | `share <target>`                             | Article List, Article Content | Share article title and URL. Built-in targets: `clipboard`, `reddit`, `mastodon`, `telegram`, `instapaper`. Custom targets (URL and commands) can be defined in the configuration file. Example: `:share clipboard` |
-| `hintfollow`    | `hintfollow <hint>`                          | Article Content               | Open the hint in the web browser. Example: `hintfollow f` opens the URL with hint `f`                                                                                                                               |
-| `hintshare`     | `hintshare <target> <hint>`                  | Article Content               | Shares the URL to which the hint points with the given target, e.g., `hintshare clipboard h` copies the URL with hint `h` to the clipboard                                                                          |
-| `pipe`          | `pipe <in> <out> <command>`                  | Article Content               | Pipes the content of the article (type defined by `in`) through the given shell command and displays the output (type defined by `out`); see also [here](pipe.md)                                                   |
-| `imageload`     | `imageload hint <hint>`, `imageload visible` | Article Content                | Loads the image of the given URL hint or all currently visible images (`visible`)                                                                                                                                   |
+| Syntax | Description |
+|--------|-------------|
+| `search articles <query>` | Search articles using an [Article Query](queries.md). |
+| `search feeds <search-term>` | Search feed-list items using a word, quoted phrase, or regular expression. |
+| `search next` | Jump to the next search match. |
+| `search prev` | Jump to the previous search match. |
 
+```text
+:search articles title:security newer:"1 week"
+:search feeds rust
+:search next
+:search prev
+```
 
-**Note:** By default, the commands `show`, `read` and `unread` are executed in the currently focused panel (feeds or articles). If you want to execute the command in a specific panel, use the `in` meta command, e.g., `in articles read %`, `in feeds show all`, etc.
+### Filtering
 
-## Undo
+| Syntax | Description |
+|--------|-------------|
+| `filter by <query>` | Filter the article list by query. A non-sticky filter is not automatically reapplied when selecting another feed-list item. |
+| `filter sticky <query>` | Apply a sticky filter that remains active when navigating the feed list. |
+| `filter apply` | Apply the current filter again. |
+| `filter clear` | Clear the current filter. |
 
-The command `undo` can undo the last operation. You can call `undo` multiple times. The following operations support undo: 
+```text
+:filter by unread author:john
+:filter sticky unread today
+:filter apply
+:filter clear
+```
 
-- `read`, `unread` - setting the status to read or unread
-- `mark`, `unmark` - marking/unmarking of articles
-- `tag`, `untag` - adding or removing a tag
+### Article Views and Queries
 
-## Import/Export
+| Command | Syntax | Description |
+|---------|--------|-------------|
+| `show` | `show all` | Show all articles/feed-list items. |
+| | `show unread` | Show only unread articles/feed-list items. |
+| | `show marked` | Show only marked articles/feed-list items. |
+| `query` | `query <query>` | Query **all** articles and display the result in the article list. |
 
-| Command | Syntax | Context | Description |
-|---------|--------|---------|-------------|
-| `importopml` | `importopml <path>` | All | Import feeds from an OPML file. Example: `:importopml feeds.opml` |
-| `exportopml` | `exportopml <path>` | All | Export all feeds to an OPML file. Example: `:exportopml backup-feeds.opml` |
-
-## Navigation Commands
-
-These commands are typically used via key bindings rather than the command line.
-
-| Command      | Syntax            | Context                 | Description                                                 |
-| ---------    | --------          | ---------               | -------------                                               |
-| `up`         | `up [<amount>]`   | All                     | Navigate up in the current context (by amount, default 1)   |
-| `down`       | `down [<amount>]` | All                     | Navigate down in the current context (by amount, default 1) |
-| `left`       | `left`            | All                     | Navigate left in the current context                        |
-| `right`      | `right`           | All                     | Navigate right in the current context                       |
-| `pageup`     | `pageup`          | All                     | Navigate up by one page                                     |
-| `pagedown`   | `pagedown`        | All                     | Navigate down by one page                                   |
-| `gotofirst`  | `gotofirst`       | All                     | Navigate to the first item                                  |
-| `gotolast`   | `gotolast`        | All                     | Navigate to the last item                                   |
-| `searchnext` | `searchnext`      | Article List, Feed List | Jump to the next item matching the current search query     |
-| `searchprev` | `searchprev`      | Article List, Feed List | Jump to the previous item matching the current search query |
-
-
-## Input-Related Commands
-
-These commands belong to text input (e.g. command-line or search input) and must be assigned to single keys:
-
-| Command   | Syntax    | Context                        | Description              |
-| --------- | --------  | ---------                      | -------------            |
-| `_submit` | `_submit` | Input                          | Submit the current input |
-| `_abort`  | `_abort`  | Input                          | Abort the current input  |
-| `_clear`  | `_clear`  | Input                          | Clear the current input  |
-| `_search` | `_search` | Input, Article List, Feed List | Open find (search) input |
-
----
+By default, `show` acts on the currently focused feed or article panel. Use `in feeds show ...` or `in articles show ...` to select the target explicitly.
 
 ## Sorting Articles
 
-Articles can be sorted by one or more criteria. Set sort orders directly via the `sort` command, e.g.
+Articles can be sorted by one or more criteria with `sort by`:
 
-```
-sort feed date
-```
+| Syntax | Description |
+|--------|-------------|
+| `sort by <sort-order>` | Apply the specified article sort order. |
+| `sort reverse` | Reverse the current article sort order. |
+| `sort clear` | Restore the default article sort order. |
+| `sort feeds` | Sort feeds alphabetically in the feed list; this cannot be undone. |
 
-Sorts articles first by feed (ascending) and then by date (newest-first).
+The [configuration](configuration.md#default-sort-order) option `default_sort_order = "..."` defines the default article sorting order. A sort order in an [Article Query](queries.md) takes precedence over that default, while `sort by` takes precedence over both:
 
-To reverse the sorting order, use `sortreverse`. To revert to the default sorting order, use `sortclear`.
-The [Configuration](configuration.md) option `default_sort_order = "..."` defines the default sorting order.
-An [Article Query](queries.md) can also contain a sort order which takes precedence over the default sorting order.
-A sorting order defined by the command `sort` in turn takes precedence over the sorting order from the query. The priority is therefore (from highest to lowest):
-
-- sort order from `sort` command
-- sort order from `query`
-- default sort order
-
+1. Sort order from `sort by`.
+2. Sort order from `query`.
+3. Default sort order from the configuration.
 
 ### Sort Keys
 
 | Key | Description |
 |-----|-------------|
-| `date` | Sort by article publication date/age |
-| `synced` | Sort by when article was synced/fetched |
-| `title` | Sort by article title (case-insensitive) |
-| `author` | Sort by article author (case-insensitive) |
-| `feed` | Sort by feed name (case-insensitive) |
+| `date` | Article publication date/age. |
+| `synced` | When the article was synced/fetched. |
+| `title` | Article title, case-insensitive. |
+| `author` | Article author, case-insensitive. |
+| `feed` | Feed name, case-insensitive. |
 
 ### Sort Direction
 
 | Symbol | Direction | Behavior |
 |--------|-----------|----------|
-| `<` or omitted | Ascending | A-Z for text, newest-first for dates |
-| `>` | Descending | Z-A for text, oldest-first for dates |
+| `<` or omitted | Ascending | A-Z for text; newest-first for dates. |
+| `>` | Descending | Z-A for text; oldest-first for dates. |
 
-**Note:** For date-based sorting (`date` and `synced`), the natural display order is newest-first. Therefore:
-- `date` or `<date` shows newest articles first
-- `>date` shows oldest articles first
+For date-based sorting, the natural display order is newest-first. Therefore `date` or `<date` shows newest articles first, while `>date` shows oldest articles first. Multiple keys can be combined to break ties.
 
-### Multi-Level Sorting
-
-Combine multiple sort keys (separated by spaces) to create multi-level sorting. Articles are sorted by the first key, then ties are broken by the second key, and so on.
-
-### Sort Order Examples
-
+```text
+:sort by date                 # Date, newest first
+:sort by <date                # Date, newest first (explicit)
+:sort by >date                # Date, oldest first
+:sort by feed                 # Feed name, A-Z
+:sort by >feed                # Feed name, Z-A
+:sort by feed date            # Feed A-Z, then newest first
+:sort by feed >date           # Feed A-Z, then oldest first
+:sort by date title           # Newest first, then title A-Z
+:sort by feed date author     # Feed, date, then author
 ```
-date                              # Sort by date (newest first)
-<date                             # Sort by date (newest first, explicit)
->date                             # Sort by date (oldest first)
-feed                              # Sort by feed name (A-Z)
->feed                             # Sort by feed name (Z-A)
-feed date                         # Sort by feed (A-Z), then date (newest first)
-feed >date                        # Sort by feed (A-Z), then date (oldest first)
-date title                        # Sort by date (newest first), then title (A-Z)
-feed date author                  # Sort by feed (A-Z), date (newest), then author (A-Z)
+
+## Article Actions
+
+Article-action commands accept a **scope parameter**:
+
+- `.`, `current`, or omitted: currently selected item only.
+- `%` or `all`: all items.
+- `below`: the current article and all articles below it (article list only).
+- `above`: the current article and all articles above it (article list only).
+- Any article query: all articles matching the query (article list only).
+
+| Command | Syntax | Context | Description |
+|---------|--------|---------|-------------|
+| `read` | `read [<scope>]` | Feed List, Article List | Mark matching articles as read. |
+| `unread` | `unread [<scope>]` | Feed List, Article List | Mark matching articles as unread. |
+| `mark` | `mark [<scope>]` | Article List | Mark/star matching articles. |
+| `unmark` | `unmark [<scope>]` | Article List | Unmark matching articles. |
+| `flag` | `flag [<scope>]` | Article List | Flag matching articles for bulk operations. |
+| `unflag` | `unflag [<scope>]` | Article List | Remove flags from matching articles. |
+| `flaginvert` | `flaginvert [<scope>]` | Article List | Invert flags on matching articles. |
+| `tag` | `tag <tag-name> [<scope>]` | Article List | Add a tag to matching articles. |
+| `untag` | `untag <tag-name> [<scope>]` | Article List | Remove a tag from matching articles. |
+| `scrape` | `scrape [<scope>]` | Article List, Article Content | Scrape full content for matching articles. |
+
+Examples:
+
+```text
+:read                            # Current article
+:read %                          # All articles
+:in feeds read current           # Articles in the selected feed/category
+:read unread today               # Today's unread articles
+:unread marked                   # All marked articles
+:mark unread                     # Mark all unread articles
+:flag newer:"1 hour"             # Flag recent articles
+:tag tech unread                 # Tag all unread articles as tech
+:untag work %                    # Remove work tag from all articles
+:scrape below                    # Scrape current and following articles
 ```
+
+By default, `read`, `unread`, and `show` execute in the currently focused feed or article panel. Use `in` to be explicit, for example `in articles read %` or `in feeds show all`.
+
+## Opening and Sharing
+
+### Opening Targets
+
+| Syntax | Description |
+|--------|-------------|
+| `open` or `open article` | Open the current article in the browser. |
+| `open article <scope>` | Open all articles matching the scope. |
+| `open comments [<scope>]` | Open article comments in the browser. |
+| `open enclosure` | Open the default enclosure of the current article. |
+| `open enclosure audio` | Open the audio enclosure. |
+| `open enclosure video` | Open the video enclosure. |
+| `open enclosure image` | Open the image enclosure. |
+| `open hint <hint>` | Open the URL identified by an article-content hint. |
+
+See [Opening Enclosures](configuration.md#opening-enclosures) for enclosure command customization.
+
+### Sharing Targets
+
+The general syntax is:
+
+```text
+share <share-target> [<open-target>]
+```
+
+Without an explicit open target, `share` shares the current article. Built-in share targets include `clipboard`, `reddit`, `mastodon`, `telegram`, and `instapaper`; custom targets can be defined in the [configuration](configuration.md#share-target-configuration).
+
+```text
+:share clipboard                       # Share the current article
+:share mastodon article unread         # Share unread articles
+:share clipboard comments              # Share the current article's comments
+:share clipboard hint h                # Copy the URL with hint 'h'
+```
+
+### Article Content
+
+| Command | Syntax | Description |
+|---------|--------|-------------|
+| `imageload` | `imageload visible` | Load all currently visible article images. |
+| | `imageload hint <hint>` | Load the image identified by a URL hint. |
+| `pipe` | `pipe <in> <out> <command>` | Pipe article content through an external command; see the [Pipe Command](pipe.md) guide. |
+
+## Undo
+
+`undo` undoes the last supported operation. It can be called multiple times. Supported operations include:
+
+- `read` and `unread`
+- `mark` and `unmark`
+- `tag` and `untag`
+
+## Input-Related Commands
+
+These commands belong to text input, such as the command line or search input, and must be assigned to single keys:
+
+| Command | Syntax | Description |
+|---------|--------|-------------|
+| `_submit` | `_submit` | Submit the current input. |
+| `_abort` | `_abort` | Abort the current input. |
+| `_clear` | `_clear` | Clear the current input. |
+| `_search` | `_search` | Open find/search input. |

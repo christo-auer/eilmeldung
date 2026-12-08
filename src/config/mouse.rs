@@ -74,24 +74,24 @@ impl Default for MouseConfig {
             toggle_tree_on_click: true,
             scroll_debounce_millis: 0,
             feeds_mappings: toml_mappings![
-                "left" = ["focus feeds"]
+                "left" = ["focus panel feeds"]
                 "right" = ["confirm in feeds read current"]
-                "scroll_down" = ["in feeds down"]
-                "scroll_up" = ["in feeds up"]
+                "scroll_down" = ["in feeds move down"]
+                "scroll_up" = ["in feeds move up"]
             ],
             articles_mappings: toml_mappings![
-                "left" = ["focus articles"]
+                "left" = ["focus panel articles"]
                 "right" = ["in articles read"]
                 "middle" = ["in articles open", "in articles read"]
                 "C-left" = ["in articles open", "in articles read"]
-                "scroll_down" = ["in articles down"]
-                "scroll_up" = ["in articles up"]
+                "scroll_down" = ["in articles move down"]
+                "scroll_up" = ["in articles move up"]
             ],
             content_mappings: toml_mappings![
-                "left" = ["focus content"]
+                "left" = ["focus panel content"]
                 "middle" = ["scrape"]
-                "scroll_down" = ["in content down"]
-                "scroll_up" = ["in content up"]
+                "scroll_down" = ["in content move down"]
+                "scroll_up" = ["in content move up"]
             ],
         }
     }

@@ -1,205 +1,126 @@
-use std::str::FromStr;
+use std::{str::FromStr, sync::LazyLock};
 
 use news_flash::models::Url;
-use ratatui::style::{Color, ParseColorError};
+use ratatui::style::ParseColorError;
+use regex::Regex;
 use serde::Deserialize;
 
 use crate::prelude::*;
 
-#[derive(thiserror::Error, Debug)]
-pub enum CommandParseError {
-    #[error("expecting command")]
-    CommandExpected,
+static SPLIT_WHITESPACE_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::from_str(r"[ \t]+").unwrap());
 
-    #[error("expecting command name: {0}")]
-    CommandNameExpected(#[from] strum::ParseError),
-
-    #[error("amount expected")]
-    AmountExpected,
-
-    #[error("expecting tag")]
-    TagExpected,
-
-    #[error("article scope")]
-    ArticleScopeExpected,
-
-    #[error("expecting color: {0}")]
-    ColorExpected(#[from] ParseColorError),
-
-    #[error("expecting URL: {0}")]
-    URLExpected(#[from] url::ParseError),
-
-    #[error("expecting panel")]
-    PanelExpected,
-
-    #[error("expecting position")]
-    PositionExpected,
-
-    #[error("action scope expected")]
-    ActionScopeExpected,
-
-    #[error("expecting article search query: {0}")]
-    ArticleQueryExpected(#[from] QueryParseError),
-
-    #[error("expecting share target")]
-    ShareTargetExpected,
-
-    #[error("expecting pipe target")]
-    PipeTargetExpected,
-
-    #[error("shell command expected")]
-    ShellCommandExpected,
-
-    #[error("expecting file path")]
-    FilePathExpected,
-
-    #[error("sort order expected: {0}")]
-    SortOrderExpected(#[from] SortOrderParseError),
-
-    #[error("enclosure type expected")]
-    EnclosureTypeExpected,
-
-    #[error("expecting `NOW` as parameter for confirmation")]
-    ConfirmationExpected,
-
-    #[error("search term expected (quoted string, regex or single word)")]
-    SearchTermExpected,
-
-    #[error("URL hint expected")]
-    UrlHintExpected,
-
-    #[error("Valid theme name expected")]
-    ThemeNameExpected,
-
-    #[error("Resize argument expected")]
-    ResizeArgExpected,
-
-    #[error("visible or hint <URL-hint> expected: {0}")]
-    LoadImageArgExpected(String),
-
-    #[error("expecting a word")]
-    WordExpected(String),
-
-    #[error("expecting something: {0}")]
-    SomethingExpected(String),
-
-    #[error("unexpected")]
-    Unexpected(String),
-}
-
-fn split_off_first(s: &str) -> (String, Option<String>) {
-    let trimmed = s.trim();
-    let end_pos = trimmed.find(" ");
-
-    let first = match end_pos {
-        Some(pos) => &trimmed[..pos],
-        None => trimmed,
+fn expect_word<'a>(s: &mut Option<&'a str>) -> Option<&'a str> {
+    let Some(rest) = s else {
+        return None;
     };
 
-    let args = end_pos
-        .map(|pos| (trimmed[pos + 1..]).to_owned())
-        .to_owned();
+    let mut pieces = SPLIT_WHITESPACE_REGEX.splitn(rest, 2);
 
-    (first.trim().to_owned(), args)
+    let word = pieces.next();
+    *s = pieces.next();
+
+    word
 }
 
-fn expect_word(s: &mut Option<String>, to_expect: &str) -> Result<String, CommandParseError> {
-    let Some(args) = s.as_mut() else {
-        return Err(CommandParseError::WordExpected(to_expect.to_owned()));
-    };
-
-    let (word, tail) = split_off_first(args.as_str());
-
-    *s = tail;
-
-    Ok(word)
-}
-
-fn expect_something(s: Option<String>, to_expect: &str) -> Result<String, CommandParseError> {
-    s.ok_or(CommandParseError::SomethingExpected(to_expect.to_owned()))
-}
-
-fn expect_from_next_word<T: FromStr>(
-    s: &mut Option<String>,
-    to_expect: &str,
-) -> Result<T, CommandParseError>
+fn expect_from_next_word<T: FromStr>(s: &mut Option<&str>) -> Result<T, CommandParseError>
 where
     T::Err: Into<CommandParseError>,
 {
-    let word = expect_word(s, to_expect);
-    T::from_str(word.as_deref().unwrap_or_default()).map_err(|e| e.into())
+    let word = expect_word(s).unwrap_or_default();
+    T::from_str(word).map_err(Into::into)
 }
 
-fn expect_from_rest<T: FromStr>(s: &mut Option<String>) -> Result<T, CommandParseError>
+fn expect_from_rest<T: FromStr>(s: Option<&str>) -> Result<T, CommandParseError>
 where
     T::Err: Into<CommandParseError>,
 {
-    T::from_str(s.as_deref().unwrap_or_default()).map_err(|e| e.into())
+    T::from_str(s.unwrap_or_default()).map_err(|e| e.into())
 }
 
-fn expect_nothing(s: Option<String>) -> Result<(), CommandParseError> {
+fn expect_nothing(s: Option<&str>) -> Result<(), CommandParseError> {
     match s {
-        Some(s) => Err(CommandParseError::Unexpected(s)),
+        Some(s) => Err(CommandParseError::Unexpected(s.to_owned())),
         None => Ok(()),
     }
 }
 
 impl Command {
     pub fn parse(s: &str, eager: bool) -> Result<Self, CommandParseError> {
+        use Command as C;
         use CommandParseError as E;
 
-        let mut args = if s.is_empty() {
-            None
-        } else {
-            Some(s.to_owned())
-        };
+        let mut args = if s.is_empty() { None } else { Some(s.trim()) };
 
-        let command: Command = expect_from_next_word(&mut args, "expecting command")?;
+        let command: Command = expect_from_next_word(&mut args)?;
 
-        use Command as C;
         Ok(match command {
             C::CommandConfirm(_) => {
-                let Some(args) = args else {
-                    return Err(E::CommandExpected);
-                };
-                C::CommandConfirm(Box::new(Command::parse(&args, eager)?))
-            }
+                let command = Command::parse(args.ok_or(E::CommandExpected)?, eager)?;
 
-            C::In(..) => {
-                let panel: Panel =
-                    expect_from_next_word(&mut args, "expecting panel: feeds, articles, content")?;
-
-                let Some(args) = args else {
-                    return Err(E::CommandExpected);
-                };
-
-                C::In(panel, Box::new(Command::parse(&args, eager)?))
-            }
-
-            navigate @ (C::NavigateUp(_) | C::NavigateDown(_)) => {
-                let amount = args
-                    .map(|args| args.parse::<u16>().map_err(|_| E::AmountExpected))
-                    .transpose()?;
-
-                match navigate {
-                    C::NavigateDown(_) => C::NavigateDown(amount),
-                    C::NavigateUp(_) => C::NavigateUp(amount),
-                    _ => unreachable!(),
+                match command {
+                    C::Deprecated(..) => command,
+                    _ => C::CommandConfirm(Box::new(command)),
                 }
             }
 
-            C::PanelFocus(_) => {
-                let panel: Panel =
-                    expect_from_next_word(&mut args, "expecting panel: feeds, articles, content")?;
-                C::PanelFocus(panel)
+            C::In(..) => {
+                let panel = expect_from_next_word(&mut args)?;
+                let command = Command::parse(args.ok_or(E::CommandExpected)?, eager)?;
+
+                match command {
+                    C::Deprecated(..) => command,
+                    _ => C::In(panel, Box::new(command)),
+                }
             }
 
-            C::PanelResize(_) => {
-                let resize_arg = expect_from_rest::<ResizeArg>(&mut args)?;
-                C::PanelResize(resize_arg)
-            }
+            C::Move(..) => C::Move({
+                let navigate_arg = expect_from_next_word(&mut args)?;
 
-            C::ActionSetRead(..) => {
+                match navigate_arg {
+                    direction @ (MoveArg::Up(_) | MoveArg::Down(_)) => match args {
+                        None if eager => return Err(E::AmountExpected),
+                        _ => {
+                            let amount = args
+                                .map(|args| args.parse::<u16>().map_err(|_| E::AmountExpected))
+                                .transpose()?;
+
+                            match direction {
+                                MoveArg::Up(_) => MoveArg::Up(amount),
+                                MoveArg::Down(_) => MoveArg::Down(amount),
+                                _ => unreachable!(),
+                            }
+                        }
+                    },
+                    _ => navigate_arg,
+                }
+            }),
+
+            C::Focus(_) => C::Focus({
+                let focus_arg = expect_from_next_word(&mut args)?;
+
+                match focus_arg {
+                    FocusArg::Panel(_) => FocusArg::Panel(expect_from_rest(args)?),
+                    _ => {
+                        expect_nothing(args)?;
+                        focus_arg
+                    }
+                }
+            }),
+
+            C::PanelResize(_) => match args {
+                None if eager => return Err(E::ResizeArgExpected),
+                _ => C::PanelResize(expect_from_rest(args)?),
+            },
+
+            action @ (C::ActionSetRead(_)
+            | C::ActionSetMarked(_)
+            | C::ActionSetFlagged(_)
+            | C::ActionSetUnread(_)
+            | C::ActionSetUnmarked(_)
+            | C::ActionSetUnflagged(_)
+            | C::ActionFlagInvert(_)
+            | C::ActionScrape(_)) => {
                 let action_scope: ActionScope = match args {
                     None => {
                         if eager {
@@ -208,225 +129,217 @@ impl Command {
                             ActionScope::Current
                         }
                     }
-                    _ => ActionScope::from_option_string(args.as_deref())?,
+                    _ => ActionScope::from_option_string(args)?,
                 };
 
-                C::ActionSetRead(action_scope)
+                match action {
+                    C::ActionSetRead(_) => C::ActionSetRead(action_scope),
+                    C::ActionSetUnread(_) => C::ActionSetUnread(action_scope),
+                    C::ActionSetMarked(_) => C::ActionSetMarked(action_scope),
+                    C::ActionSetUnmarked(_) => C::ActionSetUnmarked(action_scope),
+                    C::ActionSetFlagged(_) => C::ActionSetFlagged(action_scope),
+                    C::ActionSetUnflagged(_) => C::ActionSetUnflagged(action_scope),
+                    C::ActionFlagInvert(..) => C::ActionFlagInvert(action_scope),
+                    C::ActionScrape(..) => C::ActionScrape(action_scope),
+                    _ => unreachable!(),
+                }
             }
 
-            C::ActionSetUnread(..) => {
-                C::ActionSetUnread(ActionScope::from_option_string(args.as_deref())?)
-            }
-            C::ActionOpenInBrowser(..) => {
-                C::ActionOpenInBrowser(ActionScope::from_option_string(args.as_deref())?)
-            }
-            C::ActionOpenCommentsInBrowser(..) => {
-                C::ActionOpenCommentsInBrowser(ActionScope::from_option_string(args.as_deref())?)
-            }
-            C::ActionSetMarked(..) => {
-                C::ActionSetMarked(ActionScope::from_option_string(args.as_deref())?)
-            }
-            C::ActionSetUnmarked(..) => {
-                C::ActionSetUnmarked(ActionScope::from_option_string(args.as_deref())?)
-            }
-            C::ActionSetFlagged(..) => {
-                C::ActionSetFlagged(ActionScope::from_option_string(args.as_deref())?)
-            }
-            C::ActionSetUnflagged(..) => {
-                C::ActionSetUnflagged(ActionScope::from_option_string(args.as_deref())?)
-            }
-            C::ActionFlagInvert(..) => {
-                C::ActionFlagInvert(ActionScope::from_option_string(args.as_deref())?)
-            }
-            C::ActionScrape(..) => {
-                C::ActionScrape(ActionScope::from_option_string(args.as_deref())?)
-            }
+            C::Open(..) => C::Open(match args {
+                None if eager => return Err(E::OpenTargetExpected),
+                None => OpenTarget::Article(ActionScope::Current),
+                Some(..) => expect_open_target(&mut args, eager)?,
+            }),
             tag_command @ (C::ActionTagArticles(..) | C::ActionUntagArticles(..)) => {
-                let tag =
-                    expect_word(&mut args, "expecting tag name").map_err(|_| E::TagExpected)?;
+                let tag = expect_word(&mut args).ok_or(E::TagExpected)?;
 
-                match tag_command {
-                    C::ActionTagArticles(..) => {
-                        C::ActionTagArticles(ActionScope::from_option_string(args.as_deref())?, tag)
+                match args {
+                    None if eager => return Err(E::ActionScopeExpected),
+                    _ => match tag_command {
+                        C::ActionTagArticles(..) => C::ActionTagArticles(
+                            ActionScope::from_option_string(args)?,
+                            tag.to_owned(),
+                        ),
+                        C::ActionUntagArticles(..) => C::ActionUntagArticles(
+                            ActionScope::from_option_string(args)?,
+                            tag.to_owned(),
+                        ),
+                        _ => unreachable!(),
+                    },
+                }
+            }
+
+            C::Add(..) => C::Add(Some({
+                let add_arg = expect_from_next_word(&mut args)?;
+
+                use AddArg as A;
+                match add_arg {
+                    A::Feed(..) => {
+                        let url = Url::new(expect_from_next_word::<reqwest::Url>(&mut args)?);
+                        A::Feed(Some(url), args.map(Into::into))
                     }
-                    C::ActionUntagArticles(..) => C::ActionUntagArticles(
-                        ActionScope::from_option_string(args.as_deref())?,
-                        tag,
+                    A::Tag(..) => {
+                        let tag_title = expect_word(&mut args).ok_or(E::TagExpected)?;
+                        let color: Option<Color> = match args {
+                            None if eager => return Err(E::ColorExpected(ParseColorError)),
+                            None => None,
+                            _ => Some(expect_from_rest(args)?),
+                        };
+                        A::Tag(tag_title.to_owned(), color)
+                    }
+                    A::Category(..) => A::Category(
+                        args.ok_or(E::WordExpected("category name expected".into()))?
+                            .into(),
                     ),
-                    _ => unreachable!(),
                 }
-            }
+            })),
 
-            C::FeedListFeedAdd(..) => {
-                let url = Url::new(expect_from_next_word::<reqwest::Url>(
-                    &mut args,
-                    "expecting feed URL",
-                )?);
-                C::FeedListFeedAdd(Some(url), args)
-            }
+            C::FeedListSync(..) => C::FeedListSync({
+                match args {
+                    None if eager => return Err(E::SyncArgExpected),
+                    None => SyncArg::New,
+                    Some(_) => expect_from_next_word(&mut args)?,
+                }
+            }),
 
-            C::FeedListFeedChangeUrl(..) => {
-                let url = Url::new(expect_from_next_word::<reqwest::Url>(
-                    &mut args,
-                    "expecting feed URL",
-                )?);
-                expect_nothing(args)?;
-                C::FeedListFeedChangeUrl(Some(url))
-            }
+            C::Change(..) => C::Change({
+                let change_arg = expect_from_next_word(&mut args)?;
 
-            C::FeedListPasteFeedOrCategory(..) => {
-                let position =
-                    expect_from_next_word::<PastePosition>(&mut args, "expecting paste position")
-                        .map_err(|_| E::PositionExpected)?;
-                expect_nothing(args)?;
-                C::FeedListPasteFeedOrCategory(position)
-            }
+                match change_arg {
+                    ChangeArg::Color(_) => ChangeArg::Color(Some(expect_from_rest(args)?)),
+                    ChangeArg::Name(_) => ChangeArg::Name(match args {
+                        None if eager => return Err(E::WordExpected("new name expected".into())),
+                        _ => args
+                            .ok_or(E::WordExpected("new name expected".into()))?
+                            .into(),
+                    }),
+                    ChangeArg::Url(_) => ChangeArg::Url(Some(Url::new(expect_from_rest(args)?))),
+                    ChangeArg::Paste(_) => ChangeArg::Paste(expect_from_rest(args)?),
+                    change_arg => change_arg,
+                }
+            }),
 
-            C::FeedListCategoryAdd(..) => {
-                C::FeedListCategoryAdd(expect_something(args, "expecting category name")?)
-            }
+            C::FeedListExpand(_) => C::FeedListExpand(match args {
+                None if eager => return Err(E::ExpandArgExpected),
+                None => ExpandArg::Current,
+                Some(_) => {
+                    let expand_arg = expect_from_next_word(&mut args)?;
 
-            C::FeedListRenameEntity(..) => {
-                C::FeedListRenameEntity(expect_something(args, "expecting new name")?)
-            }
-
-            C::FeedListTagChangeColor(..) => {
-                let color: Color = expect_from_next_word(&mut args, "expecting tag color")
-                    .map_err(|_| E::ColorExpected(ParseColorError))?;
-                expect_nothing(args)?;
-                C::FeedListTagChangeColor(color)
-            }
-
-            C::TagAdd(..) => {
-                let tag_title = expect_word(&mut args, "expecting tag name")?;
-                let color: Option<Color> = match args {
-                    None => {
-                        if eager {
-                            return Err(E::ColorExpected(ParseColorError));
-                        } else {
-                            None
-                        }
+                    match expand_arg {
+                        ExpandArg::Scope(_) => ExpandArg::Scope(
+                            expect_from_rest(args).map_err(|_| E::ArticleScopeExpected)?,
+                        ),
+                        ExpandArg::Current => ExpandArg::Current,
                     }
-                    _ => Some(expect_from_next_word(&mut args, "expecting tag color")?),
-                };
-                expect_nothing(args)?;
-                C::TagAdd(tag_title, color)
+                }
+            }),
+
+            C::FeedListCollapse(_) => C::FeedListCollapse(match args {
+                None if eager => return Err(E::CollapseArgExpected),
+                None => CollapseArg::Current,
+                Some(_) => expect_from_rest(args)?,
+            }),
+
+            C::Show(..) => {
+                C::Show(expect_from_next_word(&mut args).map_err(|_| E::ArticleScopeExpected)?)
             }
 
-            C::FeedListExpandCategories(_) => C::FeedListExpandCategories(
-                expect_from_next_word(&mut args, "article scope expected")
-                    .map_err(|_| E::ArticleScopeExpected)?,
-            ),
+            C::Remove(..) => C::Remove({
+                match args {
+                    None if eager => return Err(E::RemoveArgExpected),
+                    None => RemoveArg::Current,
+                    _ => expect_from_rest(args)?,
+                }
+            }),
 
-            C::Show(..) => C::Show(
-                expect_from_next_word::<ArticleScope>(&mut args, "expecting article scope")
-                    .map_err(|_| E::ArticleScopeExpected)?,
-            ),
+            C::Search(..) => C::Search({
+                let args_before = args.to_owned();
+                let search_arg = expect_from_next_word(&mut args).ok();
 
-            C::ArticleOpenEnclosure(..) => match args {
-                None if !eager => C::ArticleOpenEnclosure(None),
-                None => return Err(E::EnclosureTypeExpected),
-                Some(..) => C::ArticleOpenEnclosure(Some(
-                    expect_from_next_word(&mut args, "enclosure type expected")
-                        .map_err(|_| E::EnclosureTypeExpected)?,
-                )),
-            },
+                use SearchArg as A;
+                match search_arg {
+                    None if eager => return Err(E::SearchArgExpected),
+                    None => SearchArg::Articles(expect_from_rest(args_before)?),
+                    Some(A::Articles(..)) => SearchArg::Articles(expect_from_rest(args)?),
+                    Some(A::Feeds(..)) => A::Feeds(Some(
+                        expect_from_rest(args).map_err(|_| E::SearchTermExpected)?,
+                    )),
+                    Some(search_arg) => search_arg,
+                }
+            }),
 
-            C::ArticleListSearch(..) => C::ArticleListSearch(ArticleQuery::from_str(
-                expect_something(args, "expecting article query")
-                    .map_err(|_| {
-                        E::ArticleQueryExpected(QueryParseError::KeyOrWordExpected(
-                            0,
-                            "".to_owned(),
-                        ))
-                    })?
-                    .as_str(),
-            )?),
+            C::ArticleListQuery(_) => C::ArticleListQuery(expect_from_rest(args)?),
 
-            C::Search(..) => C::Search(Some(
-                expect_from_next_word::<SearchTerm>(&mut args, "expecting search term")
-                    .map_err(|_| E::SearchTermExpected)?,
-            )),
+            C::Filter(..) => C::Filter({
+                let args_before = args.to_owned();
 
-            filter @ (C::ArticleListFilterSet(..) | C::ArticleListFilterSetSticky(..)) => {
-                let query = ArticleQuery::from_str(
-                    expect_something(args, "expecting article query")
-                        .map_err(|_| {
-                            E::ArticleQueryExpected(QueryParseError::KeyOrWordExpected(
-                                0,
-                                "".to_owned(),
-                            ))
-                        })?
-                        .as_str(),
-                )?;
+                let filter_arg_res = expect_from_next_word(&mut args).ok();
 
-                match filter {
-                    C::ArticleListFilterSet(..) => C::ArticleListFilterSet(query),
-                    C::ArticleListFilterSetSticky(..) => C::ArticleListFilterSetSticky(query),
-                    _ => unreachable!(),
+                match filter_arg_res {
+                    None if eager => return Err(E::FilterArgExpected),
+                    None => FilterArg::By(ArticleQuery::from_str(args_before.unwrap_or_default())?),
+                    Some(filter_arg) => match filter_arg {
+                        FilterArg::By(..) | FilterArg::Sticky(..) if eager => {
+                            return Err(E::ArticleQueryExpected(
+                                QueryParseError::KeyOrWordExpected(0, "".to_owned()),
+                            ));
+                        }
+                        FilterArg::By(..) => {
+                            FilterArg::By(ArticleQuery::from_str(args.unwrap_or_default())?)
+                        }
+                        FilterArg::Sticky(..) => {
+                            FilterArg::Sticky(ArticleQuery::from_str(args.unwrap_or_default())?)
+                        }
+                        filter_arg => filter_arg,
+                    },
+                }
+            }),
+
+            C::Sort(..) => C::Sort({
+                let sort_arg = expect_from_next_word(&mut args)?;
+
+                use SortArg as T;
+                match sort_arg {
+                    T::By(_) if eager => {
+                        return Err(E::SortOrderExpected(SortOrderParseError::UnknownError));
+                    }
+                    T::By(_) => T::By(expect_from_rest(args)?),
+                    target => {
+                        expect_nothing(args)?;
+                        target
+                    }
+                }
+            }),
+
+            C::ContentImageLoad(..) => C::ContentImageLoad(expect_from_rest(args)?),
+
+            C::Share(..) => {
+                let share_target = expect_word(&mut args)
+                    .ok_or(E::ShareTargetExpected)?
+                    .to_owned();
+
+                match args {
+                    None if eager => return Err(E::OpenTargetExpected),
+                    None => C::Share(share_target, OpenTarget::Article(ActionScope::Current)),
+                    Some(_) => C::Share(share_target, expect_open_target(&mut args, eager)?),
                 }
             }
-
-            C::ArticleListQuery(..) => C::ArticleListQuery(ArticleQuery::from_str(
-                expect_something(args, "expecting article query")
-                    .map_err(|_| {
-                        E::ArticleQueryExpected(QueryParseError::KeyOrWordExpected(
-                            0,
-                            "".to_owned(),
-                        ))
-                    })?
-                    .as_str(),
-            )?),
-
-            C::ArticleListSort(..) => C::ArticleListSort(SortOrder::from_str(
-                expect_something(args, "expecting sort order")
-                    .map_err(|_| {
-                        E::SortOrderExpected(SortOrderParseError::OrderDirectionOrKeyExpected(
-                            0,
-                            "".to_owned(),
-                        ))
-                    })?
-                    .as_str(),
-            )?),
-
-            C::ContentFollowHint(..) => C::ContentFollowHint(expect_word(&mut args, "URL hint")?),
-
-            C::ContentImageLoad(..) => C::ContentImageLoad(expect_from_rest(&mut args)?),
-
-            C::ContentShareHint(..) => {
-                let share_target = expect_word(&mut args, "expecting share target")
-                    .map_err(|_| E::ShareTargetExpected)?;
-                let hint = expect_word(&mut args, "URL hint").map_err(|_| E::UrlHintExpected)?;
-
-                C::ContentShareHint(share_target, hint)
-            }
-
-            C::ArticleShare(..) => C::ArticleShare(
-                expect_word(&mut args, "expecting share target")
-                    .map_err(|_| E::ShareTargetExpected)?,
-            ),
 
             C::Pipe(..) => {
-                let in_target = expect_from_next_word(&mut args, "in pipe target expected")
-                    .map_err(|_| E::PipeTargetExpected)?;
-
-                let out_target = expect_from_next_word(&mut args, "out pipe target expected")
-                    .map_err(|_| E::PipeTargetExpected)?;
-
-                let command = expect_something(args, "expecting shell command")
-                    .map_err(|_| E::ShellCommandExpected)?;
-
+                let in_target = expect_from_next_word(&mut args)?;
+                let out_target = expect_from_next_word(&mut args)?;
+                let command = args.ok_or(E::ShellCommandExpected)?.into();
                 C::Pipe(in_target, out_target, command)
             }
 
-            cmd @ (C::ExportOpml(..) | C::ImportOpml(..)) => {
-                let path = expect_something(args, "expecting file path")
-                    .map_err(|_| E::FilePathExpected)?;
+            C::Opml(..) => {
+                let opml_arg = expect_from_next_word(&mut args)?;
 
-                match cmd {
-                    C::ExportOpml(..) => C::ExportOpml(path),
-                    C::ImportOpml(..) => C::ImportOpml(path),
-                    _ => unreachable!(),
+                let path = args.ok_or(E::FilePathExpected)?.into();
+
+                match opml_arg {
+                    OpmlArg::Export => C::Opml(OpmlArg::Export, path),
+                    OpmlArg::Import => C::Opml(OpmlArg::Import, path),
                 }
             }
 
@@ -434,28 +347,57 @@ impl Command {
                 None if eager => return Err(E::ThemeNameExpected),
                 None => C::ChangeTheme(None),
                 mut args => {
-                    let theme_name = expect_word(&mut args, "expecting valid theme name")
-                        .map_err(|_| E::ThemeNameExpected)?;
+                    let theme_name = expect_word(&mut args).ok_or(E::ThemeNameExpected)?.into();
                     expect_nothing(args)?;
                     C::ChangeTheme(Some(theme_name))
                 }
             },
 
             C::Logout(..) => {
-                let word = expect_word(
-                    &mut args,
-                    "expecting confirmation `NOW` if you are really sure",
-                )
-                .map_err(|_| E::ConfirmationExpected)?;
+                let word = expect_word(&mut args)
+                    .ok_or(E::ConfirmationExpected)?
+                    .into();
                 expect_nothing(args)?;
                 C::Logout(word)
             }
 
-            C::CommandLineOpen(..) => C::CommandLineOpen(args),
+            C::CommandLineOpen(..) => C::CommandLineOpen(args.map(Into::into)),
 
-            command_without_args => command_without_args,
+            deprecated_command if deprecated_command.is_deprecated() => {
+                C::Deprecated(Box::new(deprecated_command))
+            }
+
+            command_without_args => {
+                expect_nothing(args)?; // no arguments expecteird
+                command_without_args
+            }
         })
     }
+}
+
+fn expect_open_target(
+    args: &mut Option<&str>,
+    eager: bool,
+) -> Result<OpenTarget, CommandParseError> {
+    let former_args = args.to_owned();
+    let open_target = expect_from_next_word(args);
+    Ok(match open_target {
+        Ok(OpenTarget::Article(..)) => {
+            OpenTarget::Article(ActionScope::from_option_string(args.as_deref())?)
+        }
+        Ok(OpenTarget::Comments(..)) => {
+            OpenTarget::Comments(ActionScope::from_option_string(args.as_deref())?)
+        }
+        Ok(OpenTarget::Enclosure(..)) => match *args {
+            None if !eager => OpenTarget::Enclosure(None),
+            None => return Err(CommandParseError::EnclosureTypeExpected),
+            Some(..) => OpenTarget::Enclosure(Some(expect_from_next_word(args)?)),
+        },
+        Ok(OpenTarget::Hint(..)) => {
+            OpenTarget::Hint(args.ok_or(CommandParseError::UrlHintExpected)?.into())
+        }
+        Err(..) => OpenTarget::Article(ActionScope::from_option_string(former_args)?),
+    })
 }
 
 impl<'de> Deserialize<'de> for Command {
@@ -466,5 +408,323 @@ impl<'de> Deserialize<'de> for Command {
         let s = String::deserialize(deserializer)?;
 
         Command::parse(&s, false).map_err(|err| serde::de::Error::custom(err.to_string()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use claims::assert_matches;
+
+    use crate::messages::command::{Command, parse::CommandParseError};
+
+    #[derive(Debug)]
+    #[allow(dead_code)]
+    struct ParseResult<'a> {
+        input: &'a str,
+        eager: Result<Command, CommandParseError>,
+        lazy: Result<Command, CommandParseError>,
+    }
+
+    #[test]
+    fn test_command_parse() {
+        let test_input = [
+            "LOGOUT NOW",
+            "LOGOUT no...",
+            "LOGOUT",
+            "add category blogs",
+            "add category",
+            "add feed http://example.org/feed.rss example.org news",
+            "add feed http://example.org/feed.rss",
+            "add feed https://example.com",
+            "add feed not-a-url",
+            "add feed",
+            "add tag favourite magenta unexpected-word",
+            "add tag favourite magenta",
+            "add tag favourite",
+            "add tag",
+            "add",
+            "confirm confirm confirm nop",
+            "confirm something",
+            "confirm",
+            "move down",
+            "move down -1",
+            "move down 123",
+            "move down 65535",
+            "move down alot",
+            "move up",
+            "move up -1",
+            "move up 123",
+            "move up 65535",
+            "move up alot",
+            "expand scope all and some extra stuff",
+            "expand scope all",
+            "expand scope marked",
+            "expand scope unread",
+            "expand current",
+            "opml export ../feeds.opml",
+            "opml export",
+            "opml import feeds.opml",
+            "opml import",
+            "filter apply",
+            "filter by unread sort:\"<title\"",
+            "filter clear",
+            "filter sticky #favourite",
+            "filter",
+            "filter rust",
+            "imageload hint j",
+            "imageload hint J",
+            "imageload hint",
+            "imageload visible",
+            "imageload",
+            "in articles move up",
+            "in content in articles in feeds move down",
+            "in content move up",
+            "in feeds move up",
+            "in somewhere move up",
+            "logout",
+            "open article",
+            "open comments",
+            "open enclosure audio",
+            "open enclosure image",
+            "open enclosure video",
+            "open enclosure",
+            "open hint jk",
+            "open hint J K",
+            "open hint JK",
+            "open hint J",
+            "open hint",
+            "open",
+            "change paste after",
+            "change paste before",
+            "change paste",
+            "change name new name",
+            "change name",
+            "change url https://www.example.org",
+            "change url",
+            "change yank",
+            "pipe html md cat",
+            "pipe md md base64",
+            "pipe md md",
+            "pipe null md echo '<b>404</b>'",
+            "pipe x null pwd",
+            "read above",
+            "read all",
+            "read below",
+            "read current",
+            "read eilmeldung",
+            "read",
+            "resize 1",
+            "resize 1 unit",
+            "resize 2 units",
+            "resize 3 lengths",
+            "resize 4 length",
+            "resize 5",
+            "resize 6%",
+            "resize",
+            "resize -1",
+            "resize +1 unit",
+            "resize -2 units",
+            "resize +3 lengths",
+            "resize -4 length",
+            "resize +5",
+            "resize -6%",
+            "search articles /.*eilmeldung.*/",
+            "search articles rust",
+            "search articles",
+            "search feeds /.*eilmeldung.*/",
+            "search feeds rust",
+            "search feeds",
+            "search next",
+            "search prev",
+            "search",
+            "search rust",
+            "share clipboard comments all",
+            "share instapaper",
+            "share mastodon article",
+            "share reddit",
+            "share telegram",
+            "share",
+            "show all",
+            "show marked",
+            "show unread",
+            "sort by <feed",
+            "sort by >date",
+            "sort by",
+            "sort clear",
+            "sort feeds",
+            "sort reverse",
+            "sort",
+            "sync new",
+            "sync unread",
+            "sync",
+            "tag favourite",
+            "tag later below",
+            "tag",
+            "change color #ff00",
+            "change color #ff0000",
+            "change color #ff000x",
+            "change color red",
+            "change color",
+            "unread eilmeldung flagged marked",
+            "unread flagged below",
+            "unread",
+            "move up -1",
+            "move up 123",
+            "move up 65535",
+            "remove current",
+            "remove all",
+            "remove",
+            "remove current and some trailing stuff",
+            "toggle",
+            "toggle current",
+            "nop",
+            "undo",
+            "undo last",
+            "quit",
+            "confirm quit",
+            "helpinput",
+            "help input",
+            "redraw",
+            "reloadconfig",
+            "focus",
+            "focus next",
+            "focus nextc",
+            "focus prev",
+            "focus prevc",
+            "focus panel articles",
+            "focus panel feeds",
+            "focus panel content",
+            "collapse",
+            "collapse current",
+            "collapse all",
+            "mark unread",
+            "mark above",
+            "mark below",
+            "mark all",
+            "mark %",
+            "mark .",
+            "mark #notmarked",
+            "unmark marked read",
+            "flag !flagged",
+            "unflag flagged",
+            "flaginvert unread",
+            "flaginvert above",
+            "untag #readlater read",
+            "scrape %",
+            "scrape current",
+            "scrape",
+            "query lastsync",
+            "query flagged",
+            "cmd tag",
+            "theme",
+            "theme dracula",
+            "move up",
+            "move up 2",
+            "move up -2",
+            "move down",
+            "move down 2",
+            "move down -2",
+            "move right",
+            "move left",
+            "move pagedown",
+            "move pageup",
+            "move first",
+            "move last",
+            "move",
+            "zen",
+            "zen meditation",
+            "clear",
+            "clear path",
+            "refresh",
+            "refresh now",
+            "_search",
+            "_abort",
+            "_submit",
+            "_clear",
+        ];
+
+        let parse_results = Vec::from_iter(test_input.iter().map(|s| ParseResult {
+            input: s,
+            eager: Command::parse(s, true),
+            lazy: Command::parse(s, false),
+        }));
+
+        insta::assert_debug_snapshot!(parse_results);
+    }
+
+    #[test]
+    fn test_command_parse_deprecated() {
+        let test_input = [
+            "feedadd",
+            "feedadd https://www.example.org",
+            "feedadd https://www.example.org Example",
+            "categoryadd",
+            "categoryadd blub",
+            "tagadd readlater",
+            "tagadd readlater #001122",
+            "openenclosure",
+            "openenclosure audio",
+            "openenclosure video",
+            "openenclosure image",
+            "sortreverse",
+            "sortclear",
+            "sortfeeds",
+            "hintfollow",
+            "hintfollow jk",
+            "filtersticky unread",
+            "filtersticky",
+            "filterapply",
+            "filterclear",
+            "searcharticles",
+            "searcharticles rust",
+            "searchnext",
+            "searchprev",
+            "hintshare mastodon jk",
+            "expandcategories",
+            "expandcategories unread",
+            "expandcategories all",
+            "collapseall",
+            "next",
+            "prev",
+            "nextc",
+            "prevc",
+            "importopml feeds.opml",
+            "exportopml feeds.opml",
+            "up",
+            "up 2",
+            "down",
+            "down 3",
+            "pageup",
+            "pagedown",
+            "gotofirst",
+            "gotolast",
+            "left",
+            "right",
+            "nextunread",
+            "rename",
+            "rename new name",
+            "tagchangecolor",
+            "tagchangecolor #001122",
+            "feedchangeurl",
+            "feedchangeurl https://www.examples.org",
+            "yank",
+            "paste",
+            "paste before",
+            "paste after",
+            "removeall",
+            "confirm removeall",
+            "in articles removeall",
+            "confirm in articles removeall",
+            "in articles confirm removeall",
+        ];
+
+        for (eager_result, lazy_result) in Vec::from_iter(
+            test_input
+                .iter()
+                .map(|s| (Command::parse(s, true), Command::parse(s, false))),
+        ) {
+            assert_matches!(eager_result, Ok(Command::Deprecated(..)));
+            assert_matches!(lazy_result, Ok(Command::Deprecated(..)));
+        }
     }
 }

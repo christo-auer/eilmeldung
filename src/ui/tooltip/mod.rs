@@ -3,6 +3,10 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use crate::prelude::*;
 
+pub mod prelude {
+    pub use super::{Tooltip, TooltipFlavor, tooltip};
+}
+
 #[derive(Copy, Clone, Debug)]
 pub enum TooltipFlavor {
     Info,

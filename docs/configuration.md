@@ -162,7 +162,7 @@ Afterwards, auto-reloading should work.
 | Option                            | Type                  | Description                                                                                                                                                           |
 | --------                          | ------                | -------------                                                                                                                                                         |
 | `auto_reload_config`              | boolean               | auto-reload the config file on change (default is `true`); see also [Reloading the Configuration](#reloading-the-configuration)                                       |
-| `startup_commands`                | list                  | list of commands to execute on startup, e.g., `startup_commands = ["sync", "focus articles"]`                                                                         |
+| `startup_commands`                | list                  | list of commands to execute on startup, e.g., `startup_commands = ["sync", "focus panel articles"]`                                                                         |
 | `refresh_fps`                     | integer               | UI refresh rate in frames per second                                                                                                                                  |
 | `network_timeout_seconds`         | integer               | timeout for network operations                                                                                                                                        |
 | `mouse_support`                   | bool                  | Enable mouse support, default is `false`                                                                                                                              |
@@ -288,7 +288,7 @@ The width/height of the panels is defined by a dimension value which is a string
 `startup_commands` is a list of [Commands](commands.md) which are executed when `eilmeldung` starts. For instance, on startup the feeds should be synced automatically, the article list should be selected showing all articles, set `startup_commands` to:
 
 ```toml
-startup_commands = ["sync", "focus articles", "in articles show all"]
+startup_commands = ["sync", "focus panel articles", "in articles show all"]
 ```
 
 You can use any command in `startup_commands`, even asynchronous ones. A popup will appear to show you the progress of operations.
@@ -353,11 +353,11 @@ Key bindings are defined in the `[input_config.mappings]` section as key-value p
 "q" = ["quit"]
 
 # Multiple commands executed in sequence
-"o" = ["open", "read", "nextunread"]
+"o" = ["open", "read", "move nextunread"]
 
 # Multi-key sequences
-"g g" = ["gotofirst"]
-"g t" = ["focus feeds"]
+"g g" = ["move first"]
+"g t" = ["focus panel feeds"]
 
 # Unbind a key
 "x" = []
@@ -403,7 +403,7 @@ Mouse input bindings are defined just like keyboard input bindings but for each 
 
 ```toml
 [mouse_config.feeds_mappings]
-left = ["focus feeds"] # focus feeds on a left click (and select item under cursor)
+left = ["focus panel feeds"] # focus feeds on a left click (and select item under cursor)
 
 [mouse_config.articles_mappings]
 middle = ["in articles open", "in articles read"] # open the selected article in the browser and mark as read
@@ -452,7 +452,7 @@ In order to execute `read` on the article, there are two possibilities.
 You either focus the articles panel before:
 ```toml
 [mouse_config.articles_mappings]
-middle = ["focus articles", "read"]
+middle = ["focus panel articles", "read"]
 ```
 Or you explicitely execute the `read` command in the articles panel using the `in` meta command:
 ```toml
@@ -910,7 +910,7 @@ after_sync_commands = [ "query lastsync", "tag science feed:quanta", "refresh" ]
 If you want to automatically expand only the categories which have unread elements, use the following:
 
 ```toml
-after_sync_commands = [ "collapse all", "expandcategories unread" ]
+after_sync_commands = [ "collapse all", "expand scope unread" ]
 ```
 
 ### Example: Chain of Operations
@@ -922,7 +922,7 @@ after_sync_commands = [ "query lastsync",                                       
                         "in articles read title:/Anzeige:|g\\+|heise\\+|heise-Angebot/",   # mark paywall articles and ads as read
                         "tag reviews title:review",                                        # tag articles with the word review in the title
                         "collapse all",                                                    # collapse all categories and...
-                        "expandcategories unread",                                         # ...expand all with unread elements
+                        "expand scope unread",                                         # ...expand all with unread elements
                         "refresh" ]                                                        # refresh the content
 
 ```
@@ -1031,7 +1031,7 @@ share_targets = [
 
 ## Opening Enclosures
 
-With the command `openenclosure`, an enclosure of an article can be opened by passing it to an external command. This external command is defined by the option `enclosure_command`. There are three placeholders that are replaced in `enclosure_command`:
+With the command `open enclosure`, an enclosure of an article can be opened by passing it to an external command. This external command is defined by the option `enclosure_command`. There are three placeholders that are replaced in `enclosure_command`:
 
 - `{url}`: URL to enclosure
 - `{mime}`: MIME type of enclosure

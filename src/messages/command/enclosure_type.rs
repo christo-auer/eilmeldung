@@ -3,6 +3,8 @@ use std::fmt::Display;
 use news_flash::models::Enclosure;
 use strum::EnumMessage;
 
+use crate::prelude::*;
+
 #[derive(
     Debug,
     Clone,
@@ -14,7 +16,10 @@ use strum::EnumMessage;
     PartialEq,
     Eq,
 )]
-#[strum(serialize_all = "lowercase")]
+#[strum(
+    serialize_all = "lowercase",
+    parse_err_fn = enclosure_type_expected,
+    parse_err_ty = CommandParseError)]
 pub enum EnclosureType {
     #[strum(message = "audio", detailed_message = "audio enclosure")]
     Audio,
@@ -24,6 +29,10 @@ pub enum EnclosureType {
 
     #[strum(message = "image", detailed_message = "image enclosure")]
     Image,
+}
+
+fn enclosure_type_expected(_: &str) -> CommandParseError {
+    CommandParseError::EnclosureTypeExpected
 }
 
 impl Display for EnclosureType {

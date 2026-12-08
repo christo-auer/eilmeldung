@@ -24,15 +24,12 @@ enum ImageLoadToken {
 #[derive(
     Default, Debug, Clone, strum::EnumIter, strum::EnumMessage, strum::AsRefStr, PartialEq, Eq,
 )]
+#[strum(serialize_all = "lowercase")]
 pub enum ImageLoadArg {
     #[default]
-    #[strum(
-        serialize = "visible",
-        message = "visible",
-        detailed_message = "visible images"
-    )]
+    #[strum(message = "visible", detailed_message = "visible images")]
     Visible,
-    #[strum(serialize = "hint", message = "hint", detailed_message = "URL hint")]
+    #[strum(message = "hint", detailed_message = "URL hint")]
     Hint(String),
 }
 

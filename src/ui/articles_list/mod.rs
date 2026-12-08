@@ -124,7 +124,7 @@ impl ArticlesList {
                 trace!("no next unread item");
                 self.message_sender.send(Message::Command(Command::In(
                     Panel::FeedList,
-                    Box::new(Command::SelectNextUnread),
+                    Box::new(Command::Move(MoveArg::NextUnread)),
                 )))?;
             }
             _ => {}
@@ -144,43 +144,97 @@ impl ArticlesList {
             .map(|(index, _)| index)
     }
 
-    pub(super) fn open_in_browser(&mut self, action_scope: &ActionScope) -> color_eyre::Result<()> {
-        let articles = self.get_articles_by_action_scope(action_scope)?;
-
-        for article in articles.iter() {
-            if let Some(url) = article.url.as_ref()
-                && let Err(error) = webbrowser::open(url.as_ref())
-            {
-                tooltip(
-                    &self.message_sender,
-                    format!("unable to open article in webbrowser: {}", error).as_str(),
-                    TooltipFlavor::Error,
-                )?;
-                break;
-            }
-        }
-
-        Ok(())
-    }
-
-    pub(super) fn open_comments_in_browser(
+    fn open_or_share(
         &mut self,
-        action_scope: &ActionScope,
+        share_target: Option<String>,
+        open_target: &OpenTarget,
     ) -> color_eyre::Result<()> {
-        let articles = self.get_articles_by_action_scope(action_scope)?;
+        let verb = if share_target.is_some() {
+            "share"
+        } else {
+            "open"
+        };
+        let article_urls = match open_target {
+            OpenTarget::Article(action_scope) | OpenTarget::Comments(action_scope) => self
+                .get_articles_by_action_scope(action_scope)?
+                .into_iter()
+                .filter_map(|article| {
+                    if matches!(open_target, OpenTarget::Article(..)) {
+                        article.url
+                    } else {
+                        article.comments_url
+                    }
+                    .map(|url| (article.title.unwrap_or(article.article_id.to_string()), url))
+                })
+                .collect::<Vec<(String, String)>>(),
 
-        for article in articles.iter() {
-            if let Some(url) = article.comments_url.as_deref()
-                && let Err(error) = webbrowser::open(url)
-            {
+            _ => {
                 tooltip(
                     &self.message_sender,
-                    format!("unable to open article in webbrowser: {}", error).as_str(),
+                    &*format!("no articles to {}", verb),
+                    TooltipFlavor::Warning,
+                )?;
+                return Ok(());
+            }
+        };
+
+        let article_count = article_urls.len();
+
+        let share_target: Option<&ShareTarget> = match share_target {
+            Some(share_target) => {
+                if let Some(share_target) = self
+                    .config
+                    .share_targets
+                    .iter()
+                    .find(|target| target.as_ref() == share_target)
+                {
+                    Some(share_target)
+                } else {
+                    tooltip(
+                        &self.message_sender,
+                        "unable to find share target {share_target}",
+                        TooltipFlavor::Error,
+                    )?;
+                    return Ok(());
+                }
+            }
+            None => None,
+        };
+
+        if let Some(share_target) = share_target {
+            if let Err(error) = share_target.share_many(article_urls.into_iter()) {
+                tooltip(
+                    &self.message_sender,
+                    &*format!("unable to {} article: {error}", verb),
                     TooltipFlavor::Error,
                 )?;
-                break;
+                return Ok(());
+            }
+        } else {
+            for (_, url) in article_urls {
+                if let Err(error) = webbrowser::open(&url) {
+                    tooltip(
+                        &self.message_sender,
+                        &*format!("unable to open article in webbrowser: {}", error),
+                        TooltipFlavor::Error,
+                    )?;
+                    break;
+                }
             }
         }
+
+        tooltip(
+            &self.message_sender,
+            &*format!(
+                "{} {article_count} articles",
+                if share_target.is_some() {
+                    "shared"
+                } else {
+                    "openend"
+                }
+            ),
+            TooltipFlavor::Info,
+        )?;
 
         Ok(())
     }
@@ -525,17 +579,6 @@ impl ArticlesList {
             .cloned()
             .collect::<HashSet<ArticleID>>();
 
-        // *self.model_data.flagged_articles_mut() = HashSet::from_iter(
-        //     self.model_data
-        //         .articles()
-        //         .iter()
-        //         .map(|article| &article.article_id)
-        //         .cloned(),
-        // )
-        // .difference(&flagged)
-        // .cloned()
-        // .collect();
-
         Ok(())
     }
 
@@ -582,19 +625,19 @@ impl crate::messages::MessageReceiver for ArticlesList {
             };
 
             match command {
-                C::NavigateUp(amount) if handle_command => {
+                C::Move(MoveArg::Up(amount)) if handle_command => {
                     for _ in 0..amount.unwrap_or(1) {
                         self.view_data.get_table_state_mut().select_previous();
                     }
                     self.select_index_and_send_message(None)?;
                 }
-                C::NavigateDown(amount) if handle_command => {
+                C::Move(MoveArg::Down(amount)) if handle_command => {
                     for _ in 0..amount.unwrap_or(1) {
                         self.view_data.get_table_state_mut().select_next();
                     }
                     self.select_index_and_send_message(None)?;
                 }
-                C::NavigatePageUp if handle_command => {
+                C::Move(MoveArg::PageUp) if handle_command => {
                     let lines = *self.view_data.article_lines();
                     if let Some(lines) = lines {
                         self.view_data
@@ -603,7 +646,7 @@ impl crate::messages::MessageReceiver for ArticlesList {
                         self.select_index_and_send_message(None)?;
                     };
                 }
-                C::NavigatePageDown if handle_command => {
+                C::Move(MoveArg::PageDown) if handle_command => {
                     let lines = *self.view_data.article_lines();
                     if let Some(lines) = lines {
                         self.view_data.get_table_state_mut().scroll_down_by(
@@ -612,11 +655,11 @@ impl crate::messages::MessageReceiver for ArticlesList {
                         self.select_index_and_send_message(None)?;
                     }
                 }
-                C::NavigateFirst if handle_command => {
+                C::Move(MoveArg::First) if handle_command => {
                     self.view_data.get_table_state_mut().select_first();
                     self.select_index_and_send_message(None)?;
                 }
-                C::NavigateLast if handle_command => {
+                C::Move(MoveArg::Last) if handle_command => {
                     self.view_data.get_table_state_mut().select_last();
                     // manually "select" as select_last does not know the number of rows
                     self.select_index_and_send_message(Some(self.model_data.articles().len() - 1))?;
@@ -628,12 +671,12 @@ impl crate::messages::MessageReceiver for ArticlesList {
                 }
 
                 // actions
-                C::ActionOpenInBrowser(action_scope) => {
-                    self.open_in_browser(&action_scope)?;
+                C::Open(open_target) => {
+                    self.open_or_share(None, &open_target)?;
                 }
 
-                C::ActionOpenCommentsInBrowser(action_scope) => {
-                    self.open_comments_in_browser(&action_scope)?;
+                C::Share(share_target, open_target) => {
+                    self.open_or_share(Some(share_target), &open_target)?;
                 }
 
                 C::ActionSetRead(action_scope) if handle_command => {
@@ -689,15 +732,15 @@ impl crate::messages::MessageReceiver for ArticlesList {
                 C::InputSearch if handle_command => {
                     self.message_sender
                         .send(Message::Command(C::CommandLineOpen(Some(
-                            "searcharticles".to_owned(),
+                            "search articles".to_owned(),
                         ))))?;
                 }
 
-                C::SelectNextUnread if handle_command => {
+                C::Move(MoveArg::NextUnread) if handle_command => {
                     self.select_next_unread(handle_here)?;
                 }
 
-                C::ArticleListSearch(query) => {
+                C::Search(SearchArg::Articles(query)) => {
                     *self.filter_state.article_search_query_mut() = Some(query.clone());
                     self.view_data.update(
                         &self.config,
@@ -708,49 +751,49 @@ impl crate::messages::MessageReceiver for ArticlesList {
                     self.search_next(false, false)?;
                 }
 
-                C::SearchNext if handle_command => {
+                C::Search(SearchArg::Next) if handle_command => {
                     self.search_next(true, false)?;
                 }
 
-                C::SearchPrevious if handle_command => {
+                C::Search(SearchArg::Prev) if handle_command => {
                     self.search_next(true, true)?;
                 }
 
-                C::ArticleListFilterSet(article_adhoc_filter) => {
+                C::Filter(FilterArg::By(article_adhoc_filter)) => {
                     self.filter_state
                         .on_new_article_adhoc_filter(article_adhoc_filter.clone(), false);
                     model_needs_update = true;
                 }
 
-                C::ArticleListFilterSetSticky(article_adhoc_filter) => {
+                C::Filter(FilterArg::Sticky(article_adhoc_filter)) => {
                     self.filter_state
                         .on_new_article_adhoc_filter(article_adhoc_filter.clone(), true);
                     model_needs_update = true;
                 }
 
-                C::ArticleListFilterApply => {
+                C::Filter(FilterArg::Apply) => {
                     *self.filter_state.apply_article_adhoc_filter_mut() = true;
                     model_needs_update = true;
                 }
 
-                C::ArticleListFilterClear => {
+                C::Filter(FilterArg::Clear) => {
                     *self.filter_state.apply_article_adhoc_filter_mut() = false;
                     *self.filter_state.sticky_adhoc_filter_mut() = false;
                     model_needs_update = true;
                 }
 
-                C::ArticleListSort(sort_order) => {
+                C::Sort(SortArg::By(sort_order)) => {
                     *self.filter_state.adhoc_sort_order_mut() = Some(sort_order.to_owned());
                     model_needs_update = true;
                 }
 
-                C::ArticleListSortReverse => {
+                C::Sort(SortArg::Reverse) => {
                     *self.filter_state.reverse_sort_order_mut() =
                         !*self.filter_state.reverse_sort_order_mut();
                     model_needs_update = true;
                 }
 
-                C::ArticleListSortClear => {
+                C::Sort(SortArg::Clear) => {
                     self.filter_state.clear_sort_order();
                     model_needs_update = true;
                 }

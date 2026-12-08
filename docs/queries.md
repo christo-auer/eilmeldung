@@ -23,7 +23,7 @@ Here are some examples to get you started:
 ```
 tag paywall title:/heise\+/ feed:heise   # tags all articles from heise with titles containing "heise+" with tag paywall
 read #paywall                         # marks all articles with the tag #paywall as read
-filter newer:"1 hour ago" unread          # show only unread articles which are newer than one hour
+filter by newer:"1 hour ago" unread       # show only unread articles which are newer than one hour
 read unread feed:pitchfork summary:rap    # marks all unread articles from pitchfork which contain rap (case-insensitive) as read
 ```
 
@@ -182,7 +182,7 @@ Queries can be used for bulk operations (article list must be focused):
 - Examples: `:read <query>`, `:mark <query>`, `:tag <name> <query>`
 
 **Testing Queries:**
-- Use `:filter <query>` to preview results before bulk operations
+- Use `:filter by <query>` to preview results before bulk operations
 
 **Saving Frequent Queries:**
 - Add them to your feed list in the configuration file
