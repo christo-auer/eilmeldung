@@ -546,7 +546,6 @@ impl ArticleContentViewData {
         inner_area: Rect,
         buf: &mut Buffer,
     ) {
-        let vertical_scroll = self.vertical_scroll;
         let picker = self.picker().to_owned();
 
         let (header_area, paragraph_area) =
@@ -560,6 +559,8 @@ impl ArticleContentViewData {
         if model_state.is_dirty() {
             self.vertical_scroll = 0;
         }
+
+        let vertical_scroll = self.vertical_scroll;
 
         if let Some(header_area) = header_area {
             self.render_header(model_data, config, header_area, buf);
