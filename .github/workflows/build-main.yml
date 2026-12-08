@@ -94,6 +94,9 @@ jobs:
       - name: Run cargo test
         run: cargo test --all-features
 
+      - name: Run cargo insta test
+        run: cargo insta test
+
   build_musl:
     name: Build MUSL targets
     needs: [lint, test]
