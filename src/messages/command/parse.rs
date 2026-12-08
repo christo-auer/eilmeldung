@@ -78,17 +78,20 @@ impl Command {
                 let navigate_arg = expect_from_next_word(&mut args)?;
 
                 match navigate_arg {
-                    direction @ (MoveArg::Up(_) | MoveArg::Down(_)) => {
-                        let amount = args
-                            .map(|args| args.parse::<u16>().map_err(|_| E::AmountExpected))
-                            .transpose()?;
+                    direction @ (MoveArg::Up(_) | MoveArg::Down(_)) => match args {
+                        None if eager => return Err(E::AmountExpected),
+                        _ => {
+                            let amount = args
+                                .map(|args| args.parse::<u16>().map_err(|_| E::AmountExpected))
+                                .transpose()?;
 
-                        match direction {
-                            MoveArg::Up(_) => MoveArg::Up(amount),
-                            MoveArg::Down(_) => MoveArg::Down(amount),
-                            _ => unreachable!(),
+                            match direction {
+                                MoveArg::Up(_) => MoveArg::Up(amount),
+                                MoveArg::Down(_) => MoveArg::Down(amount),
+                                _ => unreachable!(),
+                            }
                         }
-                    }
+                    },
                     _ => navigate_arg,
                 }
             }),
@@ -116,6 +119,7 @@ impl Command {
             | C::ActionSetUnread(_)
             | C::ActionSetUnmarked(_)
             | C::ActionSetUnflagged(_)
+            | C::ActionFlagInvert(_)
             | C::ActionScrape(_)) => {
                 let action_scope: ActionScope = match args {
                     None => {
@@ -264,6 +268,8 @@ impl Command {
                 }
             }),
 
+            C::ArticleListQuery(_) => C::ArticleListQuery(expect_from_rest(args)?),
+
             C::Filter(..) => C::Filter({
                 let args_before = args.to_owned();
 
@@ -308,7 +314,9 @@ impl Command {
             C::ContentImageLoad(..) => C::ContentImageLoad(expect_from_rest(args)?),
 
             C::Share(..) => {
-                let share_target = args.ok_or(E::ShareTargetExpected)?.into();
+                let share_target = expect_word(&mut args)
+                    .ok_or(E::ShareTargetExpected)?
+                    .to_owned();
 
                 match args {
                     None if eager => return Err(E::OpenTargetExpected),
@@ -359,7 +367,10 @@ impl Command {
                 C::Deprecated(Box::new(deprecated_command))
             }
 
-            command_without_args => command_without_args,
+            command_without_args => {
+                expect_nothing(args)?; // no arguments expecteird
+                command_without_args
+            }
         })
     }
 }
@@ -402,6 +413,8 @@ impl<'de> Deserialize<'de> for Command {
 
 #[cfg(test)]
 mod tests {
+    use claims::assert_matches;
+
     use crate::messages::command::{Command, parse::CommandParseError};
 
     #[derive(Debug)]
@@ -433,32 +446,41 @@ mod tests {
             "confirm confirm confirm nop",
             "confirm something",
             "confirm",
-            "down -1",
-            "down 123",
-            "down 65535",
-            "expandcategories all and some extra stuff",
-            "expandcategories all",
-            "expandcategories marked",
-            "expandcategories unread",
-            "expandcategories",
-            "exportopml ../feeds.opml",
-            "exportopml",
+            "move down",
+            "move down -1",
+            "move down 123",
+            "move down 65535",
+            "move down alot",
+            "move up",
+            "move up -1",
+            "move up 123",
+            "move up 65535",
+            "move up alot",
+            "expand scope all and some extra stuff",
+            "expand scope all",
+            "expand scope marked",
+            "expand scope unread",
+            "expand current",
+            "opml export ../feeds.opml",
+            "opml export",
+            "opml import feeds.opml",
+            "opml import",
             "filter apply",
             "filter by unread sort:\"<title\"",
             "filter clear",
             "filter sticky #favourite",
             "filter",
+            "filter rust",
+            "imageload hint j",
             "imageload hint J",
             "imageload hint",
             "imageload visible",
             "imageload",
-            "importopml feeds.opml",
-            "importopml",
-            "in articles up",
-            "in content in articles in feeds down",
-            "in content up",
-            "in feeds up",
-            "in somewhere up",
+            "in articles move up",
+            "in content in articles in feeds move down",
+            "in content move up",
+            "in feeds move up",
+            "in somewhere move up",
             "logout",
             "open article",
             "open comments",
@@ -466,14 +488,20 @@ mod tests {
             "open enclosure image",
             "open enclosure video",
             "open enclosure",
+            "open hint jk",
             "open hint J K",
+            "open hint JK",
             "open hint J",
             "open hint",
             "open",
-            "openenclosure",
-            "paste after",
-            "paste before",
-            "paste",
+            "change paste after",
+            "change paste before",
+            "change paste",
+            "change name new name",
+            "change name",
+            "change url https://www.example.org",
+            "change url",
+            "change yank",
             "pipe html md cat",
             "pipe md md base64",
             "pipe md md",
@@ -485,6 +513,7 @@ mod tests {
             "read current",
             "read eilmeldung",
             "read",
+            "resize 1",
             "resize 1 unit",
             "resize 2 units",
             "resize 3 lengths",
@@ -492,6 +521,13 @@ mod tests {
             "resize 5",
             "resize 6%",
             "resize",
+            "resize -1",
+            "resize +1 unit",
+            "resize -2 units",
+            "resize +3 lengths",
+            "resize -4 length",
+            "resize +5",
+            "resize -6%",
             "search articles /.*eilmeldung.*/",
             "search articles rust",
             "search articles",
@@ -501,6 +537,7 @@ mod tests {
             "search next",
             "search prev",
             "search",
+            "search rust",
             "share clipboard comments all",
             "share instapaper",
             "share mastodon article",
@@ -523,17 +560,87 @@ mod tests {
             "tag favourite",
             "tag later below",
             "tag",
-            "tagchangecolor #ff00",
-            "tagchangecolor #ff0000",
-            "tagchangecolor #ff000x",
-            "tagchangecolor red",
-            "tagchangecolor",
+            "change color #ff00",
+            "change color #ff0000",
+            "change color #ff000x",
+            "change color red",
+            "change color",
             "unread eilmeldung flagged marked",
             "unread flagged below",
             "unread",
-            "up -1",
-            "up 123",
-            "up 65535",
+            "move up -1",
+            "move up 123",
+            "move up 65535",
+            "remove current",
+            "remove all",
+            "remove",
+            "remove current and some trailing stuff",
+            "toggle",
+            "toggle current",
+            "nop",
+            "undo",
+            "undo last",
+            "quit",
+            "confirm quit",
+            "helpinput",
+            "help input",
+            "redraw",
+            "reloadconfig",
+            "focus",
+            "focus next",
+            "focus nextc",
+            "focus prev",
+            "focus prevc",
+            "focus panel articles",
+            "focus panel feeds",
+            "focus panel content",
+            "collapse",
+            "collapse current",
+            "collapse all",
+            "mark unread",
+            "mark above",
+            "mark below",
+            "mark all",
+            "mark %",
+            "mark .",
+            "mark #notmarked",
+            "unmark marked read",
+            "flag !flagged",
+            "unflag flagged",
+            "flaginvert unread",
+            "flaginvert above",
+            "untag #readlater read",
+            "scrape %",
+            "scrape current",
+            "scrape",
+            "query lastsync",
+            "query flagged",
+            "cmd tag",
+            "theme",
+            "theme dracula",
+            "move up",
+            "move up 2",
+            "move up -2",
+            "move down",
+            "move down 2",
+            "move down -2",
+            "move right",
+            "move left",
+            "move pagedown",
+            "move pageup",
+            "move first",
+            "move last",
+            "move",
+            "zen",
+            "zen meditation",
+            "clear",
+            "clear path",
+            "refresh",
+            "refresh now",
+            "_search",
+            "_abort",
+            "_submit",
+            "_clear",
         ];
 
         let parse_results = Vec::from_iter(test_input.iter().map(|s| ParseResult {
@@ -543,5 +650,81 @@ mod tests {
         }));
 
         insta::assert_debug_snapshot!(parse_results);
+    }
+
+    #[test]
+    fn test_command_parse_deprecated() {
+        let test_input = [
+            "feedadd",
+            "feedadd https://www.example.org",
+            "feedadd https://www.example.org Example",
+            "categoryadd",
+            "categoryadd blub",
+            "tagadd readlater",
+            "tagadd readlater #001122",
+            "openenclosure",
+            "openenclosure audio",
+            "openenclosure video",
+            "openenclosure image",
+            "sortreverse",
+            "sortclear",
+            "sortfeeds",
+            "hintfollow",
+            "hintfollow jk",
+            "filtersticky unread",
+            "filtersticky",
+            "filterapply",
+            "filterclear",
+            "searcharticles",
+            "searcharticles rust",
+            "searchnext",
+            "searchprev",
+            "hintshare mastodon jk",
+            "expandcategories",
+            "expandcategories unread",
+            "expandcategories all",
+            "collapseall",
+            "next",
+            "prev",
+            "nextc",
+            "prevc",
+            "importopml feeds.opml",
+            "exportopml feeds.opml",
+            "up",
+            "up 2",
+            "down",
+            "down 3",
+            "pageup",
+            "pagedown",
+            "gotofirst",
+            "gotolast",
+            "left",
+            "right",
+            "nextunread",
+            "rename",
+            "rename new name",
+            "tagchangecolor",
+            "tagchangecolor #001122",
+            "feedchangeurl",
+            "feedchangeurl https://www.examples.org",
+            "yank",
+            "paste",
+            "paste before",
+            "paste after",
+            "removeall",
+            "confirm removeall",
+            "in articles removeall",
+            "confirm in articles removeall",
+            "in articles confirm removeall",
+        ];
+
+        for (eager_result, lazy_result) in Vec::from_iter(
+            test_input
+                .iter()
+                .map(|s| (Command::parse(s, true), Command::parse(s, false))),
+        ) {
+            assert_matches!(eager_result, Ok(Command::Deprecated(..)));
+            assert_matches!(lazy_result, Ok(Command::Deprecated(..)));
+        }
     }
 }
