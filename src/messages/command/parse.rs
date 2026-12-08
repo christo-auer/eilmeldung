@@ -210,6 +210,8 @@ impl Command {
                             .into(),
                     }),
                     ChangeArg::Url(_) => ChangeArg::Url(Some(Url::new(expect_from_rest(args)?))),
+                    ChangeArg::Paste(_) => ChangeArg::Paste(expect_from_rest(args)?),
+                    change_arg => change_arg,
                 }
             }),
 

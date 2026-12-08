@@ -7,16 +7,34 @@ use strum::EnumMessage;
 #[strum(serialize_all = "lowercase", parse_err_ty = CommandParseError, parse_err_fn=change_arg_expected)]
 pub enum ChangeArg {
     #[strum(
-        message = "name",
+        message = "name <name>",
         detailed_message = "name of selected item (feed, category, tag)"
     )]
     Name(String),
 
-    #[strum(message = "color", detailed_message = "color of selected item (tag)")]
+    #[strum(
+        message = "color <color>",
+        detailed_message = "color of selected item (tag)"
+    )]
     Color(Option<Color>),
 
-    #[strum(message = "url", detailed_message = "URL of selected item (feed)")]
+    #[strum(
+        message = "url <url>",
+        detailed_message = "URL of selected item (feed)"
+    )]
     Url(Option<Url>),
+
+    #[strum(
+        message = "yank",
+        detailed_message = "yank (mark copy moving) selected element (feed list)"
+    )]
+    Yank,
+
+    #[strum(
+        message = "paste <paste-position>",
+        detailed_message = "yank (mark copy moving) selected element (feed list)"
+    )]
+    Paste(PastePosition),
 }
 
 fn change_arg_expected(_: &str) -> CommandParseError {

@@ -917,6 +917,15 @@ impl MessageReceiver for FeedList {
                     .await?
                 }
 
+                C::Change(ChangeArg::Yank) => {
+                    self.yank_feed_or_category()?;
+                    view_needs_update = true;
+                }
+
+                C::Change(ChangeArg::Paste(position)) => {
+                    self.paste_feed_or_category(position)?;
+                }
+
                 C::Add(Some(AddArg::Tag(name, color))) if self.check_tag_capability().await? => {
                     if self.model_data.tags().iter().any(|tag| *tag.label == *name) {
                         tooltip(
@@ -964,15 +973,6 @@ impl MessageReceiver for FeedList {
 
                 C::FeedListRemoveEntityWithChildren => {
                     self.remove_current(true).await?;
-                }
-
-                C::FeedListYankFeedOrCategory => {
-                    self.yank_feed_or_category()?;
-                    view_needs_update = true;
-                }
-
-                C::FeedListPasteFeedOrCategory(position) => {
-                    self.paste_feed_or_category(position)?;
                 }
 
                 C::Sort(SortArg::Feeds) => {

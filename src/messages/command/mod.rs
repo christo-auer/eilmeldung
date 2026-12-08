@@ -145,20 +145,6 @@ pub enum Command {
     FeedListRemoveEntityWithChildren,
 
     #[strum(
-        serialize = "yank",
-        message = "yank",
-        detailed_message = "yank the selected item (feed or category) for moving (feed list)"
-    )]
-    FeedListYankFeedOrCategory,
-
-    #[strum(
-        serialize = "paste",
-        message = "paste <paste position>",
-        detailed_message = "paste the yanked item before/after selected item (feed list)"
-    )]
-    FeedListPasteFeedOrCategory(PastePosition),
-
-    #[strum(
         serialize = "toggle",
         message = "toggle",
         detailed_message = "toggle selected item open/closed (feed list)"
@@ -670,6 +656,20 @@ pub enum Command {
     FeedListFeedChangeUrl(Option<Url>),
 
     #[strum(
+        serialize = "yank",
+        message = "yank",
+        detailed_message = "use `change yank` instead"
+    )]
+    FeedListYankFeedOrCategory,
+
+    #[strum(
+        serialize = "paste",
+        message = "paste <paste position>",
+        detailed_message = "use `change paste` instead"
+    )]
+    FeedListPasteFeedOrCategory(PastePosition),
+
+    #[strum(
         serialize = "_deprecated",
         message = "_deprecated",
         detailed_message = "deprecation warning for command"
@@ -724,6 +724,8 @@ impl Command {
                 | C::FeedListRenameEntity(..)
                 | C::FeedListTagChangeColor(..)
                 | C::FeedListFeedChangeUrl(..)
+                | C::FeedListYankFeedOrCategory
+                | C::FeedListPasteFeedOrCategory(..),
         )
     }
 }
@@ -772,13 +774,6 @@ impl Display for Command {
             C::FeedListCollapse(CollapseArg::Current) => write!(f, "collapse current category"),
             C::FeedListRemoveEntity => write!(f, "remove selected"),
             C::FeedListRemoveEntityWithChildren => write!(f, "remove selected and its children"),
-            C::FeedListYankFeedOrCategory => write!(f, "yank selected feed or category"),
-            C::FeedListPasteFeedOrCategory(position) => {
-                write!(
-                    f,
-                    "paste yanked feed or category {position} selected element"
-                )
-            }
             C::Change(ChangeArg::Color(Some(color))) => {
                 write!(f, "change color of selected tag to {}", color)
             }
@@ -786,6 +781,13 @@ impl Display for Command {
                 write!(f, "change url of selected feed to {url}")
             }
             C::Change(ChangeArg::Name(name)) => write!(f, "rename selected item to {name}"),
+            C::Change(ChangeArg::Yank) => write!(f, "yank selected feed or category"),
+            C::Change(ChangeArg::Paste(position)) => {
+                write!(
+                    f,
+                    "paste yanked feed or category {position} selected element"
+                )
+            }
             C::Show(ArticleScope::Marked) => write!(f, "show only marked"),
             C::Show(ArticleScope::Unread) => write!(f, "show only unread"),
             C::Show(ArticleScope::All) => write!(f, "show all"),
