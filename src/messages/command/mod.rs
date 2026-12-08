@@ -105,8 +105,8 @@ pub enum Command {
     // Panels
     #[strum(
         serialize = "focus",
-        message = "focus <panel>",
-        detailed_message = "focuses the given panel (all)"
+        message = "focus <panel-arg>",
+        detailed_message = "changes focus (next, prev, nextc, prevc, panel <panel>) (all)"
     )]
     Focus(FocusArg),
 
@@ -156,7 +156,7 @@ pub enum Command {
     #[strum(
         serialize = "expand",
         message = "expand [<article-scope>]",
-        detailed_message = "expand curent node or `all`, `unread` or `marked` (feed list)"
+        detailed_message = "expand current node or scope all/unread/marked (feed list)"
     )]
     FeedListExpand(ExpandArg),
 
@@ -423,14 +423,14 @@ pub enum Command {
     #[strum(
         serialize = "tagadd",
         message = "tagadd",
-        detailed_message = "use `add tag instead`"
+        detailed_message = "use `add tag` instead"
     )]
     TagAdd(String, Option<Color>),
 
     #[strum(
         serialize = "openenclosure",
         message = "openenclosure",
-        detailed_message = "use `open enclosure [<enclosure type>] instead`"
+        detailed_message = "use `open enclosure [<enclosure type>]` instead"
     )]
     ArticleOpenEnclosure,
 
@@ -458,7 +458,7 @@ pub enum Command {
     #[strum(
         serialize = "hintfollow",
         message = "hintfollow",
-        detailed_message = "use `open hint <url hint> instead`"
+        detailed_message = "use `open hint <url hint>` instead"
     )]
     ContentFollowHint,
 
@@ -507,21 +507,21 @@ pub enum Command {
     #[strum(
         serialize = "hintshare",
         message = "hintshare",
-        detailed_message = "use `share hint` instead"
+        detailed_message = "use `share <share-target> hint <hint>` instead"
     )]
     ContentShareHint(String, String),
 
     #[strum(
         serialize = "expandcategories",
         message = "expandcategories",
-        detailed_message = "use `expand` instead"
+        detailed_message = "use `expand scope <scope>` instead"
     )]
     FeedListExpandCategories(ArticleScope),
 
     #[strum(
         serialize = "collapseall",
         message = "collapseall",
-        detailed_message = "use `collapse` instead"
+        detailed_message = "use `collapse all` instead"
     )]
     FeedListCollapseAll,
 
