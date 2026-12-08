@@ -967,12 +967,9 @@ impl MessageReceiver for FeedList {
                     self.rename_current(name.to_owned()).await?;
                 }
 
-                C::FeedListRemoveEntity => {
-                    self.remove_current(false).await?;
-                }
-
-                C::FeedListRemoveEntityWithChildren => {
-                    self.remove_current(true).await?;
+                C::Remove(remove_arg) => {
+                    self.remove_current(matches!(remove_arg, RemoveArg::All))
+                        .await?;
                 }
 
                 C::Sort(SortArg::Feeds) => {

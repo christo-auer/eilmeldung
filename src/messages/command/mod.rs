@@ -16,6 +16,7 @@ mod parse;
 mod parse_error;
 mod paste_position;
 mod pipe_target;
+mod remove_arg;
 mod resize_arg;
 mod search_arg;
 mod sort_arg;
@@ -44,6 +45,7 @@ pub mod prelude {
     pub use super::parse_error::CommandParseError;
     pub use super::paste_position::PastePosition;
     pub use super::pipe_target::PipeTarget;
+    pub use super::remove_arg::RemoveArg;
     pub use super::resize_arg::ResizeArg;
     pub use super::search_arg::SearchArg;
     pub use super::sort_arg::SortArg;
@@ -135,14 +137,7 @@ pub enum Command {
         message = "remove",
         detailed_message = "remove the selected childless item (feed list)"
     )]
-    FeedListRemoveEntity,
-
-    #[strum(
-        serialize = "removeall",
-        message = "removeall",
-        detailed_message = "remove the selected item with children (feed list)"
-    )]
-    FeedListRemoveEntityWithChildren,
+    Remove(RemoveArg),
 
     #[strum(
         serialize = "toggle",
@@ -670,6 +665,13 @@ pub enum Command {
     FeedListPasteFeedOrCategory(PastePosition),
 
     #[strum(
+        serialize = "removeall",
+        message = "removeall",
+        detailed_message = "use `remove all` instead"
+    )]
+    FeedListRemoveEntityWithChildren,
+
+    #[strum(
         serialize = "_deprecated",
         message = "_deprecated",
         detailed_message = "deprecation warning for command"
@@ -725,7 +727,8 @@ impl Command {
                 | C::FeedListTagChangeColor(..)
                 | C::FeedListFeedChangeUrl(..)
                 | C::FeedListYankFeedOrCategory
-                | C::FeedListPasteFeedOrCategory(..),
+                | C::FeedListPasteFeedOrCategory(..)
+                | C::FeedListRemoveEntityWithChildren,
         )
     }
 }
@@ -772,8 +775,7 @@ impl Display for Command {
             }
             C::FeedListCollapse(CollapseArg::All) => write!(f, "collapse all categories"),
             C::FeedListCollapse(CollapseArg::Current) => write!(f, "collapse current category"),
-            C::FeedListRemoveEntity => write!(f, "remove selected"),
-            C::FeedListRemoveEntityWithChildren => write!(f, "remove selected and its children"),
+            C::Remove(remove_arg) => write!(f, "remove {remove_arg}"),
             C::Change(ChangeArg::Color(Some(color))) => {
                 write!(f, "change color of selected tag to {}", color)
             }
@@ -856,7 +858,7 @@ impl Command {
         match self {
             C::FeedListSync(..)
             | C::Add(..)
-            | C::FeedListRemoveEntity
+            | C::Remove(..)
             | C::FeedListRemoveEntityWithChildren
             | C::Change(..)
             | C::FeedListPasteFeedOrCategory(..)

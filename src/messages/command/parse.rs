@@ -240,6 +240,14 @@ impl Command {
                 C::Show(expect_from_next_word(&mut args).map_err(|_| E::ArticleScopeExpected)?)
             }
 
+            C::Remove(..) => C::Remove({
+                match args {
+                    None if eager => return Err(E::RemoveArgExpected),
+                    None => RemoveArg::Current,
+                    _ => expect_from_rest(args)?,
+                }
+            }),
+
             C::Search(..) => C::Search({
                 let args_before = args.to_owned();
                 let search_arg = expect_from_next_word(&mut args).ok();

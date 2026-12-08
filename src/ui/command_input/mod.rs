@@ -202,6 +202,9 @@ impl CommandInput {
             Err(E::ChangeArgExpected) => {
                 self.generate_help_content_enum::<ChangeArg>(&current_part, "Change")?
             }
+            Err(E::RemoveArgExpected) => {
+                self.generate_help_content_enum::<RemoveArg>(&current_part, "Remove")?
+            }
 
             Err(E::TagExpected) => self.generate_help_content_for_tag(&current_part).await?,
             Err(E::ArticleQueryExpected(..)) => {
