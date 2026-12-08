@@ -57,7 +57,6 @@ Other commands now use a more explicit argument syntax:
 | Previous syntax | Current syntax |
 | --- | --- |
 | `syncunread` | `sync unread` |
-| `opencomments [<scope>]` | `open comments [<scope>]` |
 | `focus feeds`, `focus articles`, `focus content` | `focus panel feeds`, `focus panel articles`, `focus panel content` |
 | `search <search-term>` in the feed list | `search feeds <search-term>` |
 | `filter <query>` | `filter by <query>` |
