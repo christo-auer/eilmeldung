@@ -943,7 +943,7 @@ impl AsyncOperation for FetchImageWithCache {
                         image.resize(
                             max_width.saturating_sub(shadow_width),
                             max_height.saturating_sub(shadow_width),
-                            imageops::FilterType::Nearest,
+                            imageops::FilterType::Lanczos3,
                         )
                     })
                     .await
