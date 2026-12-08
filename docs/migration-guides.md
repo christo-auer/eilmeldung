@@ -7,7 +7,46 @@ Here you can find migration guides for breaking changes.
 
 ## With 2.0.0
 
-- the following options are depcrecated
+- the following commands have been depcreated and replaced
+  - `feedadd`: use `add feed` instead
+  - `categoryadd`: use `add category` instead
+  - `tagadd`: use `add tag instead`
+  - `openenclosure`: use `open enclosure [<enclosure type>] instead`
+  - `sortreverse`: use `sort reverse` instead
+  - `sortclear`: use `sort clear` instead
+  - `sortfeeds`: use `sort feeds` instead
+  - `hintfollow`: use `open hint <url hint> instead`
+  - `filtersticky`: use `filter sticky <query>` instead
+  - `filterapply`: use `filter apply` instead
+  - `filterclear`: use `filter clear` instead
+  - `searcharticles`: use `search articles` instead
+  - `searchnext`: use `search next` instead
+  - `searchprev`: use `search prev` instead
+  - `hintshare`: use `share hint` instead
+  - `expandcategories`: use `expand` instead
+  - `collapseall`: use `collapse` instead
+  - `next`: use `focus next` instead
+  - `prev`: use `focus prev` instead
+  - `nextc`: use `focus nextc` instead
+  - `prevc`: use `focus prevc` instead
+  - `importopml`: use `opml import` instead
+  - `exportopml`: use `opml export` instead
+  - `up`: use `move up` instead
+  - `down`: use `move down` instead
+  - `pageup`: use `move pageup` instead
+  - `pagedown`: use `move pagedown` instead
+  - `gotofirst`: use `move first` instead
+  - `gotolast`: use `move last` instead
+  - `left`: use `move left` instead
+  - `right`: use `move right` instead
+  - `nextunread`: use `move nextunread` instead
+  - `rename`: use `change name` instead
+  - `tagchangecolor`: use `change color` instead
+  - `feedchangeurl`: use `change url` instead
+  - `yank`: use `change yank` instead
+  - `paste`: use `change paste` instead
+  - `removeall`: use `remove all` instead
+- the following options have been depcreated
   - `thumbnail_resize`
   - `content_preferred_type`
 
