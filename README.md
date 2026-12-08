@@ -41,16 +41,20 @@
 
 # Showreel
 
-<img width="891" height="560" alt="eilmeldung-scaled" src="https://github.com/user-attachments/assets/1ada3b6b-aa7f-4a94-9684-2590186075d1" />
+<video-player class="video-player">
+  <media-container>
+    <video src="https://github.com/user-attachments/assets/d9a17275-dfe1-4357-bc86-ce4bab030a29" autoplay muted playsinline></video>
+  </media-container>
+</video-player>
 
 This video demonstrates
 - basic (vim-like) navigation and reading
 - *zen* mode: just show content
-- opening an image link using `feh`
-- creating new tags and tagging an article
+- inline display of article images
+- tagging articles
 - *filtering* and *searching* article list by using article queries
-- *tagging* multiple articles by using an article query
-
+- *tagging* multiple articles based on the filter
+- 
 ---
 
 
