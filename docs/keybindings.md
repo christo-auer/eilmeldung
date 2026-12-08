@@ -132,6 +132,7 @@ This document provides a comprehensive reference of all default key bindings in 
 |-----|--------|
 | `o` | Open article in browser, mark as read, and jump to next unread    |
 | `O` | Open all unread articles in browser and mark all as read          |
+| `Ctrl-O` | Open link to comments (if available)                         |
 | `y` | Copy article URL to clipboard                                     |
 | `x` | Scrape full article content from the web                          |
 | `S` | Share article (opens command line with share targets)             |
