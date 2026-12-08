@@ -135,7 +135,7 @@ pub enum Command {
     #[strum(
         serialize = "remove",
         message = "remove",
-        detailed_message = "remove the selected childless item (feed list)"
+        detailed_message = "remove selected item (feed list)"
     )]
     Remove(RemoveArg),
 
