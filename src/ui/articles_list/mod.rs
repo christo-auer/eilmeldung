@@ -169,11 +169,6 @@ impl ArticlesList {
                 .collect::<Vec<(String, String)>>(),
 
             _ => {
-                tooltip(
-                    &self.message_sender,
-                    &*format!("no articles to {}", verb),
-                    TooltipFlavor::Warning,
-                )?;
                 return Ok(());
             }
         };
