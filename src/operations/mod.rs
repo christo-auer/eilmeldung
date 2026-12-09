@@ -1,6 +1,6 @@
 use std::{io::Cursor, process::Stdio, sync::Arc};
 
-use image::{DynamicImage, ImageReader, imageops};
+use image::{DynamicImage, GenericImageView, ImageReader, Pixel, imageops};
 use log::error;
 use news_flash::NewsFlash;
 use news_flash::models::{
@@ -900,7 +900,7 @@ impl AsyncOperation for FetchImageWithCache {
             shadow_width,
         } = *self;
 
-        let image: Arc<DynamicImage> = {
+        let mut image: Arc<DynamicImage> = {
             if let Some(image) = ctx.get_cached_image(url).await {
                 image
             } else {
@@ -954,22 +954,28 @@ impl AsyncOperation for FetchImageWithCache {
                     })?;
                 }
 
-                image = if !image.has_alpha() {
-                    // don't apply drop shadow if image contain an alpha channel
-                    spawn_blocking(move || {
-                        add_drop_shadow(&image, shadow_color, shadow_width, border_radius)
-                    })
-                    .await
-                    .map_err(|error| {
-                        color_eyre::eyre::eyre!("unable to add border to image: {error}")
-                    })?
-                } else {
-                    image
-                };
                 let image_arc = Arc::new(image);
                 ctx.set_cached_image(url, Arc::clone(&image_arc)).await;
+
                 image_arc
             }
+        };
+
+        // don't apply drop shadow if image contain an alpha channel or pixels with real
+        // transparency
+        image = if !image.has_alpha() || image.pixels().any(|pixel| pixel.2.alpha() < u8::MAX) {
+            spawn_blocking(move || {
+                Arc::new(add_drop_shadow(
+                    &image,
+                    shadow_color,
+                    shadow_width,
+                    border_radius,
+                ))
+            })
+            .await
+            .map_err(|error| color_eyre::eyre::eyre!("unable to add border to image: {error}"))?
+        } else {
+            image
         };
 
         Ok(Event::AsyncImageFetchFinished(
