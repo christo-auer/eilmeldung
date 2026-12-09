@@ -8,7 +8,7 @@
 ![GitHub Actions Workflow Status: Build Main](https://img.shields.io/github/actions/workflow/status/christo-auer/eilmeldung/build-main.yml?label=build)
 
 
-![Screenshot of eilmeldung](docs/images/heroshot.png) 
+![Screenshot of eilmeldung](docs/images/heroshot-drop-shadow.png) 
 
 ---
 
