@@ -963,7 +963,7 @@ impl AsyncOperation for FetchImageWithCache {
 
         // don't apply drop shadow if image contain an alpha channel or pixels with real
         // transparency
-        image = if !image.has_alpha() || image.pixels().any(|pixel| pixel.2.alpha() < u8::MAX) {
+        image = if !image.has_alpha() && !image.pixels().any(|pixel| pixel.2.alpha() < u8::MAX) {
             spawn_blocking(move || {
                 Arc::new(add_drop_shadow(
                     &image,
