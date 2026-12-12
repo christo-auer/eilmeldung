@@ -14,6 +14,7 @@ use crate::prelude::*;
     strum::EnumMessage,
     strum::EnumIter,
     strum::AsRefStr,
+    Hash,
 )]
 #[strum(
     parse_err_fn = panel_expected,

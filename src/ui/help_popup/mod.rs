@@ -46,17 +46,25 @@ impl<'a> HelpPopup<'a> {
     }
 
     fn on_key_event(&mut self, key_event: &KeyEvent) -> color_eyre::Result<TermEventForwarding> {
-        let command = self
-            .config
-            .input_config
-            .match_single_key_to_single_command(&Key::from(*key_event))
-            .cloned();
-
         match self.search_input_active {
-            true => self.on_key_event_search_input(key_event, command)?,
+            true => self.on_key_event_search_input(key_event)?,
             false if key_event.is_press() => {
-                if let Some(command) = command {
-                    self.on_key_event_modal(&command)?;
+                let key = &Key::from(*key_event);
+                if let Some(input_prompt_action) = self
+                    .config
+                    .input_config
+                    .input_prompt_mappings
+                    .get(key)
+                    .cloned()
+                {
+                    self.on_modal_input_prompt_action(&input_prompt_action)?;
+                } else if let Some(command) = self
+                    .config
+                    .input_config
+                    .match_single_key_to_single_command(key)
+                    .cloned()
+                {
+                    self.on_command_modal(&command)?;
                 }
             }
             _ => {}
@@ -65,7 +73,21 @@ impl<'a> HelpPopup<'a> {
         Ok(TermEventForwarding::Consumed)
     }
 
-    fn on_key_event_modal(&mut self, command: &Command) -> color_eyre::Result<()> {
+    fn on_modal_input_prompt_action(
+        &mut self,
+        input_prompt_action: &InputPromptAction,
+    ) -> Result<(), color_eyre::eyre::Error> {
+        match input_prompt_action {
+            InputPromptAction::Submit | InputPromptAction::Abort => self
+                .message_sender
+                .send(Message::Event(Event::Popup(PopupEvent::HideHelp)))?,
+            _ => {}
+        }
+
+        Ok(())
+    }
+
+    fn on_command_modal(&mut self, command: &Command) -> color_eyre::Result<()> {
         use Command as C;
 
         match command {
@@ -97,7 +119,7 @@ impl<'a> HelpPopup<'a> {
                 self.scroll_offset_x =
                     (self.scroll_offset_x.saturating_add(1)).clamp(0, self.contents.width() as u16)
             }
-            C::InputSearch => {
+            C::Search(SearchArg::Prompt) => {
                 if self.search_input.is_none() {
                     let mut text_area = TextArea::default();
                     text_area.set_placeholder_text("search term");
@@ -106,33 +128,32 @@ impl<'a> HelpPopup<'a> {
                 }
                 self.search_input_active = true;
             }
-            C::InputSubmit | C::InputAbort => {
-                self.message_sender
-                    .send(Message::Event(Event::Popup(PopupEvent::HideHelp)))?;
-            }
             _ => {}
         }
 
         Ok(())
     }
 
-    fn on_key_event_search_input(
-        &mut self,
-        key_event: &KeyEvent,
-        command: Option<Command>,
-    ) -> color_eyre::Result<()> {
+    fn on_key_event_search_input(&mut self, key_event: &KeyEvent) -> color_eyre::Result<()> {
         let Some(text_area) = self.search_input.as_mut() else {
             return Ok(());
         };
 
-        match command {
-            Some(Command::InputSubmit) if key_event.is_press() => self.search_input_active = false,
-            Some(Command::InputAbort) if key_event.is_press() => {
+        match self
+            .config
+            .input_config
+            .input_prompt_mappings
+            .get(&Key::from(*key_event))
+        {
+            Some(InputPromptAction::Submit) if key_event.is_press() => {
+                self.search_input_active = false
+            }
+            Some(InputPromptAction::Abort) if key_event.is_press() => {
                 self.search_input_active = false;
                 self.search_input = None;
             }
 
-            Some(Command::InputClear) if key_event.is_press() => {
+            Some(InputPromptAction::Clear) if key_event.is_press() => {
                 text_area.select_all();
                 text_area.delete_char();
             }
@@ -272,9 +293,17 @@ impl TermEventHandler for HelpPopup<'_> {
 impl<'a> MessageReceiver for HelpPopup<'a> {
     async fn process_message(&mut self, message: &Message) -> color_eyre::Result<()> {
         let mut redraw_required = false;
-        if let Message::Event(Event::ConfigReloaded(config)) = message {
-            self.config = Arc::clone(config);
-            redraw_required = true;
+
+        match message {
+            Message::Event(Event::ConfigReloaded(config)) => {
+                self.config = Arc::clone(config);
+                redraw_required = true;
+            }
+
+            Message::Command(command) if self.is_modal => {
+                self.on_command_modal(command)?;
+            }
+            _ => {}
         }
 
         if redraw_required {

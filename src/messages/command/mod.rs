@@ -74,34 +74,6 @@ pub enum Command {
     )]
     Move(MoveArg),
 
-    #[strum(
-        serialize = "_search",
-        message = "_search",
-        detailed_message = "open prompt to search"
-    )]
-    InputSearch,
-
-    #[strum(
-        serialize = "_abort",
-        message = "abort",
-        detailed_message = "abort current dialog"
-    )]
-    InputAbort,
-
-    #[strum(
-        serialize = "_submit",
-        message = "submit",
-        detailed_message = "submit current input"
-    )]
-    InputSubmit,
-
-    #[strum(
-        serialize = "_clear",
-        message = "clear",
-        detailed_message = "clear current input"
-    )]
-    InputClear,
-
     // Panels
     #[strum(
         serialize = "focus",
@@ -672,8 +644,8 @@ pub enum Command {
     FeedListRemoveEntityWithChildren,
 
     #[strum(
-        serialize = "_deprecated",
-        message = "_deprecated",
+        serialize = "deprecated",
+        message = "deprecated",
         detailed_message = "deprecation warning for command"
     )]
     Deprecated(Box<Command>),
@@ -685,6 +657,22 @@ impl Command {
             return (*target_panel == panel).then_some(command);
         }
         Some(self)
+    }
+
+    // true for commands  which are for internal use
+    pub fn is_internal(&self) -> bool {
+        use Command as C;
+        matches!(
+            self,
+            C::Deprecated(_)
+                | C::NoOperation
+                | C::Move(..)
+                | C::Focus(..)
+                | C::FeedListExpand(..)
+                | C::FeedListCollapse(..)
+                | C::CommandLineOpen(..)
+                | C::CommandConfirm(..)
+        )
     }
 
     pub fn is_deprecated(&self) -> bool {
@@ -749,10 +737,6 @@ impl Display for Command {
             C::Move(MoveArg::Left) => write!(f, "left"),
             C::Move(MoveArg::Right) => write!(f, "right"),
             C::Move(MoveArg::NextUnread) => write!(f, "select next unread"),
-            C::InputSearch => write!(f, "open find prompt"),
-            C::InputAbort => write!(f, "abort current input"),
-            C::InputSubmit => write!(f, "submit current input"),
-            C::InputClear => write!(f, "clear current input"),
             C::Focus(focus_arg) => write!(f, "focus {focus_arg}"),
             C::PanelResize(ResizeArg::Increase(amount)) => {
                 write!(f, "increase size of panel by {amount}")

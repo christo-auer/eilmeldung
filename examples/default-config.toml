@@ -187,11 +187,6 @@ timeout_millis = 5000
 "right"     = ["move right"]
 "j"         = ["move down"]
 "k"         = ["move up"]
-"enter"     = ["_submit"]
-"esc"       = ["_abort"]
-"C-g"       = ["_abort"]
-"C-u"       = ["_clear"]
-"space"     = ["toggle"]
 "C-f"       = ["move pagedown"]
 "C-b"       = ["move pageup"]
 "g g"       = ["move first"]
@@ -220,24 +215,12 @@ timeout_millis = 5000
 "r"         = ["read", "move nextunread"]
 "t"         = ["cmd tag"]
 "T"         = ["cmd untag"]
-"R"         = ["confirm in articles read %"]
-"0 r"       = ["confirm in articles read above"]
-"$ r"       = ["confirm in articles read below"]
 "M-r"       = ["cmd read"]
 "u"         = ["unread"]
-"U"         = ["confirm in articles unread %"]
-"0 u"       = ["confirm in articles unread above"]
-"$ u"       = ["confirm in articles unread below"]
 "M-u"       = ["cmd unread"]
 "m"         = ["mark"]
-"M"         = ["confirm in articles mark %"]
-"0 m"       = ["confirm in articles mark above"]
-"$ m"       = ["confirm in articles mark below"]
 "M-m"       = ["cmd mark"]
 "v"         = ["unmark"]
-"V"         = ["confirm in articles unmark %"]
-"0 v"       = ["confirm in articles unmark above"]
-"$ v"       = ["confirm in articles unmark below"]
 "M-v"       = ["cmd unmark"]
 "; ;"       = ["cmd open hint"]
 "; y"       = ["cmd share clipboard"]
@@ -293,7 +276,7 @@ timeout_millis = 5000
 "2"         = ["show unread"]
 "3"         = ["show marked"]
 "z"         = ["zen"]
-"/"         = ["_search"]
+"/"         = ["search prompt"]
 "n"         = ["search next"]
 "N"         = ["search prev"]
 "="         = ["cmd filter by"]
@@ -302,6 +285,13 @@ timeout_millis = 5000
 "\\"        = ["cmd sort by"]
 "| |"       = ["sort reverse"]
 "| r"       = ["sort clear"]
+"S"         = ["cmd share"]
+"e"         = ["open enclosure"]
+"E"         = ["cmd open enclosure"]
+"?"         = ["helpinput"]
+
+[input_config.feeds_mappings]
+"space"     = ["toggle"]
 "c w"       = ["cmd change name"]
 "c d"       = ["confirm remove current"]
 "c x"       = ["confirm remove all"]
@@ -314,10 +304,34 @@ timeout_millis = 5000
 "c P"       = ["change paste before"]
 "c c"       = ["cmd change color"]
 "c s"       = ["confirm sort feeds"]
-"S"         = ["cmd share"]
-"e"         = ["open enclosure"]
-"E"         = ["cmd open enclosure"]
-"?"         = ["helpinput"]
+
+[input_config.articles_mappings]
+"R"         = ["confirm read %"]
+"0 r"       = ["confirm read above"]
+"$ r"       = ["confirm read below"]
+"U"         = ["confirm unread %"]
+"0 u"       = ["confirm unread above"]
+"$ u"       = ["confirm unread below"]
+"M"         = ["confirm mark %"]
+"0 m"       = ["confirm mark above"]
+"$ m"       = ["confirm mark below"]
+"V"         = ["confirm unmark %"]
+"0 v"       = ["confirm unmark above"]
+"$ v"       = ["confirm unmark below"]
+
+[input_config.content_mappings]
+"J"         = ["in content move pagedown"]
+"K"         = ["in content move pageup"]
+
+[input_config.input_prompt_mappings]
+"enter"     = "submit"
+"esc"       = "abort"
+"C-g"       = "abort"
+"C-u"       = "clear"
+"tab"       = "complete"
+"backtab"   = "completeback"
+"up"        = "prev"
+"down"      = "next"
 
 [mouse_config]
 enable = true

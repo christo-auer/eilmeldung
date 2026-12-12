@@ -982,7 +982,7 @@ impl MessageReceiver for FeedList {
                     enforce_articles_selected = true;
                 }
 
-                C::InputSearch if handle_command => {
+                C::Search(SearchArg::Prompt) if handle_command => {
                     self.message_sender
                         .send(Message::Command(Command::CommandLineOpen(Some(
                             "search feeds".to_owned(),

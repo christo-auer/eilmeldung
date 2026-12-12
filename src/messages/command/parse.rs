@@ -637,10 +637,6 @@ mod tests {
             "clear path",
             "refresh",
             "refresh now",
-            "_search",
-            "_abort",
-            "_submit",
-            "_clear",
         ];
 
         let parse_results = Vec::from_iter(test_input.iter().map(|s| ParseResult {

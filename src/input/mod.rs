@@ -1,7 +1,9 @@
+mod input_prompt_action;
 mod key;
 mod mouse;
 
 pub mod prelude {
+    pub use super::input_prompt_action::InputPromptAction;
     pub use super::key::{Key, KeySequence};
     pub use super::mouse::MouseInput;
     pub use super::{InputCommandGenerator, input_reader};
@@ -9,9 +11,11 @@ pub mod prelude {
 }
 
 use crate::prelude::*;
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use indexmap::IndexMap;
 use log::{info, trace};
 use ratatui::crossterm::event::{self};
 use ratatui::text::{Line, Span, Text};
@@ -48,11 +52,18 @@ impl TermEventForwarding {
     }
 }
 
+struct Mapping {
+    keys: KeySequence,
+    panel: Option<Panel>,
+    commands: CommandSequence,
+}
+
 pub struct InputCommandGenerator {
     config: Arc<Config>,
     message_sender: UnboundedSender<Message>,
     key_sequence: KeySequence,
     last_input_instant: Instant,
+    input_mappings: Vec<Mapping>,
 }
 
 impl TermEventHandler for InputCommandGenerator {
@@ -73,6 +84,10 @@ impl TermEventHandler for InputCommandGenerator {
 impl MessageReceiver for InputCommandGenerator {
     async fn process_message(&mut self, message: &Message) -> color_eyre::Result<()> {
         match message {
+            Message::Event(Event::ApplicationStateChanged(new_state)) => {
+                self.update_key_mapping((*new_state).into());
+                Ok(())
+            }
             Message::Command(Command::HelpInput) => self.show_help_input(),
             Message::Event(Event::Tick) => self.process_key_event(None),
             Message::Event(Event::ConfigReloaded(config)) => {
@@ -127,13 +142,14 @@ impl InputCommandGenerator {
             message_sender,
             key_sequence: KeySequence::default(),
             last_input_instant: Instant::now(),
+            input_mappings: Default::default(),
         }
     }
 
     fn generate_input_help(
         &self,
         key_sequence: Option<&KeySequence>,
-        prefix_matches: &[(&KeySequence, &CommandSequence)],
+        mapping: &[&Mapping],
         timeout_ratio: f32,
     ) -> color_eyre::Result<()> {
         if let Some(key_sequence) = key_sequence
@@ -144,48 +160,63 @@ impl InputCommandGenerator {
 
         let key_seq_len = key_sequence.map(|ks| ks.keys.len()).unwrap_or(0);
 
-        let max_key_length = prefix_matches
+        let max_key_length = mapping
             .iter()
-            .map(|(ks, _)| ks.to_string().len().saturating_sub(key_seq_len))
+            .map(|Mapping { keys, .. }| keys.to_string().len().saturating_sub(key_seq_len))
             .max()
             .unwrap_or_default();
 
         let lines = Text::from(
-            prefix_matches
+            mapping
                 .iter()
-                .map(|(ks, cs)| {
-                    let mut keys_reduced = ks.keys.clone();
+                .map(
+                    |Mapping {
+                         keys,
+                         commands,
+                         panel,
+                     }| {
+                        let mut keys_reduced = keys.keys.clone();
 
-                    keys_reduced.drain(0..key_seq_len);
+                        keys_reduced.drain(0..key_seq_len);
 
-                    let key_entry = if keys_reduced.is_empty() {
-                        let throbber_set = VERTICAL_BLOCK;
-                        let len = throbber_set.symbols.len();
-                        let throbber = Throbber::default()
-                            .throbber_style(self.config.theme.header())
-                            .throbber_set(throbber_set)
-                            .use_type(throbber_widgets_tui::WhichUse::Spin);
-                        let mut throbber_state = ThrobberState::default();
-                        throbber_state.calc_step(len as i8);
-                        throbber_state
-                            .calc_step(-((len as f32 * timeout_ratio + 1.0).floor()) as i8);
-                        throbber.to_symbol_span(&throbber_state)
-                    } else {
-                        let keys = KeySequence { keys: keys_reduced }.to_string();
-                        Span::styled(keys, self.config.theme.header())
-                    };
+                        let key_entry = if keys_reduced.is_empty() {
+                            let throbber_set = VERTICAL_BLOCK;
+                            let len = throbber_set.symbols.len();
+                            let throbber = Throbber::default()
+                                .throbber_style(self.config.theme.header())
+                                .throbber_set(throbber_set)
+                                .use_type(throbber_widgets_tui::WhichUse::Spin);
+                            let mut throbber_state = ThrobberState::default();
+                            throbber_state.calc_step(len as i8);
+                            throbber_state
+                                .calc_step(-((len as f32 * timeout_ratio + 1.0).floor()) as i8);
+                            throbber.to_symbol_span(&throbber_state)
+                        } else {
+                            let keys = KeySequence { keys: keys_reduced }.to_string();
+                            Span::styled(keys, self.config.theme.header())
+                        };
 
-                    let filler = Span::styled(
-                        " ".repeat(max_key_length.saturating_sub(key_entry.width()) + 1),
-                        self.config.theme.header(),
-                    );
+                        let panel = Span::styled(
+                            panel
+                                .as_ref()
+                                .map(|panel| format!("({panel}) "))
+                                .unwrap_or_default(),
+                            self.config.theme.inactive(),
+                        );
 
-                    Line::from(vec![
-                        key_entry,
-                        filler,
-                        Span::styled(cs.to_string(), self.config.theme.paragraph()),
-                    ])
-                })
+                        let filler = Span::styled(
+                            " ".repeat(max_key_length.saturating_sub(key_entry.width()) + 1),
+                            self.config.theme.header(),
+                        );
+
+                        Line::from(vec![
+                            key_entry,
+                            filler,
+                            panel,
+                            Span::styled(commands.to_string(), self.config.theme.paragraph()),
+                        ])
+                    },
+                )
                 .collect::<Vec<Line<'_>>>(),
         );
 
@@ -210,18 +241,16 @@ impl InputCommandGenerator {
         let mut submit = false;
         let now = Instant::now();
 
-        let command = key.as_ref().and_then(|key| {
-            self.config
-                .input_config
-                .match_single_key_to_single_command(key)
-        });
+        let command = key
+            .as_ref()
+            .and_then(|key| self.config.input_config.input_prompt_mappings.get(key));
 
         match command {
-            Some(Command::InputAbort) => {
+            Some(InputPromptAction::Abort) => {
                 aborted = true;
                 self.last_input_instant = now;
             }
-            Some(Command::InputSubmit) => {
+            Some(InputPromptAction::Submit) => {
                 submit = true;
                 self.last_input_instant = now;
             }
@@ -241,13 +270,12 @@ impl InputCommandGenerator {
 
         // get key sequences which have a matching prefix
         let mut prefix_matches = self
-            .config
-            .input_config
-            .mappings
+            .input_mappings
             .iter()
-            .filter(|(other_key_sequence, _)| self.key_sequence.is_prefix_of(other_key_sequence))
+            .filter(|Mapping { keys, .. }| self.key_sequence.is_prefix_of(keys))
             .collect::<Vec<_>>();
-        prefix_matches.sort_by_key(|(ks, _)| ks.keys.len());
+
+        prefix_matches.sort_by_key(|Mapping { keys, .. }| keys.keys.len());
 
         if key.is_none() && !timeout && !self.key_sequence.keys.is_empty() {
             self.generate_input_help(Some(&self.key_sequence), &prefix_matches, timeout_ratio)?;
@@ -255,8 +283,13 @@ impl InputCommandGenerator {
         }
 
         if let Some(command_sequence) =
-            self.config.input_config.mappings.get(&self.key_sequence) // direct match
-                && (prefix_matches.len() == 1 || timeout || submit)
+            self.input_mappings
+                .iter()
+                .find_map(|Mapping { keys, commands, .. }| {
+                    // find a direct match
+                    (keys == &self.key_sequence).then_some(commands)
+                })
+            && (prefix_matches.len() == 1 || timeout || submit)
         {
             if command_sequence.commands.len() > 1 {
                 // create a batch of commands
@@ -301,15 +334,78 @@ impl InputCommandGenerator {
         Ok(())
     }
 
+    fn update_key_mapping(&mut self, panel: Panel) {
+        let panel_mappings = match panel {
+            Panel::FeedList => &self.config.input_config.feeds_mappings,
+            Panel::ArticleList => &self.config.input_config.articles_mappings,
+            Panel::ArticleContent => &self.config.input_config.content_mappings,
+        };
+
+        let mut mappings = self
+            .config
+            .input_config
+            .mappings
+            .iter()
+            .map(|(keys, commands)| (keys.to_owned(), (None, commands.to_owned())))
+            .collect::<HashMap<KeySequence, (Option<Panel>, CommandSequence)>>();
+
+        for (key_sequence, command_sequence) in panel_mappings {
+            mappings.insert(
+                key_sequence.clone(),
+                (Some(panel), command_sequence.clone()),
+            );
+        }
+
+        self.input_mappings = mappings
+            .into_iter()
+            .map(|(keys, (panel, commands))| Mapping {
+                keys,
+                panel,
+                commands,
+            })
+            .collect();
+    }
+
+    fn collect_panel_mappings(
+        target: &mut Vec<Mapping>,
+        source: &IndexMap<KeySequence, CommandSequence>,
+        panel: Option<Panel>,
+    ) {
+        for (keys, commands) in source.iter() {
+            target.push(Mapping {
+                keys: keys.to_owned(),
+                panel,
+                commands: commands.to_owned(),
+            });
+        }
+    }
+
     fn show_help_input(&self) -> Result<(), color_eyre::eyre::Error> {
+        let mut mappings = vec![];
+
+        Self::collect_panel_mappings(&mut mappings, &self.config.input_config.mappings, None);
+
+        Self::collect_panel_mappings(
+            &mut mappings,
+            &self.config.input_config.feeds_mappings,
+            Some(Panel::FeedList),
+        );
+
+        Self::collect_panel_mappings(
+            &mut mappings,
+            &self.config.input_config.articles_mappings,
+            Some(Panel::ArticleList),
+        );
+
+        Self::collect_panel_mappings(
+            &mut mappings,
+            &self.config.input_config.content_mappings,
+            Some(Panel::ArticleContent),
+        );
+
         self.generate_input_help(
             None,
-            &self
-                .config
-                .input_config
-                .mappings
-                .iter()
-                .collect::<Vec<(&KeySequence, &CommandSequence)>>(),
+            mappings.iter().collect::<Vec<&Mapping>>().as_slice(),
             0f32,
         )
     }

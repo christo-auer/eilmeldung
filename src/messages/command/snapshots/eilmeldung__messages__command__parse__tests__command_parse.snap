@@ -3545,40 +3545,4 @@ expression: parse_results
             ),
         ),
     },
-    ParseResult {
-        input: "_search",
-        eager: Ok(
-            InputSearch,
-        ),
-        lazy: Ok(
-            InputSearch,
-        ),
-    },
-    ParseResult {
-        input: "_abort",
-        eager: Ok(
-            InputAbort,
-        ),
-        lazy: Ok(
-            InputAbort,
-        ),
-    },
-    ParseResult {
-        input: "_submit",
-        eager: Ok(
-            InputSubmit,
-        ),
-        lazy: Ok(
-            InputSubmit,
-        ),
-    },
-    ParseResult {
-        input: "_clear",
-        eager: Ok(
-            InputClear,
-        ),
-        lazy: Ok(
-            InputClear,
-        ),
-    },
 ]

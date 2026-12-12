@@ -79,7 +79,8 @@
 - [Default Sort Order](#default-sort-order)
 - [Keyboard Input Configuration](#keyboard-input-configuration)
   - [General Keyboard Input Settings](#general-keyboard-input-settings)
-  - [Keybinding Customization](#keybinding-customization)
+  - [Global and Panel-Specific Key Bindings](#global-and-panel-specific-key-bindings)
+  - [Input Prompt Mappings](#input-prompt-mappings)
 - [Mouse Input Configuration](#mouse-input-configuration)
   - [General Mouse Input Settings](#general-mouse-input-settings)
   - [Mouse Input Customization](#mouse-input-customization)
@@ -331,13 +332,48 @@ Input configuration is defined in the `[input_config]` section.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `scroll_amount` | integer | `10` | Number of lines to scroll with page up/down |
-| `timeout_millis` | integer | `5000` | Timeout for multi-key sequences (milliseconds) |
-| `mappings` | table | See below | Key binding mappings |
+| `scroll_amount` | integer | `10` | Number of lines to scroll with page up/down. |
+| `timeout_millis` | integer | `5000` | Timeout for multi-key sequences in milliseconds. |
+| `mappings` | table | See below | Global key bindings available in all panels. |
+| `feeds_mappings` | table | See below | Key bindings active while the feed list is focused. |
+| `articles_mappings` | table | See below | Key bindings active while the article list is focused. |
+| `content_mappings` | table | See below | Key bindings active while article content is focused. |
+| `input_prompt_mappings` | table | See below | Single-key actions for text prompts, command input, help, and selection popups. |
 
-### Keybinding Customization
+### Global and Panel-Specific Key Bindings
 
-Key bindings are defined in the `[input_config.mappings]` section as key-value pairs. A (sequence of) key(s) is mapped onto an array of commands.
+Command mappings associate a key or key sequence with an array of commands. Mappings in `[input_config.mappings]` are global. The panel-specific tables add mappings for the currently focused panel:
+
+- `[input_config.feeds_mappings]`
+- `[input_config.articles_mappings]`
+- `[input_config.content_mappings]`
+
+If the same key sequence is defined globally and for the active panel, the panel-specific mapping takes precedence. Unspecified mappings retain their defaults. You therefore only need to add mappings you want to change.
+
+For example:
+
+```toml
+# Available in every panel
+[input_config.mappings]
+"?" = ["helpinput"]
+"g a" = ["focus panel articles"]
+
+# Available only while the feed list is focused
+[input_config.feeds_mappings]
+"space" = ["toggle"]
+"c f" = ["cmd add feed"]
+
+# Available only while the article list is focused
+[input_config.articles_mappings]
+"R" = ["confirm read %"]
+
+# Overrides the global J/K mappings in article content
+[input_config.content_mappings]
+"J" = ["in content move pagedown"]
+"K" = ["in content move pageup"]
+```
+
+Within a panel-specific mapping, commands execute in that panel's context, so an `in articles ...` or `in feeds ...` prefix is usually unnecessary.
 
 **Key Syntax:**
 - Single keys: `"a"`, `"j"`, `"k"`
@@ -379,7 +415,37 @@ Key bindings are defined in the `[input_config.mappings]` section as key-value p
 - function keys: `f1`, `f2`, `f3`, `f4`, `f5`, `f6`, `f7`, `f8`, `f9`, `f10`, `f11`, `f12`
 
 
-For a complete list of available commands, see the Commands section. For default keybindings, see the main page or execute the command `helpinput`.
+For a complete list of available commands, see the [Commands Reference](commands.md). For default keybindings, see the [Key Bindings Reference](keybindings.md) or execute the command `helpinput`.
+
+### Input Prompt Mappings
+
+`[input_config.input_prompt_mappings]` controls command input, text prompts, help dialogs, and selection popups. Unlike command mappings, each entry maps a **single key to one action string**, not a key sequence to an array of commands.
+
+These are the defaults:
+
+```toml
+[input_config.input_prompt_mappings]
+"enter" = "submit"
+"esc" = "abort"
+"C-g" = "abort"
+"C-u" = "clear"
+"tab" = "complete"
+"backtab" = "completeback"
+"up" = "prev"
+"down" = "next"
+```
+
+Unspecified keys retain their default actions.
+
+| Action | Description |
+|--------|-------------|
+| `submit` | Submit input, confirm a selection, or close the applicable dialog. |
+| `abort` | Cancel input or close the applicable dialog. |
+| `clear` | Clear the current text input. |
+| `complete` | Cycle command completion forward. |
+| `completeback` | Cycle command completion backward. |
+| `prev` | Select the previous command-history entry or previous popup item, depending on context. |
+| `next` | Select the next command-history entry or next popup item, depending on context. |
 
 ---
 

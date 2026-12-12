@@ -23,7 +23,7 @@ This document provides a comprehensive reference of all default key bindings in 
 - [Article Views](#article-views)
 - [Searching & Filtering](#searching--filtering)
 - [Sorting Articles](#sorting-articles)
-- [Command Line](#command-line)
+- [Command Line, Prompts, and Popups](#command-line-prompts-and-popups)
 - [Customizing Key Bindings](#customizing-key-bindings)
 - [Mouse Input](#mouse-input)
 
@@ -36,6 +36,8 @@ This document provides a comprehensive reference of all default key bindings in 
 | `?` | Show all available key bindings |
 
 **Tip:** Press `/` in the help dialog to filter and search for specific commands!
+
+Panel-specific bindings are marked with `(feeds)`, `(articles)`, or `(content)` in the help display. A binding for the active panel takes precedence over a global binding with the same key sequence.
 
 ---
 
@@ -77,17 +79,18 @@ This document provides a comprehensive reference of all default key bindings in 
 | `h` / `l`             | Move left (article → article list → feeds) / right (feeds → article list → article) |
 | `gg`                  | Go to first item                                                                    |
 | `G`                   | Go to last item                                                                     |
-| `space`               | Toggle category tree node (open/close)                                              |
+| `space`               | Toggle a feed-tree node while the feed list is focused                              |
 | `C-h`/`C-l`           | Navigate up/down in feed tree                                                       |
 | `Ctrl-f` / `Ctrl-b`   | Page down / page up                                                                 |
 | `Tab` / `Shift-Tab`   | Cycle through panels (forward / backward)                                           |
 | `g f` / `g a` / `g c` | Jump directly to feeds / articles / content panel                                   |
 | `C-j`                 | Move down in feeds list (from anywhere)                                             |
 | `C-k`                 | Move up in feeds list (from anywhere)                                               |
-| `J`                   | Move down in article content (from anywhere)                                          | 
-| `K`                   | Move up in article content (from anywhere)                                          | 
+| `J` / `K`             | Scroll article content down/up; when article content is focused, page down/up instead |
 | `M-j`                 | Move down in article list (from anywhere)                                             |
-| `M-k`                 | Move up in article list (from anywhere)                                             | 
+| `M-k`                 | Move up in article list (from anywhere)                                             |
+
+`J` and `K` have panel-specific behavior in article content. Their content-panel mappings override the global mappings and page through the article instead of scrolling it by a smaller amount.
 
 ---
 
@@ -153,9 +156,11 @@ This document provides a comprehensive reference of all default key bindings in 
 | `Alt-r` | Open command line to set read with query (e.g., `:read unread today`) |
 | `Alt-u` | Open command line to set unread status (e.g., `:unread marked`) |
 
-**Note**: These commands are context-dependent! In the article list, they act on the *current article* or *all articles* in the list. On the feed list/tree they act on the *current category/feed* or *all categories/feeds*.
+**Note**: Lowercase status and marking commands are context-dependent! In the article list, they act on the *current article*. On the feed list/tree they act on the *current category/feed*.
 
-**Note**: To mark all articles *above* (and including) the current article as read, press `0 r`; for all articles after (and including) `$ r`. This pattern also works for `u` (unread), `m` (mark), and `v` (unmark).
+**Panel scope**: The uppercase `R`, `U`, `M`, and `V` bulk-operation mappings, including the `0`/`$` above-and-below variants, are available while the article list is focused.
+
+To mark all articles *above* (and including) the current article as read, press `0 r`; for all articles after (and including) `$ r`. This pattern also works for `u` (unread), `m` (mark), and `v` (unmark).
 
 ---
 ## Marking Articles
@@ -253,7 +258,7 @@ The "codes" (letters in this case, see setting `hint_type`) before the icons are
 
 | Key | Action |
 |-----|--------|
-| `/` | Search articles (type query and press Enter) |
+| `/` | Open a search prompt for the current panel or dialog |
 | `n` / `N` | Jump to next / previous match |
 | `=` | Open command line to filter articles |
 | `+ +` | Apply current filter |
@@ -289,7 +294,7 @@ For complete sorting documentation, see [Commands](commands.md#sorting-articles)
 
 ## Feed List Management
 
-These start all with `c` for *change*.
+These bindings are available while the feed list is focused. They start with `c` for *change*.
 
 | Key   | Action                                                                               |
 | ----- | --------                                                                             |
@@ -305,20 +310,24 @@ These start all with `c` for *change*.
 | `c c` | Change color of selected tag                                                         |
 | `c s` | Sorts feeds alphabetically                                                           |
 
-## Command Line
+## Command Line, Prompts, and Popups
 
-| Key | Action |
-|-----|--------|
-| `:` | Open command line for advanced commands |
-| `Esc` or `Ctrl-g` | Cancel command input |
-| `Ctrl-u` | Clear command input |
-| `Tab`, `Backtab` | Trigger/cycle autocomplete and show help |
+Press `:` to open the command line. The following default controls are defined in `[input_config.input_prompt_mappings]`:
+
+| Key | Context | Action |
+|-----|---------|--------|
+| `Enter` | Prompts and selections | Submit input or accept the selection |
+| `Esc` or `Ctrl-g` | Prompts and dialogs | Cancel input or close the dialog |
+| `Ctrl-u` | Text input | Clear the current input |
+| `Up` / `Down` | Command line | Navigate command history |
+| `Up` / `Down` | Selection popups | Select the previous/next item |
+| `Tab` / `Backtab` | Command line | Trigger completion and cycle forward/backward |
 
 ---
 
 ## Customizing Key Bindings
 
-All key bindings can be customized in your configuration file. See the [Input Configuration](configuration.md#input-configuration) section for details on:
+All key bindings can be customized in your configuration file. See the [Input Configuration](configuration.md#keyboard-input-configuration) section for details on:
 
 - How to remap existing keys
 - How to create multi-key sequences (like `gg`)
