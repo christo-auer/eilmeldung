@@ -724,7 +724,7 @@ impl crate::messages::MessageReceiver for ArticlesList {
                     view_needs_update = true;
                 }
 
-                C::InputSearch if handle_command => {
+                C::Search(SearchArg::Prompt) if handle_command => {
                     self.message_sender
                         .send(Message::Command(C::CommandLineOpen(Some(
                             "search articles".to_owned(),

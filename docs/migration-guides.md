@@ -64,6 +64,55 @@ Other commands now use a more explicit argument syntax:
 
 See the [Commands Reference](commands.md) for the complete current syntax.
 
+### Keyboard Input Mappings
+
+The internal commands `_submit`, `_abort`, and `_clear` have been removed. Text input and popup behavior is now configured through `[input_config.input_prompt_mappings]`, whose values are action names rather than command arrays.
+
+Replace mappings such as:
+
+```toml
+[input_config.mappings]
+"enter" = ["_submit"]
+"esc" = ["_abort"]
+"C-g" = ["_abort"]
+"C-u" = ["_clear"]
+```
+
+with:
+
+```toml
+[input_config.input_prompt_mappings]
+"enter" = "submit"
+"esc" = "abort"
+"C-g" = "abort"
+"C-u" = "clear"
+```
+
+The complete default prompt configuration is:
+
+```toml
+[input_config.input_prompt_mappings]
+"enter" = "submit"
+"esc" = "abort"
+"C-g" = "abort"
+"C-u" = "clear"
+"tab" = "complete"
+"backtab" = "completeback"
+"up" = "prev"
+"down" = "next"
+```
+
+The `_search` command has also been removed. Replace it with the ordinary `search prompt` command:
+
+```toml
+[input_config.mappings]
+"/" = ["search prompt"]
+```
+
+Other custom mappings in `[input_config.mappings]` remain valid. The new `feeds_mappings`, `articles_mappings`, and `content_mappings` tables are optional and allow mappings to be restricted to one panel. Panel-specific mappings override global mappings with the same key sequence.
+
+The default bulk-operation mappings for the article list now live in `[input_config.articles_mappings]`, and feed-management mappings now live in `[input_config.feeds_mappings]`. Existing custom global mappings using commands such as `in articles read %` remain valid.
+
 ### Configuration options
 
 The following options have been deprecated:

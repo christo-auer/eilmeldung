@@ -25,6 +25,9 @@ there are **breaking changes** (see below!)
   - many commands have been consolidated into new commands `move`, `focus`, `add`, `change`, `open`, `share`, `search`, `filter`, `sort`, `expand`, `collapse`, `remove`, `sync`, and `opml` command families; 
   - What do you need to do? **Nothing** if you haven't defined any **custom keybindings**, `after_sync_commands` or `startup_commands`. Otherwise:
   - deprecated commands now display migration hints instead of executing their former action. See the [2.0.0 migration guide](docs/migration-guides.md#with-200) for the complete old-to-new command mapping.
+  - keyboard input can now be scoped to the feeds, articles, or content panel with `input_config.feeds_mappings`, `input_config.articles_mappings`, and `input_config.content_mappings`; panel-specific mappings override global mappings with the same key sequence.
+  - text-prompt, command-history, completion, and popup controls are now configured with `input_config.input_prompt_mappings`; the internal `_submit`, `_abort`, `_clear`, and `_search` commands have been removed (`_search` is replaced by `search prompt`).
+  - `J` and `K` now page down/up when article content is focused while retaining their global content-scrolling mappings elsewhere.
 - You won't believe this but the display style of links, urls and hints in articles was not configurable! I made up for this by introducing new style settings `link_*`
 - in order to make image fetching faster, *eilmeldung* uses an in-memory HTTP cache whose size you can set with `article_images_cache_size` (`512MiB` by default).
 - bugfix: 

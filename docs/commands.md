@@ -5,7 +5,7 @@
 - **Command line**: Press `:` to open the command line, then type a command and press Enter.
 - **Key bindings**: Commands are bound to key sequences; see the [Key Bindings Reference](keybindings.md).
 
-Commands may accept parameters such as scopes, queries, names, URLs, and colors. On the eilmeldung command line, press **Tab** to see autocomplete suggestions and usage hints.
+Commands may accept parameters such as scopes, queries, names, URLs, and colors. On the eilmeldung command line, press **Tab** to see autocomplete suggestions and usage hints. Some commands intended primarily for key bindings are hidden from autocomplete, but remain valid in mappings and are documented below.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ Commands may accept parameters such as scopes, queries, names, URLs, and colors.
 - [Article Actions](#article-actions)
 - [Opening and Sharing](#opening-and-sharing)
 - [Undo](#undo)
-- [Input-Related Commands](#input-related-commands)
+- [Prompt and Popup Controls](#prompt-and-popup-controls)
 
 ---
 
@@ -257,6 +257,7 @@ Examples:
 
 | Syntax | Description |
 |--------|-------------|
+| `search prompt` | Open a search prompt appropriate to the current context: feed search in the feed list, article search in the article list, or help search in the help dialog. |
 | `search articles <query>` | Search articles using an [Article Query](queries.md). |
 | `search feeds <search-term>` | Search feed-list items using a word, quoted phrase, or regular expression. |
 | `search next` | Jump to the next search match. |
@@ -434,13 +435,6 @@ Without an explicit open target, `share` shares the current article. Built-in sh
 - `mark` and `unmark`
 - `tag` and `untag`
 
-## Input-Related Commands
+## Prompt and Popup Controls
 
-These commands belong to text input, such as the command line or search input, and must be assigned to single keys:
-
-| Command | Syntax | Description |
-|---------|--------|-------------|
-| `_submit` | `_submit` | Submit the current input. |
-| `_abort` | `_abort` | Abort the current input. |
-| `_clear` | `_clear` | Clear the current input. |
-| `_search` | `_search` | Open find/search input. |
+Keyboard behavior for command input, text prompts, command history, completion, and selection popups is configured separately through [Input Prompt Mappings](configuration.md#input-prompt-mappings).
