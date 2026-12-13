@@ -406,6 +406,8 @@ info = "base0B"
 warning = "base0A"
 error = "base08"
 
+image_drop_shadow = "base0B"
+
 [theme.base16_light]
 background = "base00"
 foreground = "base07"
