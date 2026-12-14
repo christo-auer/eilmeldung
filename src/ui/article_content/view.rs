@@ -266,7 +266,11 @@ impl ArticleContentViewData {
                 .as_deref()
                 .unwrap_or("unknown title"),
         );
-        let feed_label = &loaded_article.feed().label;
+        let feed_label = loaded_article
+            .feed()
+            .as_ref()
+            .map(|feed| feed.label.as_str())
+            .unwrap_or("unknown feed");
 
         let mut status_icons = loaded_article
             .tags()

@@ -72,10 +72,7 @@ impl ArticleContentModelData {
             .await?
             .0
             .into_iter()
-            .find(|feed| feed.feed_id == article.feed_id)
-            .ok_or(color_eyre::eyre::eyre!(
-                "unable to find feed for article id"
-            ))?;
+            .find(|feed| feed.feed_id == article.feed_id);
 
         let enclosures = news_flash.get_enclosures(article_id).await?;
         let tags = news_flash.get_tags_of_article(article_id).await?;
@@ -308,7 +305,12 @@ impl ArticleContentModelData {
             .replace("{title}", article.title.as_deref().unwrap_or_default())
             .replace("{url}", article.url.as_deref().unwrap_or_default())
             .replace("{author}", article.author.as_deref().unwrap_or_default())
-            .replace("{feed}", &feed.label);
+            .replace(
+                "{feed}",
+                feed.as_ref()
+                    .map(|feed| feed.label.as_str())
+                    .unwrap_or("unknown feed"),
+            );
 
         let fat_article = body.fat_article().cloned();
 
