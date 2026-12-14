@@ -290,6 +290,15 @@ impl InputConfig {
 mod tests {
     use crate::config::{Config, input_config::InputConfig};
 
+    fn ixmap_debug_string<K, V>(ixmap: &mut indexmap::IndexMap<K, V>) -> String
+    where
+        K: std::fmt::Display + std::fmt::Debug,
+        V: std::fmt::Debug,
+    {
+        ixmap.sort_by_key(|k, _| format!("{}", k));
+        format!("{:#?}", ixmap)
+    }
+
     #[test]
     fn default_input_config_matches_default_config_toml() {
         let toml_str = include_str!("../../examples/default-config.toml");
@@ -304,8 +313,24 @@ mod tests {
         default_config.mappings.sort_by_key(|k, _| format!("{}", k));
 
         pretty_assertions::assert_eq!(
-            format!("{:#?}", config_from_toml.input_config.mappings),
-            format!("{:#?}", default_config.mappings),
+            ixmap_debug_string(&mut config_from_toml.input_config.mappings),
+            ixmap_debug_string(&mut default_config.mappings),
+        );
+        pretty_assertions::assert_eq!(
+            ixmap_debug_string(&mut config_from_toml.input_config.feeds_mappings),
+            ixmap_debug_string(&mut default_config.feeds_mappings),
+        );
+        pretty_assertions::assert_eq!(
+            ixmap_debug_string(&mut config_from_toml.input_config.articles_mappings),
+            ixmap_debug_string(&mut default_config.articles_mappings),
+        );
+        pretty_assertions::assert_eq!(
+            ixmap_debug_string(&mut config_from_toml.input_config.content_mappings),
+            ixmap_debug_string(&mut default_config.content_mappings),
+        );
+        pretty_assertions::assert_eq!(
+            ixmap_debug_string(&mut config_from_toml.input_config.input_prompt_mappings),
+            ixmap_debug_string(&mut default_config.input_prompt_mappings),
         );
     }
 }
