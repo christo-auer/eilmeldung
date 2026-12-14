@@ -350,7 +350,7 @@ impl Theme {
         }
     }
 
-    pub async fn validate(&mut self, config_dir: &Path) -> color_eyre::Result<()> {
+    pub async fn on_after_load(&mut self, config_dir: &Path) -> color_eyre::Result<()> {
         self.base16_theme_entries = Base16Theme::available_themes(config_dir, &self.base16_themes)?;
 
         let runtime_theme = self

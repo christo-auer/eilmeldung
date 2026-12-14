@@ -39,7 +39,7 @@ impl InputConfig {
             });
     }
 
-    pub async fn validate(&mut self) -> color_eyre::Result<()> {
+    pub fn on_after_load(&mut self) -> color_eyre::Result<()> {
         let default = Self::default();
         Self::override_mappings(&mut self.mappings, default.mappings, |command_seq| {
             command_seq.commands.is_empty()
