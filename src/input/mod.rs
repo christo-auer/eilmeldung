@@ -64,6 +64,7 @@ pub struct InputCommandGenerator {
     key_sequence: KeySequence,
     last_input_instant: Instant,
     input_mappings: Vec<Mapping>,
+    panel: Panel,
 }
 
 impl TermEventHandler for InputCommandGenerator {
@@ -85,13 +86,15 @@ impl MessageReceiver for InputCommandGenerator {
     async fn process_message(&mut self, message: &Message) -> color_eyre::Result<()> {
         match message {
             Message::Event(Event::ApplicationStateChanged(new_state)) => {
-                self.update_key_mapping((*new_state).into());
+                self.panel = (*new_state).into();
+                self.update_key_mapping();
                 Ok(())
             }
             Message::Command(Command::HelpInput) => self.show_help_input(),
             Message::Event(Event::Tick) => self.process_key_event(None),
             Message::Event(Event::ConfigReloaded(config)) => {
                 self.config = Arc::clone(config);
+                self.update_key_mapping();
                 Ok(())
             }
 
@@ -143,6 +146,7 @@ impl InputCommandGenerator {
             key_sequence: KeySequence::default(),
             last_input_instant: Instant::now(),
             input_mappings: Default::default(),
+            panel: Panel::FeedList,
         }
     }
 
@@ -334,8 +338,8 @@ impl InputCommandGenerator {
         Ok(())
     }
 
-    fn update_key_mapping(&mut self, panel: Panel) {
-        let panel_mappings = match panel {
+    fn update_key_mapping(&mut self) {
+        let panel_mappings = match self.panel {
             Panel::FeedList => &self.config.input_config.feeds_mappings,
             Panel::ArticleList => &self.config.input_config.articles_mappings,
             Panel::ArticleContent => &self.config.input_config.content_mappings,
@@ -352,7 +356,7 @@ impl InputCommandGenerator {
         for (key_sequence, command_sequence) in panel_mappings {
             mappings.insert(
                 key_sequence.clone(),
-                (Some(panel), command_sequence.clone()),
+                (Some(self.panel), command_sequence.clone()),
             );
         }
 
