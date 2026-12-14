@@ -212,3 +212,26 @@ impl InputConfig {
         })
     }
 }
+#[cfg(test)]
+mod tests {
+    use crate::config::{Config, input_config::InputConfig};
+
+    #[test]
+    fn default_input_config_matches_default_config_toml() {
+        let toml_str = include_str!("../../examples/default-config.toml");
+        let mut config_from_toml: Config =
+            toml::de::from_str(toml_str).expect("couldn't parse default-config.toml");
+        config_from_toml
+            .input_config
+            .mappings
+            .sort_by_key(|k, _| format!("{}", k));
+
+        let mut default_config = InputConfig::default();
+        default_config.mappings.sort_by_key(|k, _| format!("{}", k));
+
+        pretty_assertions::assert_eq!(
+            format!("{:#?}", config_from_toml.input_config.mappings),
+            format!("{:#?}", default_config.mappings),
+        );
+    }
+}

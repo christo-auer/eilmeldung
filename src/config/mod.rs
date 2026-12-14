@@ -379,3 +379,14 @@ impl Default for Config {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Config;
+
+    #[test]
+    fn example_config_is_valid() {
+        let toml = include_str!("../../examples/default-config.toml");
+        let _: Config = toml::de::from_str(toml).expect("couldn't parse default-config.toml");
+    }
+}

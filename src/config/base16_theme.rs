@@ -208,7 +208,7 @@ pub struct Base16Palette {
 }
 
 #[derive(Debug, serde::Deserialize, Clone, Copy)]
-#[serde(rename_all = "lowercase")]
+#[serde(try_from = "&str")]
 pub enum Base16Index {
     Base00,
     Base01,
@@ -226,6 +226,32 @@ pub enum Base16Index {
     Base0D,
     Base0E,
     Base0F,
+}
+
+impl TryFrom<&str> for Base16Index {
+    type Error = String;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        match value.to_lowercase().as_str() {
+            "base00" => Ok(Base16Index::Base00),
+            "base01" => Ok(Base16Index::Base01),
+            "base02" => Ok(Base16Index::Base02),
+            "base03" => Ok(Base16Index::Base03),
+            "base04" => Ok(Base16Index::Base04),
+            "base05" => Ok(Base16Index::Base05),
+            "base06" => Ok(Base16Index::Base06),
+            "base07" => Ok(Base16Index::Base07),
+            "base08" => Ok(Base16Index::Base08),
+            "base09" => Ok(Base16Index::Base09),
+            "base0a" => Ok(Base16Index::Base0A),
+            "base0b" => Ok(Base16Index::Base0B),
+            "base0c" => Ok(Base16Index::Base0C),
+            "base0d" => Ok(Base16Index::Base0D),
+            "base0e" => Ok(Base16Index::Base0E),
+            "base0f" => Ok(Base16Index::Base0F),
+            _ => Err(value.to_owned()),
+        }
+    }
 }
 
 impl std::ops::Index<Base16Index> for Base16Palette {

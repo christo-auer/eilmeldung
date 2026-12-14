@@ -72,3 +72,4 @@ claims = "0.8.0"
 rstest = "0.26.1"
 serde_assert = "0.8.0"
 insta = { version = "1.49.0" }
+pretty_assertions = "1.4.1"
