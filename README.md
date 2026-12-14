@@ -51,7 +51,6 @@ This video demonstrates
 - basic (vim-like) navigation and reading
 - *zen* mode: just show content
 - inline display of article images
-- tagging articles
 - *filtering* and *searching* article list by using article queries
 - *tagging* multiple articles based on the filter
 - 
