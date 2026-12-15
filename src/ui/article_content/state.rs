@@ -4,7 +4,7 @@ use news_flash::models::{Article, ArticleID, Enclosure, FatArticle, Feed, Tag, T
 #[getset(get = "pub(super)", get_mut = "pub(super)")]
 pub(super) struct LoadedArticle {
     pub(super) article: Article,
-    pub(super) feed: Feed,
+    pub(super) feed: Option<Feed>,
     pub(super) tags: Vec<Tag>,
     pub(super) enclosures: Vec<Enclosure>,
     pub(super) thumbnail_state: ThumbnailState,
