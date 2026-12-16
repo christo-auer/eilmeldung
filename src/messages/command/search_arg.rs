@@ -7,8 +7,14 @@ use crate::prelude::*;
 )]
 #[strum(serialize_all = "lowercase", parse_err_ty = CommandParseError, parse_err_fn=search_arg_expected)]
 pub enum SearchArg {
-    #[strum(message = "next", detailed_message = "search next element")]
     #[default]
+    #[strum(
+        message = "prompt",
+        detailed_message = "opens a search prompt (dependent on context)"
+    )]
+    Prompt,
+
+    #[strum(message = "next", detailed_message = "search next element")]
     Next,
 
     #[strum(
@@ -34,6 +40,7 @@ fn search_arg_expected(_: &str) -> CommandParseError {
 impl Display for SearchArg {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Prompt => Ok(()),
             Self::Articles(query) => write!(f, "articles by {}", query.query_string()),
             Self::Feeds(Some(search_term)) => write!(f, "feeds by {search_term}"),
             Self::Feeds(None) => write!(f, "feeds"),

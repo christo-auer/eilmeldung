@@ -27,7 +27,7 @@ impl MouseConfig {
         .get(&mouse_input)
     }
 
-    pub async fn validate(&mut self) -> color_eyre::Result<()> {
+    pub fn on_after_load(&mut self) -> color_eyre::Result<()> {
         let default = Self::default();
         Self::prepare_mapping(default.feeds_mappings, &mut self.feeds_mappings);
         Self::prepare_mapping(default.articles_mappings, &mut self.articles_mappings);

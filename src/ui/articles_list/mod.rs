@@ -169,11 +169,6 @@ impl ArticlesList {
                 .collect::<Vec<(String, String)>>(),
 
             _ => {
-                tooltip(
-                    &self.message_sender,
-                    &*format!("no articles to {}", verb),
-                    TooltipFlavor::Warning,
-                )?;
                 return Ok(());
             }
         };
@@ -729,7 +724,7 @@ impl crate::messages::MessageReceiver for ArticlesList {
                     view_needs_update = true;
                 }
 
-                C::InputSearch if handle_command => {
+                C::Search(SearchArg::Prompt) if handle_command => {
                     self.message_sender
                         .send(Message::Command(C::CommandLineOpen(Some(
                             "search articles".to_owned(),

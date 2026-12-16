@@ -105,7 +105,7 @@ impl ConfigFileManager {
     }
 
     pub async fn validate_config(&self, config: &mut Config) -> color_eyre::Result<()> {
-        config.validate(&self.config_dir).await
+        config.on_after_load(&self.config_dir).await
     }
 
     fn get_metadata(&self) -> (Option<u64>, Option<SystemTime>) {

@@ -3,7 +3,7 @@ use crate::prelude::*;
 use std::{str::FromStr, sync::Arc};
 
 use log::trace;
-use ratatui::{crossterm::event::Event as TermEvent, crossterm::event::KeyCode, layout::Flex};
+use ratatui::{crossterm::event::Event as TermEvent, layout::Flex};
 use ratatui_textarea::TextArea;
 use strum::{EnumMessage, IntoEnumIterator};
 use tokio::sync::mpsc::UnboundedSender;
@@ -542,7 +542,7 @@ impl CommandInput {
                 command
                     .as_ref()
                     .starts_with(self.completion_prefix.as_str())
-                    && !command.as_ref().starts_with("_") // exclude commands which start with _ (e.g., input commands)
+                    && !command.is_internal()
                     && !command.is_deprecated() // exclude deprecated
             })
             .collect::<Vec<Command>>();
@@ -577,9 +577,8 @@ impl CommandInput {
         };
 
         let targets = Command::iter()
-            .filter(|command| !command.is_deprecated())
+            .filter(|command| !command.is_deprecated() && !command.is_internal())
             .map(|target| target.as_ref().to_owned())
-            .filter(|command| !command.starts_with("_"))
             .collect::<Vec<String>>();
 
         self.completion_targets = Some(targets);
@@ -956,11 +955,9 @@ impl TermEventHandler for CommandInput {
             match (
                 key,
                 key_event.is_press(),
-                self.config
-                    .input_config
-                    .match_single_key_to_single_command(&key),
+                self.config.input_config.input_prompt_mappings.get(&key),
             ) {
-                (_, true, Some(Command::InputAbort)) => {
+                (_, true, Some(InputPromptAction::Abort)) => {
                     if self.help_dialog_open {
                         self.hide_help_dialog()?;
                     } else {
@@ -969,22 +966,23 @@ impl TermEventHandler for CommandInput {
                     }
                     self.preview_theme(self.runtime_theme_on_open.clone())?;
                 }
-                (_, true, Some(Command::InputSubmit)) => {
+                (_, true, Some(InputPromptAction::Submit)) => {
                     if self.help_dialog_open {
                         self.hide_help_dialog()?;
                     }
                     self.on_submit()?;
                 }
 
-                (_, true, Some(Command::InputClear)) => self.clear(""),
+                (_, true, Some(InputPromptAction::Clear)) => self.clear(""),
 
-                (Key::Just(KeyCode::Down), true, _) => self.on_history_next(),
-                (Key::Just(KeyCode::Up), true, _) => self.on_history_previous(),
-                (Key::Just(KeyCode::Tab), true, _) => {
+                (_, true, Some(InputPromptAction::Next)) => self.on_history_next(),
+                (_, true, Some(InputPromptAction::Prev)) => self.on_history_previous(),
+                (_, true, Some(InputPromptAction::Complete)) => {
                     self.update_command_help().await?;
                     self.on_complete(true);
                 }
-                (Key::Just(KeyCode::BackTab), true, _) | (Key::Shift(KeyCode::Tab), true, _) => {
+                // (Key::Just(KeyCode::BackTab), true, _) | (Key::Shift(KeyCode::Tab), true, _) => {
+                (_, true, Some(InputPromptAction::CompleteBack)) => {
                     self.update_command_help().await?;
                     self.on_complete(false);
                 }

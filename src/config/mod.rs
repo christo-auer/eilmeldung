@@ -246,9 +246,9 @@ macro_rules! deprecated {
 }
 
 impl Config {
-    pub async fn validate(&mut self, config_dir: &Path) -> color_eyre::Result<()> {
-        self.input_config.validate().await?;
-        self.mouse_config.validate().await?;
+    pub async fn on_after_load(&mut self, config_dir: &Path) -> color_eyre::Result<()> {
+        self.input_config.on_after_load()?;
+        self.mouse_config.on_after_load()?;
 
         if let Some(sync_interval) = self.sync_every_minutes
             && sync_interval == 0
@@ -258,8 +258,9 @@ impl Config {
             ));
         }
 
-        self.theme.validate(&config_dir.join("themes/")).await?;
-        self.input_config.validate().await?;
+        self.theme
+            .on_after_load(&config_dir.join("themes/"))
+            .await?;
 
         deprecated!(self.mouse_support);
         deprecated!(self.content_preferred_type);

@@ -46,7 +46,7 @@ If you're new to RSS, select **Local** as your provider - it stores everything o
 
 ## First Steps
 
-After setup, you'll want to add some feeds and organize them:
+While the feed list is focused, you can add feeds and organize them:
 
 ### Adding Feeds
 
@@ -107,7 +107,7 @@ eilmeldung has three main panels:
 
 ### Searching and Filtering
 
-- `/`: Search articles
+- `/`: Open a search prompt appropriate to the current panel
 - `=`: Filter articles by query
 - See [Article Queries](queries.md) for powerful query syntax
 
@@ -128,4 +128,4 @@ Now that you're set up, explore these topics:
 - Press `s` regularly to sync your feeds
 - Use `1`, `2`, `3` to quickly switch between all/unread/marked article views
 - Create tags and custom queries in your feed list for quick access to important articles
-- Customize your workflow with [custom key bindings](configuration.md#input-configuration)
+- Customize your workflow with [custom key bindings](configuration.md#keyboard-input-configuration)

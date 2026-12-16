@@ -140,32 +140,54 @@ impl<'a, T, M: SelectionPopupMapper<Item = T>> TermEventHandler for SelectionPop
 
         let mut redraw = true;
 
-        match self
-            .config
-            .input_config
-            .match_single_key_to_single_command(&Key::from(*key_event))
-        {
-            Some(Command::Move(MoveArg::Up(amount))) => {
-                for _ in 0..amount.unwrap_or(1) {
+        let key = &Key::from(*key_event);
+
+        if let Some(text_prompt_action) = self.config.input_config.input_prompt_mappings.get(key) {
+            match text_prompt_action {
+                InputPromptAction::Prev => {
                     self.list_state.select_previous();
                 }
-            }
-            Some(Command::Move(MoveArg::Down(amount))) => {
-                for _ in 0..amount.unwrap_or(1) {
+                InputPromptAction::Next => {
                     self.list_state.select_next();
                 }
+                InputPromptAction::Abort => self
+                    .message_sender
+                    .send(Message::Event(Event::Popup(PopupEvent::HideFeedSelection)))?,
+                InputPromptAction::Submit => self.on_submit()?,
+                _ => redraw = false,
             }
-            Some(Command::Move(MoveArg::PageDown)) => self
-                .list_state
-                .scroll_down_by(self.config.input_config.scroll_amount as u16),
-            Some(Command::Move(MoveArg::PageUp)) => self
-                .list_state
-                .scroll_up_by(self.config.input_config.scroll_amount as u16),
-            Some(Command::InputAbort) => self
-                .message_sender
-                .send(Message::Event(Event::Popup(PopupEvent::HideFeedSelection)))?,
-            Some(Command::InputSubmit) => self.on_submit()?,
-            _ => redraw = false,
+        } else {
+            match self
+                .config
+                .input_config
+                .match_single_key_to_single_command(key)
+            {
+                Some(Command::Move(MoveArg::Up(amount))) => {
+                    for _ in 0..amount.unwrap_or(1) {
+                        self.list_state.select_previous();
+                    }
+                }
+                Some(Command::Move(MoveArg::Down(amount))) => {
+                    for _ in 0..amount.unwrap_or(1) {
+                        self.list_state.select_next();
+                    }
+                }
+                Some(Command::Move(MoveArg::PageDown)) => {
+                    self.list_state
+                        .scroll_down_by(self.config.input_config.scroll_amount as u16);
+                }
+                Some(Command::Move(MoveArg::PageUp)) => {
+                    self.list_state
+                        .scroll_up_by(self.config.input_config.scroll_amount as u16);
+                }
+                Some(Command::Move(MoveArg::First)) => {
+                    self.list_state.select_first();
+                }
+                Some(Command::Move(MoveArg::Last)) => {
+                    self.list_state.select_last();
+                }
+                _ => redraw = false,
+            }
         }
 
         if redraw {
