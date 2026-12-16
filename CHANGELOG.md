@@ -1,6 +1,15 @@
 # Unreleased
 
-there are **breaking changes** (see below!)
+Exactly one year ago, on 16th of December, *eilmeldung* saw its first release 0.1.0. Since then, many users gave their feedback, many bugs have been fixed and features have been implemented. *eilmeldung* now not only on Linux and macOS but also on Windows and NetBSD.
+
+At this point, I want to thank the many users who contributed by raising issues and contributing to *eilmeldung*. In particular, I want to thank:
+
+- #cornservant for many, many contributions in code and ideas! Looking forward to further collaborating!
+- #jangernert for developing and maintaining the news-flash library on which *eilmeldung* is based! And for having an open ear to suggestions and for being so quick with responses!
+
+With this release come many new features and **breaking changes** (see below)! For the next year, we will focus more on bugfixing and refactoring the codebase ensure maintainability and a good user experience.
+
+Here is a summary of what's new:
 
 - *eilmeldung* now supports displaying images in the article! 
   - This was made possible by the awesome [limner crate](https://github.com/Sylviromi/limner) developed by @Sylviromi. Please also check out Sylviromi's terminal RSS reader [brochure](https://github.com/Sylviromi/brochure) and give it a star!
