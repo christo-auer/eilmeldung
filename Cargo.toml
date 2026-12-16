@@ -1,6 +1,6 @@
 [package]
 name = "eilmeldung"
-version = "1.10.1"
+version = "2.0.0"
 edition = "2024"
 description = "a feature-rich TUI RSS Reader based on the news-flash library"
 repository = "https://github.com/christo-auer/eilmeldung"

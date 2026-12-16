@@ -1,5 +1,7 @@
 # Unreleased
 
+# 2.0.0 - 2026-12-16
+
 Exactly one year ago, on 16th of December, *eilmeldung* saw its first release 0.1.0. Since then, many users gave their feedback, many bugs have been fixed and features have been implemented. *eilmeldung* now not only on Linux and macOS but also on Windows and NetBSD.
 
 At this point, I want to thank the many users who contributed by raising issues and contributing to *eilmeldung*. In particular, I want to thank:
