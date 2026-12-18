@@ -239,6 +239,7 @@ Have a look at [docs/configuration.md#theme-configuration] for more information 
 # Credits
 ## Mentions
 
+- [Christoph Langner's Blog linuxundich (German)](https://linuxundich.de/eilmeldung-terminal-rss-reader-newsboat/) featured *eilmeldung*'s release of version 2.0 with a comparison between *eilmeldung* and *newsboat*
 - [This Week in Rust 674 (21 OCT 2026)](https://this-week-in-rust.org/blog/2026/10/21/this-week-in-rust-674/) features  *eilmeldung* as *crate of the week*
 
 - [Orhun's Blog: 800 rust projects in 3 years](https://blog.orhun.dev/800-rust-projects/) (placed 21 based on a Mastodon analysis; very hondered to be on the same list as other such great and impressive rust projects!)
