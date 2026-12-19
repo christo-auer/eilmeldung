@@ -9,10 +9,7 @@ use news_flash::models::{
 };
 use ratatui::style::Color;
 use reqwest::Client;
-use tokio::sync::{
-    Mutex, OwnedSemaphorePermit, RwLock, RwLockReadGuard, RwLockWriteGuard, Semaphore,
-    mpsc::UnboundedSender,
-};
+use tokio::sync::{Mutex, OwnedSemaphorePermit, RwLock, Semaphore, mpsc::UnboundedSender};
 use tokio::task::spawn_blocking;
 
 use crate::{
@@ -25,7 +22,10 @@ use crate::{
     utils::prepare_command,
 };
 
+mod res;
+
 type Result<T> = std::result::Result<T, AsyncOperationError>;
+pub type ImageCache = mini_moka::sync::Cache<String, Arc<image::DynamicImage>>;
 
 pub trait AsyncOperation: Send + std::marker::Sync + 'static {
     fn start_event(&self) -> Event;
@@ -39,26 +39,14 @@ pub trait AsyncOperation: Send + std::marker::Sync + 'static {
 
 #[derive(Clone)]
 pub struct OperationContext {
+    message_sender: UnboundedSender<Message>,
     async_operation_mutex: Arc<Mutex<()>>,
 
     news_flash_lock: Arc<RwLock<NewsFlash>>,
     client_lock: Arc<RwLock<Client>>,
     client_get_request_semaphore: Arc<Semaphore>,
     undo_stack_lock: Arc<RwLock<Vec<UndoOperation>>>,
-    message_sender: UnboundedSender<Message>,
-
-    image_cache: Arc<RwLock<mini_moka::sync::Cache<String, Arc<image::DynamicImage>>>>,
-}
-
-pub struct OperationResources<'a> {
-    pub news_flash: RwLockReadGuard<'a, NewsFlash>,
-    pub client: RwLockReadGuard<'a, Client>,
-    pub undo_stack: RwLockWriteGuard<'a, Vec<UndoOperation>>,
-}
-
-pub struct OperationResourcesMut<'a> {
-    pub news_flash: RwLockWriteGuard<'a, NewsFlash>,
-    pub client: RwLockReadGuard<'a, Client>,
+    image_cache: Arc<RwLock<ImageCache>>,
 }
 
 impl OperationContext {
@@ -79,20 +67,6 @@ impl OperationContext {
             client_get_request_semaphore,
             undo_stack_lock,
             image_cache,
-        }
-    }
-    pub async fn lock(&self) -> OperationResources<'_> {
-        OperationResources {
-            news_flash: self.news_flash_lock.read().await,
-            client: self.client_lock.read().await,
-            undo_stack: self.undo_stack_lock.write().await,
-        }
-    }
-
-    pub async fn lock_mut(&self) -> OperationResourcesMut<'_> {
-        OperationResourcesMut {
-            news_flash: self.news_flash_lock.write().await,
-            client: self.client_lock.read().await,
         }
     }
 
@@ -131,16 +105,6 @@ impl OperationContext {
             }
         });
     }
-
-    pub async fn get_cached_image(&self, url: &str) -> Option<Arc<DynamicImage>> {
-        let cache = self.image_cache.read().await;
-        cache.get(&url.to_string())
-    }
-
-    pub async fn set_cached_image(&self, url: &str, image: Arc<DynamicImage>) {
-        let cache = self.image_cache.write().await;
-        cache.insert(url.to_owned(), image);
-    }
 }
 
 pub struct SetOffline(pub bool);
@@ -151,8 +115,8 @@ impl AsyncOperation for SetOffline {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        res.news_flash.set_offline(self.0, &res.client).await?;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        news_flash.set_offline(self.0, &client).await?;
         Ok(Event::AsyncSetOfflineFinished(self.0))
     }
 }
@@ -165,8 +129,8 @@ impl AsyncOperation for Sync {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        let new_articles = res.news_flash.sync(&res.client, Default::default()).await?;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        let new_articles = news_flash.sync(&client, Default::default()).await?;
         Ok(Event::AsyncSyncFinished(new_articles))
     }
 }
@@ -179,11 +143,8 @@ impl AsyncOperation for InitialSync {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        let new_articles = res
-            .news_flash
-            .initial_sync(&res.client, Default::default())
-            .await?;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        let new_articles = news_flash.initial_sync(&client, Default::default()).await?;
         Ok(Event::AsyncSyncUnreadFinished(new_articles))
     }
 }
@@ -196,10 +157,9 @@ impl AsyncOperation for FetchThumbnail {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        let thumbnail = res
-            .news_flash
-            .get_article_thumbnail(&self.0, None, &res.client)
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        let thumbnail = news_flash
+            .get_article_thumbnail(&self.0, None, &client)
             .await?;
         Ok(Event::AsyncArticleThumbnailFetchFinished(
             self.0.to_owned(),
@@ -216,18 +176,16 @@ impl AsyncOperation for FetchFatArticle {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         // Temporarily redirect stderr to suppress libxml xpath errors that would mess up the TUI
         let _stderr_redirect = crate::utils::prelude::StderrRedirect::new();
 
-        let fat_article = if let Ok(fat_article) = res.news_flash.get_fat_article(&self.0).await
+        let fat_article = if let Ok(fat_article) = news_flash.get_fat_article(&self.0).await
             && fat_article.scraped_content.is_some()
         {
             fat_article
         } else {
-            res.news_flash
-                .scrap_content_article(&self.0, &res.client)
-                .await?
+            news_flash.scrap_content_article(&self.0, &client).await?
         };
         Ok(Event::AsyncArticleFatFetchFinished(fat_article))
     }
@@ -241,9 +199,9 @@ impl AsyncOperation for ScrapeArticles {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        res.news_flash
-            .scrap_content_articles(self.0.to_owned(), &res.client)
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        news_flash
+            .scrap_content_articles(self.0.to_owned(), &client)
             .await?;
         Ok(Event::AsyncScrapeArticlesFinished(self.0.clone()))
     }
@@ -257,16 +215,17 @@ impl AsyncOperation for SetArticleStatus {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let mut res = ctx.lock().await;
+        let (news_flash, client, mut undo_stack) = ctx
+            .lock::<(&NewsFlash, &Client, &mut Vec<UndoOperation>)>()
+            .await;
         let Self(article_ids, read, undoable) = self;
 
-        res.news_flash
-            .set_article_read(article_ids, *read, &res.client)
+        news_flash
+            .set_article_read(article_ids, *read, &client)
             .await?;
 
         if *undoable {
-            res.undo_stack
-                .push(UndoOperation::ChangeRead(article_ids.clone(), *read));
+            undo_stack.push(UndoOperation::ChangeRead(article_ids.clone(), *read));
         }
 
         Ok(Event::AsyncArticlesSetReadFinished)
@@ -281,16 +240,17 @@ impl AsyncOperation for SetArticleMarked {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let mut res = ctx.lock().await;
+        let (news_flash, client, mut undo_stack) = ctx
+            .lock::<(&NewsFlash, &Client, &mut Vec<UndoOperation>)>()
+            .await;
         let Self(article_ids, marked, undoable) = self;
 
-        res.news_flash
-            .set_article_marked(article_ids, *marked, &res.client)
+        news_flash
+            .set_article_marked(article_ids, *marked, &client)
             .await?;
 
         if *undoable && !article_ids.is_empty() {
-            res.undo_stack
-                .push(UndoOperation::ChangeMarked(article_ids.clone(), *marked));
+            undo_stack.push(UndoOperation::ChangeMarked(article_ids.clone(), *marked));
         }
 
         Ok(Event::AsyncArticlesMarkFinished)
@@ -305,20 +265,19 @@ impl AsyncOperation for TagArticles {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let mut res = ctx.lock().await;
+        let (news_flash, client, mut undo_stack) = ctx
+            .lock::<(&NewsFlash, &Client, &mut Vec<UndoOperation>)>()
+            .await;
         let Self(article_ids, tag_id, undoable) = self;
 
         let mut tagged_articles = Vec::new();
         for article_id in article_ids {
-            res.news_flash
-                .tag_article(article_id, tag_id, &res.client)
-                .await?;
+            news_flash.tag_article(article_id, tag_id, &client).await?;
             tagged_articles.push(article_id.clone());
         }
 
         if *undoable && !tagged_articles.is_empty() {
-            res.undo_stack
-                .push(UndoOperation::AddTag(tagged_articles, tag_id.clone()));
+            undo_stack.push(UndoOperation::AddTag(tagged_articles, tag_id.clone()));
         }
 
         Ok(Event::AsyncArticleTagFinished)
@@ -333,20 +292,21 @@ impl AsyncOperation for UntagArticles {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let mut res = ctx.lock().await;
+        let (news_flash, client, mut undo_stack) = ctx
+            .lock::<(&NewsFlash, &Client, &mut Vec<UndoOperation>)>()
+            .await;
         let Self(article_ids, tag_id, undoable) = self;
 
         let mut untagged_articles: Vec<ArticleID> = Default::default();
         for article_id in article_ids {
-            res.news_flash
-                .untag_article(article_id, tag_id, &res.client)
+            news_flash
+                .untag_article(article_id, tag_id, &client)
                 .await?;
             untagged_articles.push(article_id.clone());
         }
 
         if *undoable && !untagged_articles.is_empty() {
-            res.undo_stack
-                .push(UndoOperation::RemoveTag(untagged_articles, tag_id.clone()));
+            undo_stack.push(UndoOperation::RemoveTag(untagged_articles, tag_id.clone()));
         }
 
         Ok(Event::AsyncArticleUntagFinished)
@@ -361,14 +321,13 @@ impl AsyncOperation for AddTag {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(tag_title, color) = self;
-        let tag = res
-            .news_flash
+        let tag = news_flash
             .add_tag(
                 tag_title.as_str(),
                 color.as_ref().map(ToString::to_string),
-                &res.client,
+                &client,
             )
             .await?;
         Ok(Event::AsyncTagAddFinished(tag))
@@ -383,8 +342,8 @@ impl AsyncOperation for RemoveTag {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        res.news_flash.remove_tag(&self.0, &res.client).await?;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        news_flash.remove_tag(&self.0, &client).await?;
         Ok(Event::AsyncTagRemoveFinished)
     }
 }
@@ -397,15 +356,14 @@ impl AsyncOperation for EditTag {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(tag_id, new_tag_title, color) = self;
-        let tag = res
-            .news_flash
+        let tag = news_flash
             .edit_tag(
                 tag_id,
                 new_tag_title.as_str(),
                 &color.as_ref().map(ToString::to_string),
-                &res.client,
+                &client,
             )
             .await?;
 
@@ -421,19 +379,19 @@ impl AsyncOperation for SetAllRead {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let mut res = ctx.lock().await;
+        let (news_flash, client, mut undo_stack) = ctx
+            .lock::<(&NewsFlash, &Client, &mut Vec<UndoOperation>)>()
+            .await;
 
-        let article_ids: Vec<ArticleID> = res
-            .news_flash
+        let article_ids: Vec<ArticleID> = news_flash
             .get_articles(ArticleFilter::all_unread())
             .await?
             .into_iter()
             .map(|article| article.article_id)
             .collect();
-        res.news_flash.set_all_read(&res.client).await?;
+        news_flash.set_all_read(&client).await?;
         if !article_ids.is_empty() {
-            res.undo_stack
-                .push(UndoOperation::ChangeRead(article_ids, Read::Read));
+            undo_stack.push(UndoOperation::ChangeRead(article_ids, Read::Read));
         }
 
         Ok(Event::AsyncSetAllReadFinished)
@@ -448,22 +406,20 @@ impl AsyncOperation for SetFeedRead {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let mut res = ctx.lock().await;
+        let (news_flash, client, mut undo_stack) = ctx
+            .lock::<(&NewsFlash, &Client, &mut Vec<UndoOperation>)>()
+            .await;
 
         let feed_id = self.0.clone();
-        let article_ids: Vec<ArticleID> = res
-            .news_flash
+        let article_ids: Vec<ArticleID> = news_flash
             .get_articles(ArticleFilter::feed_unread(&feed_id))
             .await?
             .into_iter()
             .map(|article| article.article_id)
             .collect();
-        res.news_flash
-            .set_feed_read(&[feed_id], &res.client)
-            .await?;
+        news_flash.set_feed_read(&[feed_id], &client).await?;
         if !article_ids.is_empty() {
-            res.undo_stack
-                .push(UndoOperation::ChangeRead(article_ids, Read::Read));
+            undo_stack.push(UndoOperation::ChangeRead(article_ids, Read::Read));
         }
 
         Ok(Event::AsyncFeedSetReadFinished)
@@ -478,22 +434,22 @@ impl AsyncOperation for SetCategoryRead {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let mut res = ctx.lock().await;
+        let (news_flash, client, mut undo_stack) = ctx
+            .lock::<(&NewsFlash, &Client, &mut Vec<UndoOperation>)>()
+            .await;
         let category_id = self.0.clone();
 
-        let article_ids: Vec<ArticleID> = res
-            .news_flash
+        let article_ids: Vec<ArticleID> = news_flash
             .get_articles(ArticleFilter::category_unread(&category_id))
             .await?
             .into_iter()
             .map(|article| article.article_id)
             .collect();
-        res.news_flash
-            .set_category_read(&[category_id], &res.client)
+        news_flash
+            .set_category_read(&[category_id], &client)
             .await?;
         if !article_ids.is_empty() {
-            res.undo_stack
-                .push(UndoOperation::ChangeRead(article_ids, Read::Read));
+            undo_stack.push(UndoOperation::ChangeRead(article_ids, Read::Read));
         }
 
         Ok(Event::AsyncCategorySetReadFinished)
@@ -508,20 +464,20 @@ impl AsyncOperation for SetTagRead {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let mut res = ctx.lock().await;
+        let (news_flash, client, mut undo_stack) = ctx
+            .lock::<(&NewsFlash, &Client, &mut Vec<UndoOperation>)>()
+            .await;
         let tag_id = self.0.clone();
 
-        let article_ids: Vec<ArticleID> = res
-            .news_flash
+        let article_ids: Vec<ArticleID> = news_flash
             .get_articles(ArticleFilter::tag_unread(&tag_id))
             .await?
             .into_iter()
             .map(|article| article.article_id)
             .collect();
-        res.news_flash.set_tag_read(&[tag_id], &res.client).await?;
+        news_flash.set_tag_read(&[tag_id], &client).await?;
         if !article_ids.is_empty() {
-            res.undo_stack
-                .push(UndoOperation::ChangeRead(article_ids, Read::Read));
+            undo_stack.push(UndoOperation::ChangeRead(article_ids, Read::Read));
         }
 
         Ok(Event::AsyncTagSetReadFinished)
@@ -536,11 +492,10 @@ impl AsyncOperation for AddFeed {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(url, title, category_id) = self;
-        let (feed, ..) = res
-            .news_flash
-            .add_feed(url, title.clone(), category_id.clone(), &res.client)
+        let (feed, ..) = news_flash
+            .add_feed(url, title.clone(), category_id.clone(), &client)
             .await?;
         Ok(Event::AsyncFeedAddFinished(feed))
     }
@@ -554,14 +509,14 @@ impl AsyncOperation for DiscoverFeeds {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        let semaphore = res.news_flash.get_semaphore();
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        let semaphore = news_flash.get_semaphore();
         let discover_result = news_flash::feed_parser::discover_and_parse_feed(
             &self.1,
             &FeedID::new(self.1.as_str()),
             None,
             semaphore,
-            &res.client,
+            &client,
         )
         .await?;
         Ok(Event::AsyncDiscoverFeedsFinished(
@@ -579,10 +534,9 @@ impl AsyncOperation for FetchFeed {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        let fetched = res
-            .news_flash
-            .fetch_feed(&self.0, &res.client, Default::default())
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        let fetched = news_flash
+            .fetch_feed(&self.0, &client, Default::default())
             .await?;
         Ok(Event::AsyncFeedFetchFinished(self.0.clone(), fetched))
     }
@@ -596,11 +550,10 @@ impl AsyncOperation for AddCategory {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(title, parent) = self;
-        let (category, ..) = res
-            .news_flash
-            .add_category(title, parent.as_ref(), &res.client)
+        let (category, ..) = news_flash
+            .add_category(title, parent.as_ref(), &client)
             .await?;
         Ok(Event::AsyncCategoryAddFinished(category))
     }
@@ -614,11 +567,10 @@ impl AsyncOperation for RenameFeed {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(feed_id, title) = self;
-        let feed = res
-            .news_flash
-            .rename_feed(feed_id, title.as_str(), &res.client)
+        let feed = news_flash
+            .rename_feed(feed_id, title.as_str(), &client)
             .await?;
         Ok(Event::AsyncRenameFeedFinished(feed))
     }
@@ -632,11 +584,10 @@ impl AsyncOperation for RenameCategory {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(category_id, title) = self;
-        let category = res
-            .news_flash
-            .rename_category(category_id, title.as_str(), &res.client)
+        let category = news_flash
+            .rename_category(category_id, title.as_str(), &client)
             .await?;
         Ok(Event::AsyncCategoryRenameFinished(category))
     }
@@ -650,10 +601,10 @@ impl AsyncOperation for RemoveCategory {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(category_id, remove_children) = self;
-        res.news_flash
-            .remove_category(category_id, *remove_children, &res.client)
+        news_flash
+            .remove_category(category_id, *remove_children, &client)
             .await?;
         Ok(Event::AsyncCategoryRemoveFinished)
     }
@@ -667,8 +618,8 @@ impl AsyncOperation for RemoveFeed {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        res.news_flash.remove_feed(&self.0, &res.client).await?;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        news_flash.remove_feed(&self.0, &client).await?;
         Ok(Event::AsyncFeedRemoveFinished)
     }
 }
@@ -681,11 +632,9 @@ impl AsyncOperation for EditFeedUrl {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(feed_id, new_url) = self;
-        res.news_flash
-            .edit_feed_url(feed_id, new_url, &res.client)
-            .await?;
+        news_flash.edit_feed_url(feed_id, new_url, &client).await?;
         Ok(Event::AsyncFeedUrlChangeFinished)
     }
 }
@@ -698,10 +647,10 @@ impl AsyncOperation for MoveFeed {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(from_feed_mapping, to_feed_mapping) = self;
-        res.news_flash
-            .move_feed(from_feed_mapping, to_feed_mapping, &res.client)
+        news_flash
+            .move_feed(from_feed_mapping, to_feed_mapping, &client)
             .await?;
         Ok(Event::AsyncFeedMoveFinished)
     }
@@ -715,8 +664,8 @@ impl AsyncOperation for MoveCategory {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
-        res.news_flash.move_category(&self.0, &res.client).await?;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
+        news_flash.move_category(&self.0, &client).await?;
         Ok(Event::AsyncCategoryMoveFinished)
     }
 }
@@ -729,10 +678,10 @@ impl AsyncOperation for ImportOpml {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self(opml, parse_all_feeds) = self;
-        res.news_flash
-            .import_opml(opml, *parse_all_feeds, &res.client)
+        news_flash
+            .import_opml(opml, *parse_all_feeds, &client)
             .await?;
         Ok(Event::AsyncImportOpml)
     }
@@ -746,8 +695,8 @@ impl AsyncOperation for Logout {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let mut res = ctx.lock_mut().await;
-        res.news_flash.logout(&res.client).await?;
+        let (mut news_flash, client) = ctx.lock::<(&mut NewsFlash, &Client)>().await;
+        news_flash.logout(&client).await?;
         Ok(Event::AsyncLogoutFinished)
     }
 }
@@ -766,7 +715,7 @@ impl AsyncOperation for Pipe {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (news_flash, client) = ctx.lock::<(&NewsFlash, &Client)>().await;
         let Self {
             article,
             fat_article,
@@ -784,8 +733,8 @@ impl AsyncOperation for Pipe {
                     Some(fat_article) => fat_article,
                     None => {
                         let _stderr_redirect = crate::utils::prelude::StderrRedirect::new();
-                        &res.news_flash
-                            .scrap_content_article(&article.article_id, &res.client)
+                        &news_flash
+                            .scrap_content_article(&article.article_id, &client)
                             .await?
                     }
                 };
@@ -890,7 +839,7 @@ impl AsyncOperation for FetchImageWithCache {
     }
 
     async fn call(&self, ctx: &OperationContext) -> Result<Event> {
-        let res = ctx.lock().await;
+        let (client, image_cache) = ctx.lock::<(&Client, &ImageCache)>().await;
         let Self {
             ref url,
             max_width,
@@ -901,11 +850,13 @@ impl AsyncOperation for FetchImageWithCache {
         } = *self;
 
         let mut image: Arc<DynamicImage> = {
-            if let Some(image) = ctx.get_cached_image(url).await {
+            if let Some(image) = image_cache.get(url) {
                 image
             } else {
+                drop(image_cache);
                 let _permit = ctx.acquire_client_permit().await?;
-                let response = res.client.get(url).send().await?;
+                let response = client.get(url).send().await?;
+                drop(client);
 
                 if !response.status().is_success() {
                     return Err(AsyncOperationError::ImageFetchError(
@@ -955,8 +906,8 @@ impl AsyncOperation for FetchImageWithCache {
                 }
 
                 let image_arc = Arc::new(image);
-                ctx.set_cached_image(url, Arc::clone(&image_arc)).await;
-
+                let image_cache = ctx.lock::<&ImageCache>().await;
+                image_cache.insert(url.clone(), Arc::clone(&image_arc));
                 image_arc
             }
         };
