@@ -82,6 +82,8 @@ pub fn to_search_term(
             Ok(SearchTerm::Word(search_term))
         }
 
+        token if token.is_also_word() => Ok(SearchTerm::Word(token.as_ref().into())),
+
         _ => Err(QueryParseError::SearchTermExpected(
             lexer.span().start,
             lexer.slice().to_owned(),
