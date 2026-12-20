@@ -1,0 +1,2950 @@
+---
+source: src/query/parse.rs
+expression: parse_results
+---
+[
+    ParseResult {
+        input: "*",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "*",
+                    query: [
+                        Id(
+                            True,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~*",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~*",
+                    query: [
+                        Not(
+                            True,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~~*",
+        result: Err(
+            KeyAfterNegationExpected(
+                1,
+                "~",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "false",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "false",
+                    query: [
+                        Id(
+                            False,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~false",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~false",
+                    query: [
+                        Not(
+                            False,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "read",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Read,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "read",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "unread",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Unread,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "unread",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~read",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Unread,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~read",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~unread",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Read,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~unread",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "marked",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: Some(
+                        Marked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "marked",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "unmarked",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: Some(
+                        Unmarked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "unmarked",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~marked",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: Some(
+                        Unmarked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~marked",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~unmarked",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: Some(
+                        Marked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~unmarked",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "flagged",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "flagged",
+                    query: [
+                        Id(
+                            Flagged,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~flagged",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~flagged",
+                    query: [
+                        Not(
+                            Flagged,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "tagged",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "tagged",
+                    query: [
+                        Id(
+                            Tagged,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~tagged",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~tagged",
+                    query: [
+                        Not(
+                            Tagged,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "newer:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: Some(
+                        ArticleBound {
+                            date: 2026-12-19T23:00:00Z,
+                            article_id: None,
+                        },
+                    ),
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "newer:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~newer:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: Some(
+                        ArticleBound {
+                            date: 2026-12-19T23:00:00Z,
+                            article_id: None,
+                        },
+                    ),
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~newer:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "older:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: Some(
+                        ArticleBound {
+                            date: 2026-12-19T23:00:00Z,
+                            article_id: None,
+                        },
+                    ),
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "older:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~older:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: Some(
+                        ArticleBound {
+                            date: 2026-12-19T23:00:00Z,
+                            article_id: None,
+                        },
+                    ),
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~older:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "newer:\"2026-12-20\" older:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: Some(
+                        ArticleBound {
+                            date: 2026-12-19T23:00:00Z,
+                            article_id: None,
+                        },
+                    ),
+                    older_than: Some(
+                        ArticleBound {
+                            date: 2026-12-19T23:00:00Z,
+                            article_id: None,
+                        },
+                    ),
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "newer:\"2026-12-20\" older:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "lastsync",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "lastsync",
+                    query: [
+                        Id(
+                            LastSync,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "syncedbefore:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: Some(
+                        2026-12-19T23:00:00Z,
+                    ),
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "syncedbefore:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~syncedbefore:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: Some(
+                        2026-12-19T23:00:00Z,
+                    ),
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~syncedbefore:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "syncedafter:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: Some(
+                        2026-12-19T23:00:00Z,
+                    ),
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "syncedafter:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~syncedafter:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: Some(
+                        2026-12-19T23:00:00Z,
+                    ),
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~syncedafter:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "syncedbefore:\"2026-12-20\" syncedafter:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: Some(
+                        2026-12-19T23:00:00Z,
+                    ),
+                    synced_after: Some(
+                        2026-12-19T23:00:00Z,
+                    ),
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "syncedbefore:\"2026-12-20\" syncedafter:\"2026-12-20\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "feed:example",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "feed:example",
+                    query: [
+                        Id(
+                            Feed(
+                                Word(
+                                    "example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "feed:\"Example\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "feed:\"Example\"",
+                    query: [
+                        Id(
+                            Feed(
+                                Verbatim(
+                                    "Example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "feed:/.*example.*/",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "feed:/.*example.*/",
+                    query: [
+                        Id(
+                            Feed(
+                                Regex(
+                                    Regex(
+                                        ".*example.*",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "category:example",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "category:example",
+                    query: [
+                        Id(
+                            Category(
+                                Word(
+                                    "example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "category:\"Example 123\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "category:\"Example 123\"",
+                    query: [
+                        Id(
+                            Category(
+                                Verbatim(
+                                    "Example 123",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "category:/.*example.*/",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "category:/.*example.*/",
+                    query: [
+                        Id(
+                            Category(
+                                Regex(
+                                    Regex(
+                                        ".*example.*",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "title:example",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "title:example",
+                    query: [
+                        Id(
+                            Title(
+                                Word(
+                                    "example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "title:\"Example 123\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "title:\"Example 123\"",
+                    query: [
+                        Id(
+                            Title(
+                                Verbatim(
+                                    "Example 123",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "title:/.*example.*/",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "title:/.*example.*/",
+                    query: [
+                        Id(
+                            Title(
+                                Regex(
+                                    Regex(
+                                        ".*example.*",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "author:example",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "author:example",
+                    query: [
+                        Id(
+                            Author(
+                                Word(
+                                    "example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "author:\"Example 123\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "author:\"Example 123\"",
+                    query: [
+                        Id(
+                            Author(
+                                Verbatim(
+                                    "Example 123",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "author:/.*example.*/",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "author:/.*example.*/",
+                    query: [
+                        Id(
+                            Author(
+                                Regex(
+                                    Regex(
+                                        ".*example.*",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "all:example",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "all:example",
+                    query: [
+                        Id(
+                            All(
+                                Word(
+                                    "example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "all:\"Example 123\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "all:\"Example 123\"",
+                    query: [
+                        Id(
+                            All(
+                                Verbatim(
+                                    "Example 123",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "all:/.*example.*/",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "all:/.*example.*/",
+                    query: [
+                        Id(
+                            All(
+                                Regex(
+                                    Regex(
+                                        ".*example.*",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "feedurl:example",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "feedurl:example",
+                    query: [
+                        Id(
+                            FeedUrl(
+                                Word(
+                                    "example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "feedurl:\"https://example.org\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "feedurl:\"https://example.org\"",
+                    query: [
+                        Id(
+                            FeedUrl(
+                                Verbatim(
+                                    "https://example.org",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "feedurl:/.*example.*/",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "feedurl:/.*example.*/",
+                    query: [
+                        Id(
+                            FeedUrl(
+                                Regex(
+                                    Regex(
+                                        ".*example.*",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "feedweburl:example",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "feedweburl:example",
+                    query: [
+                        Id(
+                            FeedWebUrl(
+                                Word(
+                                    "example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "feedweburl:\"https://example.org\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "feedweburl:\"https://example.org\"",
+                    query: [
+                        Id(
+                            FeedWebUrl(
+                                Verbatim(
+                                    "https://example.org",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "feedweburl:/.*example.*/",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "feedweburl:/.*example.*/",
+                    query: [
+                        Id(
+                            FeedWebUrl(
+                                Regex(
+                                    Regex(
+                                        ".*example.*",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "tag:#abc",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "tag:#abc",
+                    query: [
+                        Id(
+                            Tag(
+                                [
+                                    "abc",
+                                ],
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "tag:abc",
+        result: Err(
+            TagListExpected(
+                4,
+                "abc",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "#abc",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "#abc",
+                    query: [
+                        Id(
+                            Tag(
+                                [
+                                    "abc",
+                                ],
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~tag:abc",
+        result: Err(
+            TagListExpected(
+                5,
+                "abc",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "~#abc",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~#abc",
+                    query: [
+                        Not(
+                            Tag(
+                                [
+                                    "abc",
+                                ],
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "tag:#abc,#xyz,#uvw",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "tag:#abc,#xyz,#uvw",
+                    query: [
+                        Id(
+                            Tag(
+                                [
+                                    "abc",
+                                    "xyz",
+                                    "uvw",
+                                ],
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "#abc #uvw #xyz",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "#abc #uvw #xyz",
+                    query: [
+                        Id(
+                            Tag(
+                                [
+                                    "abc",
+                                ],
+                            ),
+                        ),
+                        Id(
+                            Tag(
+                                [
+                                    "uvw",
+                                ],
+                            ),
+                        ),
+                        Id(
+                            Tag(
+                                [
+                                    "xyz",
+                                ],
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "tag:#abc,#xyz #uvw #stu",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "tag:#abc,#xyz #uvw #stu",
+                    query: [
+                        Id(
+                            Tag(
+                                [
+                                    "abc",
+                                    "xyz",
+                                ],
+                            ),
+                        ),
+                        Id(
+                            Tag(
+                                [
+                                    "uvw",
+                                ],
+                            ),
+                        ),
+                        Id(
+                            Tag(
+                                [
+                                    "stu",
+                                ],
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "example",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "example",
+                    query: [
+                        Id(
+                            All(
+                                Word(
+                                    "example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "\"example\"",
+        result: Err(
+            KeyOrWordExpected(
+                0,
+                "\"example\"",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "/example/",
+        result: Err(
+            KeyOrWordExpected(
+                0,
+                "/example/",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "title:/",
+        result: Err(
+            SearchTermExpected(
+                6,
+                "/",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "title:\"",
+        result: Err(
+            SearchTermExpected(
+                6,
+                "\"",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "title:abc xyz",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "title:abc xyz",
+                    query: [
+                        Id(
+                            Title(
+                                Word(
+                                    "abc",
+                                ),
+                            ),
+                        ),
+                        Id(
+                            All(
+                                Word(
+                                    "xyz",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "marked flagged unread",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Unread,
+                    ),
+                    marked: Some(
+                        Marked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "marked flagged unread",
+                    query: [
+                        Id(
+                            Flagged,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~marked flagged ~unread",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Read,
+                    ),
+                    marked: Some(
+                        Unmarked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~marked flagged ~unread",
+                    query: [
+                        Id(
+                            Flagged,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "~marked flagged ~unread",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Read,
+                    ),
+                    marked: Some(
+                        Unmarked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "~marked flagged ~unread",
+                    query: [
+                        Id(
+                            Flagged,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "read ~read",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Read,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "read ~read",
+                    query: [
+                        Id(
+                            False,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "marked unmarked",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: Some(
+                        Marked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "marked unmarked",
+                    query: [
+                        Id(
+                            False,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "unmarked unmarked",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: Some(
+                        Unmarked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "unmarked unmarked",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "read read",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Read,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "read read",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "read ~unread",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Read,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "read ~unread",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "read unread read",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Read,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "read unread read",
+                    query: [
+                        Id(
+                            False,
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "title:example read marked newer:\"2026-12-20\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Read,
+                    ),
+                    marked: Some(
+                        Marked,
+                    ),
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: Some(
+                        ArticleBound {
+                            date: 2026-12-19T23:00:00Z,
+                            article_id: None,
+                        },
+                    ),
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "title:example read marked newer:\"2026-12-20\"",
+                    query: [
+                        Id(
+                            Title(
+                                Word(
+                                    "example",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "newer:\"2026-12-20\" newer:\"2026-12-21\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: Some(
+                        ArticleBound {
+                            date: 2026-12-20T23:00:00Z,
+                            article_id: None,
+                        },
+                    ),
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "newer:\"2026-12-20\" newer:\"2026-12-21\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "older:\"2026-12-20\" older:\"2026-12-21\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: Some(
+                        ArticleBound {
+                            date: 2026-12-20T23:00:00Z,
+                            article_id: None,
+                        },
+                    ),
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "older:\"2026-12-20\" older:\"2026-12-21\"",
+                    query: [],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "unread sort:\"<date\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Unread,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "unread sort:\"<date\"",
+                    query: [],
+                    sort_order: Some(
+                        SortOrder {
+                            order: [
+                                Date(
+                                    Ascending,
+                                ),
+                            ],
+                        },
+                    ),
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "unread sort:\"<date >feed\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Unread,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "unread sort:\"<date >feed\"",
+                    query: [],
+                    sort_order: Some(
+                        SortOrder {
+                            order: [
+                                Date(
+                                    Ascending,
+                                ),
+                                Feed(
+                                    Descending,
+                                ),
+                            ],
+                        },
+                    ),
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "unread sort:\"date feed\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: Some(
+                        Unread,
+                    ),
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "unread sort:\"date feed\"",
+                    query: [],
+                    sort_order: Some(
+                        SortOrder {
+                            order: [
+                                Date(
+                                    Ascending,
+                                ),
+                                Feed(
+                                    Ascending,
+                                ),
+                            ],
+                        },
+                    ),
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "sort:\"<date >feed <author\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "sort:\"<date >feed <author\"",
+                    query: [],
+                    sort_order: Some(
+                        SortOrder {
+                            order: [
+                                Date(
+                                    Ascending,
+                                ),
+                                Feed(
+                                    Descending,
+                                ),
+                                Author(
+                                    Ascending,
+                                ),
+                            ],
+                        },
+                    ),
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "title:unread",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "title:unread",
+                    query: [
+                        Id(
+                            Title(
+                                Word(
+                                    "unread",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "title:*",
+        result: Err(
+            SearchTermExpected(
+                6,
+                "*",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "title:#xyz",
+        result: Err(
+            SearchTermExpected(
+                6,
+                "#xyz",
+            ),
+        ),
+    },
+    ParseResult {
+        input: "title:\"unread\"",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "title:\"unread\"",
+                    query: [
+                        Id(
+                            Title(
+                                Verbatim(
+                                    "unread",
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "title:/(?i)unread/",
+        result: Ok(
+            AugmentedArticleFilter {
+                article_filter: ArticleFilter {
+                    limit: None,
+                    offset: None,
+                    order: NewestFirst,
+                    order_by: Published,
+                    unread: None,
+                    marked: None,
+                    feeds: None,
+                    feed_blacklist: None,
+                    categories: None,
+                    category_blacklist: None,
+                    tags: None,
+                    ids: None,
+                    newer_than: None,
+                    older_than: None,
+                    synced_before: None,
+                    synced_after: None,
+                    search_term: None,
+                },
+                article_query: ArticleQuery {
+                    query_string: "title:/(?i)unread/",
+                    query: [
+                        Id(
+                            Title(
+                                Regex(
+                                    Regex(
+                                        "(?i)unread",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ],
+                    sort_order: None,
+                },
+            },
+        ),
+    },
+    ParseResult {
+        input: "newer:unread",
+        result: Err(
+            TimeOrRelativeTimeExpected(
+                6,
+                "unread",
+            ),
+        ),
+    },
+]

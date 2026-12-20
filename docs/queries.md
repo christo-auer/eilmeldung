@@ -34,6 +34,8 @@ Query elements are **conjunctive** (AND-ed together), i.e., all specified condit
 
 | Key               | Syntax                     | Description                                                       | Example                     |
 | -----             | --------                   | -------------                                                     | ---------                   |
+| `*`               | `*`                        | Match all articles                                                | `*`                         |
+| `false`           | `false`                    | Match no articles                                                 | `false`                     |
 | `read`            | `read`                     | Match read articles                                               | `read`                      |
 | `unread`          | `unread`                   | Match unread articles                                             | `unread`                    |
 | `marked`          | `marked`                   | Match marked articles                                             | `marked`                    |

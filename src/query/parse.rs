@@ -83,6 +83,14 @@ pub enum QueryToken {
     #[strum(serialize = "*", message = "*", detailed_message = "matches all")]
     KeyTrue,
 
+    #[token("false", priority = 2)]
+    #[strum(
+        serialize = "false",
+        message = "false",
+        detailed_message = "matches none"
+    )]
+    KeyFalse,
+
     #[token("read", priority = 2)]
     #[strum(
         serialize = "read",
@@ -272,6 +280,20 @@ pub enum QueryToken {
     TagList,
 }
 
+impl QueryToken {
+    pub(super) fn is_also_word(&self) -> bool {
+        !matches!(
+            self,
+            Self::Negate
+                | Self::KeyTrue
+                | Self::TagList
+                | Self::Regex
+                | Self::QuotedString
+                | Self::Word
+        )
+    }
+}
+
 fn parse_query(
     query: &str,
     article_filter: &mut Option<&mut ArticleFilter>,
@@ -304,48 +326,60 @@ fn parse_query(
 
         if let Some(query_atom) = match token {
             T::KeyTrue => Some(QueryAtom::True),
+            T::KeyFalse => Some(QueryAtom::False),
 
-            T::KeyRead => match article_filter.as_mut() {
-                Some(article_filter) => {
-                    article_filter.unread = Some(if negate { Read::Unread } else { Read::Read });
-                    negate = false; // handled directly
-                    None
-                }
-                None => Some(QueryAtom::Read(Read::Read)),
-            },
-            T::KeyUnread => match article_filter.as_mut() {
-                Some(article_filter) => {
-                    article_filter.unread = Some(if negate { Read::Read } else { Read::Unread });
-                    negate = false; // handled directly
-                    None
-                }
-                None => Some(QueryAtom::Read(Read::Unread)),
-            },
-            T::KeyMarked => match article_filter.as_mut() {
-                Some(article_filter) => {
-                    article_filter.marked = Some(if negate {
-                        Marked::Unmarked
-                    } else {
-                        Marked::Marked
-                    });
-                    negate = false; // handled directly
-                    None
-                }
+            key @ (T::KeyRead | T::KeyUnread) => {
+                let predicate = match key {
+                    T::KeyRead => Read::Read,
+                    T::KeyUnread => Read::Unread,
+                    _ => unreachable!(),
+                };
+                let predicate = if negate {
+                    predicate.invert()
+                } else {
+                    predicate
+                };
 
-                None => Some(QueryAtom::Marked(Marked::Marked)),
-            },
-            T::KeyUnmarked => match article_filter.as_mut() {
-                Some(article_filter) => {
-                    article_filter.marked = Some(if negate {
-                        Marked::Marked
-                    } else {
-                        Marked::Unmarked
-                    });
-                    negate = false; // handled directly
-                    None
+                match article_filter.as_mut() {
+                    Some(article_filter) => {
+                        negate = false; // handled directly
+                        if article_filter.unread.is_some_and(|p| p != predicate) {
+                            // always false
+                            Some(QueryAtom::False)
+                        } else {
+                            article_filter.unread = Some(predicate);
+                            None
+                        }
+                    }
+                    None => Some(QueryAtom::Read(predicate)),
                 }
-                None => Some(QueryAtom::Marked(Marked::Unmarked)),
-            },
+            }
+            key @ (T::KeyMarked | T::KeyUnmarked) => {
+                let predicate = match key {
+                    T::KeyMarked => Marked::Marked,
+                    T::KeyUnmarked => Marked::Unmarked,
+                    _ => unreachable!(),
+                };
+                let predicate = if negate {
+                    predicate.invert()
+                } else {
+                    predicate
+                };
+
+                match article_filter.as_mut() {
+                    Some(article_filter) => {
+                        negate = false; // handled directly
+                        if article_filter.marked.is_some_and(|p| p != predicate) {
+                            Some(QueryAtom::False)
+                        } else {
+                            article_filter.marked = Some(predicate);
+                            None
+                        }
+                    }
+
+                    None => Some(QueryAtom::Marked(predicate)),
+                }
+            }
             T::KeyTagged => Some(QueryAtom::Tagged),
             T::KeyLastSync => Some(QueryAtom::LastSync),
             T::KeyFlagged => Some(QueryAtom::Flagged),
@@ -567,4 +601,116 @@ fn parse_query(
 pub fn strip_first_and_last(s: &mut String) {
     s.remove(0);
     s.remove(s.len() - 1);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::str::FromStr;
+
+    use crate::query::{AugmentedArticleFilter, parse::QueryParseError};
+
+    #[derive(Debug)]
+    #[allow(dead_code)]
+    struct ParseResult<'a> {
+        input: &'a str,
+        result: Result<AugmentedArticleFilter, QueryParseError>,
+    }
+
+    #[test]
+    fn test_query_parse() {
+        let test_input = [
+            "*",
+            "~*",
+            "~~*",
+            "false",
+            "~false",
+            "read",
+            "unread",
+            "~read",
+            "~unread",
+            "marked",
+            "unmarked",
+            "~marked",
+            "~unmarked",
+            "flagged",
+            "~flagged",
+            "tagged",
+            "~tagged",
+            "newer:\"2026-12-20\"",
+            "~newer:\"2026-12-20\"",
+            "older:\"2026-12-20\"",
+            "~older:\"2026-12-20\"",
+            "newer:\"2026-12-20\" older:\"2026-12-20\"",
+            "lastsync",
+            "syncedbefore:\"2026-12-20\"",
+            "~syncedbefore:\"2026-12-20\"",
+            "syncedafter:\"2026-12-20\"",
+            "~syncedafter:\"2026-12-20\"",
+            "syncedbefore:\"2026-12-20\" syncedafter:\"2026-12-20\"",
+            "feed:example",
+            "feed:\"Example\"",
+            "feed:/.*example.*/",
+            "category:example",
+            "category:\"Example 123\"",
+            "category:/.*example.*/",
+            "title:example",
+            "title:\"Example 123\"",
+            "title:/.*example.*/",
+            "author:example",
+            "author:\"Example 123\"",
+            "author:/.*example.*/",
+            "all:example",
+            "all:\"Example 123\"",
+            "all:/.*example.*/",
+            "feedurl:example",
+            "feedurl:\"https://example.org\"",
+            "feedurl:/.*example.*/",
+            "feedweburl:example",
+            "feedweburl:\"https://example.org\"",
+            "feedweburl:/.*example.*/",
+            "tag:#abc",
+            "tag:abc",
+            "#abc",
+            "~tag:abc",
+            "~#abc",
+            "tag:#abc,#xyz,#uvw",
+            "#abc #uvw #xyz",
+            "tag:#abc,#xyz #uvw #stu",
+            "example",
+            "\"example\"",
+            "/example/",
+            "title:/",
+            "title:\"",
+            "title:abc xyz",
+            "marked flagged unread",
+            "~marked flagged ~unread",
+            "~marked flagged ~unread",
+            "read ~read",        // eff. false
+            "marked unmarked",   // eff. false
+            "unmarked unmarked", // idempotent
+            "read read",         // idempotent
+            "read ~unread",      // eff. idempotent
+            "read unread read",  // eff. false
+            "title:example read marked newer:\"2026-12-20\"",
+            "newer:\"2026-12-20\" newer:\"2026-12-21\"", // newer wins
+            "older:\"2026-12-20\" older:\"2026-12-21\"", // older wins
+            "unread sort:\"<date\"",
+            "unread sort:\"<date >feed\"",
+            "unread sort:\"date feed\"",
+            "sort:\"<date >feed <author\"",
+            "title:unread",       // key as search term (allowed)
+            "title:*",            // true as search term (not allowed)
+            "title:#xyz",         // tag as search term (not allowed)
+            "title:\"unread\"",   // key as search term (allowed)
+            "title:/(?i)unread/", // regex
+            "newer:unread",
+        ];
+
+        let parse_results = Vec::from_iter(test_input.iter().map(|s| ParseResult {
+            input: s,
+            result: AugmentedArticleFilter::from_str(s),
+        }));
+
+        insta::assert_debug_snapshot!(parse_results);
+    }
 }

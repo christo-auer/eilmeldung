@@ -21,6 +21,7 @@ use news_flash::models::{
 #[derive(Clone, Debug)]
 pub(super) enum QueryAtom {
     True,
+    False,
     Read(Read),
     Marked(Marked),
     Feed(SearchTerm),
@@ -144,6 +145,7 @@ impl QueryAtom {
         use QueryAtom as A;
         match self {
             A::True => true,
+            A::False => false,
             A::Read(read) => article.unread == *read,
             A::Marked(marked) => article.marked == *marked,
 
