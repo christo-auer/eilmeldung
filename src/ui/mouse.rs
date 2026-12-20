@@ -164,7 +164,7 @@ impl TermEventHandler for MouseInputHandler {
                     Panel::ArticleList => {
                         if let Some(row_offset) = self.panel_areas.article_row_offset(row) {
                             self.message_sender
-                                .send(Message::Event(Event::MouseArticleSelect(row_offset)))?;
+                                .send(Message::Event(Event::MouseArticleSelect(col, row_offset)))?;
                         }
                     }
                     Panel::FeedList => {

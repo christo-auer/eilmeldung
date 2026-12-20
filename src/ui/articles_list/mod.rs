@@ -1,3 +1,4 @@
+mod cards;
 mod model;
 mod view;
 
@@ -21,6 +22,7 @@ pub struct ArticlesList {
 
     message_sender: UnboundedSender<Message>,
 
+    view: ArticleListView,
     view_data: ArticleListViewData<'static>,
     filter_state: FilterState,
     model_data: ArticleListModelData,
@@ -39,6 +41,7 @@ impl ArticlesList {
             config: config.clone(),
             message_sender,
 
+            view: config.article_list_view,
             view_data: ArticleListViewData::default(),
             filter_state: FilterState::new(config.article_scope),
 
@@ -232,6 +235,36 @@ impl ArticlesList {
         )?;
 
         Ok(())
+    }
+
+    /// In card view: index of the article a move leads to, if the move depends on the grid.
+    fn card_move_target(&self, move_arg: &MoveArg) -> Option<usize> {
+        if self.view != ArticleListView::Cards {
+            return None;
+        }
+
+        self.view_data.cards().grid()?.move_target(
+            move_arg,
+            self.view_data.get_table_state().selected().unwrap_or(0),
+            self.model_data.articles().len(),
+        )
+    }
+
+    /// Thumbnails for cards arrive (or fail) asynchronously. Returns true if a card changed.
+    fn on_thumbnail_event(&mut self, event: &Event) -> bool {
+        let cards = self.view_data.cards_mut();
+        match event {
+            Event::AsyncArticleThumbnailFetchFinished(article_id, thumbnail) => {
+                cards.on_thumbnail_fetch_finished(article_id, thumbnail.as_ref())
+            }
+            Event::AsyncOperationFailed(_, reason) => match reason.as_ref() {
+                Event::AsyncArticleThumbnailFetch(article_id) => {
+                    cards.on_thumbnail_fetch_finished(article_id, None)
+                }
+                _ => false,
+            },
+            _ => false,
+        }
     }
 
     pub(super) fn get_current_article(&self) -> Option<Article> {
@@ -595,6 +628,13 @@ impl crate::messages::MessageReceiver for ArticlesList {
             return Ok(());
         }
 
+        if let Message::Event(event) = message
+            && self.on_thumbnail_event(event)
+        {
+            self.message_sender
+                .send(Message::Command(Command::Redraw))?;
+        }
+
         let mut current_article = self.get_current_article().map(|article| article.article_id);
         let mut model_needs_update = false;
         let mut view_needs_update = false;
@@ -620,6 +660,12 @@ impl crate::messages::MessageReceiver for ArticlesList {
             };
 
             match command {
+                // in card view moving is two-dimensional
+                C::Move(ref move_arg)
+                    if handle_command && self.card_move_target(move_arg).is_some() =>
+                {
+                    self.select_index_and_send_message(self.card_move_target(move_arg))?;
+                }
                 C::Move(MoveArg::Up(amount)) if handle_command => {
                     for _ in 0..amount.unwrap_or(1) {
                         self.view_data.get_table_state_mut().select_previous();
@@ -659,6 +705,13 @@ impl crate::messages::MessageReceiver for ArticlesList {
                     // manually "select" as select_last does not know the number of rows
                     self.select_index_and_send_message(Some(self.model_data.articles().len() - 1))?;
                 }
+
+                C::ArticleListToggleCards => {
+                    self.view = self.view.toggled();
+                    view_needs_update = true;
+                }
+
+                C::Clear => self.view_data.cards_mut().clear_encoded_thumbnails(),
 
                 C::Show(scope) if handle_command => {
                     *self.filter_state.article_scope_mut() = scope;
@@ -822,10 +875,18 @@ impl crate::messages::MessageReceiver for ArticlesList {
                     view_needs_update = true;
                 }
 
-                MouseArticleSelect(row_offset) => {
-                    // Select the article at the clicked row offset
-                    let offset = self.view_data.get_table_state_mut().offset();
-                    let target_index = offset + *row_offset as usize;
+                MouseArticleSelect(column, row_offset) => {
+                    // Select the article at the clicked card or row offset
+                    let target_index = match self.view {
+                        ArticleListView::Cards => self
+                            .view_data
+                            .cards()
+                            .index_at(*column, *row_offset)
+                            .unwrap_or(usize::MAX),
+                        ArticleListView::Table => {
+                            self.view_data.get_table_state_mut().offset() + *row_offset as usize
+                        }
+                    };
                     if target_index < self.model_data.articles().len() {
                         self.view_data
                             .get_table_state_mut()
@@ -835,8 +896,17 @@ impl crate::messages::MessageReceiver for ArticlesList {
                 }
 
                 ConfigReloaded(config) => {
+                    // a view chosen with the `cards` command stays unless the config changes it
+                    if config.article_list_view != self.config.article_list_view {
+                        self.view = config.article_list_view;
+                    }
                     self.config = Arc::clone(config);
+                    self.view_data.cards_mut().clear_encoded_thumbnails();
                     view_needs_update = true;
+                }
+
+                ImageProtocolPickerUpdated(picker) => {
+                    self.view_data.cards_mut().on_picker_updated(picker);
                 }
 
                 AsyncScrapeArticlesFinished(article_list) => {

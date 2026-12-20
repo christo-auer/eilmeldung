@@ -151,8 +151,8 @@ pub enum Event {
     // panel areas changed
     PanelAreasChanged(PanelAreas),
 
-    // mouse click on article list at row offset from top of inner area
-    MouseArticleSelect(u16),
+    // mouse click on article list at screen column and row offset from top of inner area
+    MouseArticleSelect(u16, u16),
 
     // mouse click on feed list at screen position (col, row)
     MouseFeedSelect(u16, u16),

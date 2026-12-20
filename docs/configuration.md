@@ -8,6 +8,7 @@
   * [List of Configuration Options](#list-of-configuration-options)
     + [Feed List Label Placeholders](#feed-list-label-placeholders)
     + [Article Table Columns](#article-table-columns)
+    + [Card View](#card-view)
     + [Dimension](#dimension)
   * [Startup Commands](#startup-commands)
   * [Default Sort Order](#default-sort-order)
@@ -194,6 +195,8 @@ Afterwards, auto-reloading should work.
 | `tag_label`                       | string                | Label format for a single tag                                                                                                                                         |
 | `query_label`                     | string                | Label format for query items                                                                                                                                          |
 | `article_table`                   | string                | Article list column format                                                                                                                                            |
+| `article_list_view`               | string                | How the article list shows articles: `"table"` (one line per article) or `"cards"` (see [Card View](#card-view))                                                      |
+| `article_card_width`              | integer               | Minimum width of a card in the card view (in columns)                                                                                                                 |
 | `date_format`                     | string                | Date format (strftime syntax)                                                                                                                                         |
 | `articles_after_selection`        | integer               | Number of articles to show after selection                                                                                                                            |
 | `auto_scrape`                     | boolean               | Automatically scrape full article content when viewing an article in the content panel                                                                                |
@@ -273,6 +276,21 @@ The article table columns can be adjusted by using the following placeholders:
 - `{tag_icons}`: Tag icons
 - `{age}`: Article age/date
 - `{title}`: Article title
+
+### Card View
+
+With `article_list_view = "cards"` the article list shows a grid of cards instead of a table. Each card shows the thumbnail of the article, its title, its feed and its age. Articles without a thumbnail show the beginning of their summary instead. The command `cards` (mapped to `C`) toggles between both views.
+
+- `article_card_width` is the minimum width of a card: the article list shows as many columns of cards as fit, and the cards share the remaining width
+- the height of a card follows from its width (thumbnails are roughly 16:9), i.e., the height of the article list decides how many rows of cards are visible
+- `thumbnail_show = false` also hides the thumbnails of the cards
+
+Cards need more height than table rows. A layout which gives the article list more room works best, for instance:
+
+```toml
+article_list_view = "cards"
+article_list_focused_height = "66%"
+```
 
 ### Dimension
 

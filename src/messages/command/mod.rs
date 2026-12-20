@@ -259,6 +259,13 @@ pub enum Command {
     )]
     ActionScrape(ActionScope),
 
+    #[strum(
+        serialize = "cards",
+        message = "cards",
+        detailed_message = "toggle between table and card view (article list)"
+    )]
+    ArticleListToggleCards,
+
     // article list searching
     #[strum(
         serialize = "search",
@@ -749,6 +756,7 @@ impl Display for Command {
             }
             C::PanelResize(ResizeArg::Default) => write!(f, "restore default size of panel"),
             C::ToggleDistractionFreeMode => write!(f, "distraction free mode"),
+            C::ArticleListToggleCards => write!(f, "toggle card view"),
             C::FeedListToggleExpand => write!(f, "toggle selected node"),
             C::FeedListExpand(ExpandArg::Current) => write!(f, "expand the selected node"),
             C::FeedListExpand(ExpandArg::Scope(ArticleScope::All)) => {

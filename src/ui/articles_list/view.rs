@@ -1,11 +1,12 @@
 use crate::prelude::*;
+use crate::ui::articles_list::cards::{CardContext, CardsViewData};
 use crate::ui::articles_list::model::ArticleListModelData;
 
 use getset::{Getters, MutGetters};
 use jiff::Timestamp;
 use jiff::Unit;
 use jiff::tz::TimeZone;
-use news_flash::models::{ArticleFilter, Marked, Read};
+use news_flash::models::{Article, ArticleFilter, Marked, Read};
 use ratatui::layout::Constraint;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
@@ -144,12 +145,24 @@ impl Widget for &mut ArticlesList {
 
         *self.view_data.article_lines_mut() = Some(area.height.saturating_sub(1));
 
-        StatefulWidget::render(
-            &self.view_data.table,
-            inner,
-            buf,
-            &mut self.view_data.table_state,
-        );
+        match self.view {
+            ArticleListView::Table => StatefulWidget::render(
+                &self.view_data.table,
+                inner,
+                buf,
+                &mut self.view_data.table_state,
+            ),
+            ArticleListView::Cards => self.view_data.cards.render(
+                &CardContext {
+                    config: &self.config,
+                    model_data: &self.model_data,
+                    filter_state: &self.filter_state,
+                    selected: self.view_data.table_state.selected(),
+                },
+                inner,
+                buf,
+            ),
+        }
 
         let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
             .symbols(self.config.border_theme.scrollbar_set(self.is_focused))
@@ -187,6 +200,9 @@ pub struct ArticleListViewData<'a> {
     article_lines: Option<u16>,
 
     article_count: usize,
+
+    #[getset(get_mut = "pub(super)")]
+    cards: CardsViewData,
 }
 
 impl<'a> ArticleListViewData<'a> {
@@ -358,37 +374,7 @@ impl<'a> ArticleListViewData<'a> {
                     })
                     .collect();
 
-                let mut style = match filter_state.article_search_query.as_ref() {
-                    Some(query)
-                        if query.test(
-                            article,
-                            &ArticleQueryContext {
-                                feed_for_feed_id: model_data.feed_for_feed_id(),
-                                parent_category_for_feed_id: model_data
-                                    .parent_category_for_feed_id(),
-                                tags_for_article_id: model_data.tags_for_article_id(),
-                                tag_for_tag_id: model_data.tag_for_tag_id(),
-                                last_sync: model_data.last_sync(),
-                                flagged: model_data.flagged_articles(),
-                            },
-                        ) =>
-                    {
-                        config.theme.highlighted(&config.theme.article())
-                    }
-                    _ => config.theme.article(),
-                };
-
-                style = if article.unread == Read::Read {
-                    config.theme.read(&style)
-                } else {
-                    config.theme.unread(&style)
-                };
-
-                if model_data.flagged_articles().contains(&article.article_id) {
-                    style = config.theme.flagged(&style);
-                }
-
-                Row::new(row_vec).style(style)
+                Row::new(row_vec).style(article_style(config, model_data, filter_state, article))
             })
             .collect();
 
@@ -470,7 +456,46 @@ impl<'a> ArticleListViewData<'a> {
     }
 }
 
-fn format_timespan(tz: TimeZone, from: Timestamp, to: Timestamp) -> String {
+/// Style of an article in the list: read state, flag and match of the current search.
+pub(super) fn article_style(
+    config: &Config,
+    model_data: &ArticleListModelData,
+    filter_state: &FilterState,
+    article: &Article,
+) -> Style {
+    let mut style = match filter_state.article_search_query.as_ref() {
+        Some(query)
+            if query.test(
+                article,
+                &ArticleQueryContext {
+                    feed_for_feed_id: model_data.feed_for_feed_id(),
+                    parent_category_for_feed_id: model_data.parent_category_for_feed_id(),
+                    tags_for_article_id: model_data.tags_for_article_id(),
+                    tag_for_tag_id: model_data.tag_for_tag_id(),
+                    last_sync: model_data.last_sync(),
+                    flagged: model_data.flagged_articles(),
+                },
+            ) =>
+        {
+            config.theme.highlighted(&config.theme.article())
+        }
+        _ => config.theme.article(),
+    };
+
+    style = if article.unread == Read::Read {
+        config.theme.read(&style)
+    } else {
+        config.theme.unread(&style)
+    };
+
+    if model_data.flagged_articles().contains(&article.article_id) {
+        style = config.theme.flagged(&style);
+    }
+
+    style
+}
+
+pub(super) fn format_timespan(tz: TimeZone, from: Timestamp, to: Timestamp) -> String {
     let span = from.until(to).unwrap();
     let local = from.to_zoned_datetime(tz);
     let count_unit = |unit| span.total((unit, &local)).unwrap().floor() as i32;

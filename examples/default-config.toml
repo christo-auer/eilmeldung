@@ -33,6 +33,8 @@ query_label = "{icon} {label} {unread_count/}{count:0}"
 
 # Article Display
 article_table = "{flagged},{read},{marked},{tag_icons},{age},{title}"
+article_list_view = "table"
+article_card_width = 32
 date_format = "%m/%d %H:%M"
 articles_after_selection = 3
 hide_default_sort_order = true
@@ -276,6 +278,7 @@ timeout_millis = 5000
 "2"         = ["show unread"]
 "3"         = ["show marked"]
 "z"         = ["zen"]
+"C"         = ["cards"]
 "/"         = ["search prompt"]
 "n"         = ["search next"]
 "N"         = ["search prev"]

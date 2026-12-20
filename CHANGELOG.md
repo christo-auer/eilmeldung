@@ -1,5 +1,10 @@
 # Unreleased
 
+- the article list has a new *card view*: a grid of cards with the thumbnails of the articles
+  - toggle between table and card view with the new command `cards` (mapped to `C`) or set `article_list_view = "cards"`
+  - `article_card_width` sets the minimum width of a card
+  - in card view, `move up`/`move down` move by a row and `move left`/`move right` by an article
+
 # 2.0.0 - 2026-12-16
 
 Exactly one year ago, on 16th of December, *eilmeldung* saw its first release 0.1.0. Since then, many users gave their feedback, many bugs have been fixed and features have been implemented. *eilmeldung* now not only on Linux and macOS but also on Windows and NetBSD.

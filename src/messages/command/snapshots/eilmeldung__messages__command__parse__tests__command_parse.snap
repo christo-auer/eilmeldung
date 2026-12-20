@@ -3502,6 +3502,28 @@ expression: parse_results
         ),
     },
     ParseResult {
+        input: "cards",
+        eager: Ok(
+            ArticleListToggleCards,
+        ),
+        lazy: Ok(
+            ArticleListToggleCards,
+        ),
+    },
+    ParseResult {
+        input: "cards on the table",
+        eager: Err(
+            Unexpected(
+                "on the table",
+            ),
+        ),
+        lazy: Err(
+            Unexpected(
+                "on the table",
+            ),
+        ),
+    },
+    ParseResult {
         input: "clear",
         eager: Ok(
             Clear,

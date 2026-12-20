@@ -131,13 +131,15 @@ Use `move` for navigation within the current context, or combine it with `in` to
 |--------|-------------|
 | `move up [<amount>]` | Move up by the optional amount, defaulting to one item/line. |
 | `move down [<amount>]` | Move down by the optional amount, defaulting to one item/line. |
-| `move left` | Move left in the current context. |
-| `move right` | Move right in the current context. |
+| `move left` | Move left in the current context (in the card view: to the previous article). |
+| `move right` | Move right in the current context (in the card view: to the next article). |
 | `move pageup` | Move up by one page. |
 | `move pagedown` | Move down by one page. |
 | `move first` | Move to the first item or top. |
 | `move last` | Move to the last item or bottom. |
 | `move nextunread` | Select the next unread article or feed-list item. |
+
+In the [card view](configuration.md#card-view) of the article list, `move up` and `move down` move by a row of cards.
 
 Examples:
 
@@ -294,6 +296,7 @@ Examples:
 | | `show unread` | Show only unread articles/feed-list items. |
 | | `show marked` | Show only marked articles/feed-list items. |
 | `query` | `query <query>` | Query **all** articles and display the result in the article list. |
+| `cards` | `cards` | Toggle the article list between table and card view; see [Card View](configuration.md#card-view). |
 
 By default, `show` acts on the currently focused feed or article panel. Use `in feeds show ...` or `in articles show ...` to select the target explicitly.
 
