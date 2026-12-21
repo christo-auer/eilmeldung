@@ -8,13 +8,21 @@ use crate::{
 use log::trace;
 use logos::Logos;
 use news_flash::models::{ArticleBound, ArticleFilter, Marked, Read};
-use parse_datetime::parse_datetime;
+use parse_datetime::parse_datetime_at_date;
 
 impl FromStr for ArticleQuery {
     type Err = QueryParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        parse_query(s, &mut None)
+        parse_query(s, &mut None, &Default::default())
+    }
+}
+
+impl AugmentedArticleFilter {
+    fn from_str_opts(s: &str, options: &QueryParseOptions) -> Result<Self, QueryParseError> {
+        let mut article_filter = ArticleFilter::default();
+        let article_query = parse_query(s, &mut Some(&mut article_filter), options)?;
+        Ok(AugmentedArticleFilter::new(article_filter, article_query))
     }
 }
 
@@ -22,9 +30,38 @@ impl FromStr for AugmentedArticleFilter {
     type Err = QueryParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut article_filter = ArticleFilter::default();
-        let article_query = parse_query(s, &mut Some(&mut article_filter))?;
-        Ok(AugmentedArticleFilter::new(article_filter, article_query))
+        Self::from_str_opts(s, &Default::default())
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct QueryParseOptions {
+    clock: Clock,
+}
+
+impl QueryParseOptions {
+    #[cfg(test)]
+    pub fn new_with_fixed_clock(datetime: jiff::ZonedDateTime) -> Self {
+        let clock = Clock::Fixed(datetime);
+        Self { clock }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub enum Clock {
+    #[cfg(test)]
+    Fixed(jiff::ZonedDateTime),
+    #[default]
+    System,
+}
+
+impl Clock {
+    pub fn now(&self) -> jiff::ZonedDateTime {
+        match self {
+            #[cfg(test)]
+            Clock::Fixed(now) => now.clone(),
+            Clock::System => jiff::ZonedDateTime::now(),
+        }
     }
 }
 
@@ -297,6 +334,7 @@ impl QueryToken {
 fn parse_query(
     query: &str,
     article_filter: &mut Option<&mut ArticleFilter>,
+    options: &QueryParseOptions,
 ) -> Result<ArticleQuery, QueryParseError> {
     use QueryParseError as E;
     use QueryToken as T;
@@ -450,14 +488,15 @@ fn parse_query(
                 let time = if matches!(time_key, T::KeyToday) {
                     time_key = T::KeyNewer;
 
-                    let zoned = parse_datetime("1 day ago").unwrap();
+                    let zoned = parse_datetime_at_date(options.clock.now(), "1 day ago").unwrap();
                     zoned.as_zoned().unwrap().timestamp()
                 } else {
                     match query_lexer.next() {
                         Some(Ok(T::QuotedString)) => {
                             let mut time_string = query_lexer.slice().to_string();
                             strip_first_and_last(&mut time_string);
-                            let zoned = parse_datetime(&time_string).map_err(|_| {
+                            let zoned = parse_datetime_at_date(options.clock.now(), &time_string)
+                                .map_err(|_| {
                                 E::TimeOrRelativeTimeExpected(
                                     query_lexer.span().start,
                                     query_lexer.slice().to_owned(),
@@ -607,7 +646,15 @@ pub fn strip_first_and_last(s: &mut String) {
 mod tests {
     use std::str::FromStr;
 
-    use crate::query::{AugmentedArticleFilter, parse::QueryParseError};
+use jiff::{
+        Timestamp, ZonedDateTime,
+        tz::{Offset, TimeZone},
+    };
+
+    use crate::query::{
+        AugmentedArticleFilter,
+        parse::{QueryParseError, QueryParseOptions},
+    };
 
     #[derive(Debug)]
     #[allow(dead_code)]
@@ -706,9 +753,14 @@ mod tests {
             "newer:unread",
         ];
 
+        let fixed_clock = ZonedDateTime::new(
+            Timestamp::from_str("2026-12-20T00:00:00Z").unwrap(),
+            TimeZone::fixed(Offset::constant(0)),
+        );
+        let options = QueryParseOptions::new_with_fixed_clock(fixed_clock);
         let parse_results = Vec::from_iter(test_input.iter().map(|s| ParseResult {
             input: s,
-            result: AugmentedArticleFilter::from_str(s),
+            result: AugmentedArticleFilter::from_str_opts(s, &options),
         }));
 
         insta::assert_debug_snapshot!(parse_results);
