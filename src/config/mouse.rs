@@ -7,6 +7,7 @@ use ratatui::crossterm::{
 use crate::{config::toml_mappings, prelude::*};
 
 #[derive(Clone, Debug, serde::Deserialize)]
+#[serde(default)]
 pub struct MouseConfig {
     pub enable: bool,
     pub content_resize: bool,
