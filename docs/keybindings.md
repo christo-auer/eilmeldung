@@ -251,6 +251,9 @@ The "codes" (letters in this case, see setting `hint_type`) before the icons are
 | `1` | Show all articles |
 | `2` | Show only unread articles |
 | `3` | Show only marked articles |
+| `C` | Toggle between table and card view of the article list |
+
+In the card view, `j`/`k` (or `Down`/`Up`) move by a row of cards and `Left`/`Right` (or `C-h`/`C-l`) move to the previous/next article.
 
 ---
 

@@ -181,6 +181,7 @@ fn generate_default_input_mappings() -> IndexMap<KeySequence, CommandSequence> {
         "2"         = ["show unread"]
         "3"         = ["show marked"]
         "z"         = ["zen"]
+        "C"         = ["cards"]
         "/"         = ["search prompt"]
         "n"         = ["search next"]
         "N"         = ["search prev"]

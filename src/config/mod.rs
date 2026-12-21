@@ -45,7 +45,7 @@ pub mod prelude {
     pub use super::share_target::ShareTarget;
     pub use super::sync_stats::SyncStatsOutputFormat;
     pub use super::theme::Theme;
-    pub use super::{ArticleScope, Config, ConfigError};
+    pub use super::{ArticleListView, ArticleScope, Config, ConfigError};
 }
 
 static HINT_CHARS: LazyLock<Vec<char>> = LazyLock::new(|| vec!['F', 'J', 'G', 'H', 'D', 'K']);
@@ -135,6 +135,26 @@ pub enum ArticleScope {
     Marked,
 }
 
+/// How the article list presents its articles.
+#[derive(Debug, Copy, Clone, Default, serde::Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum ArticleListView {
+    /// one line per article
+    #[default]
+    Table,
+    /// a grid of cards, each with the article's thumbnail
+    Cards,
+}
+
+impl ArticleListView {
+    pub fn toggled(self) -> Self {
+        match self {
+            ArticleListView::Table => ArticleListView::Cards,
+            ArticleListView::Cards => ArticleListView::Table,
+        }
+    }
+}
+
 impl ArticleScope {
     pub fn to_icon(self, config: &Config) -> char {
         use ArticleScope as A;
@@ -186,6 +206,8 @@ pub struct Config {
     pub tag_label: String,
     pub query_label: String,
     pub article_table: String,
+    pub article_list_view: ArticleListView,
+    pub article_card_width: u16,
     pub date_format: String,
     pub article_scope: ArticleScope,
     pub feed_list_scope: ArticleScope,
@@ -303,6 +325,8 @@ impl Default for Config {
             tag_label: "{icon} {label} {unread_count/}{count:0}".into(),
             query_label: "{icon} {label} {unread_count/}{count:0}".into(),
             article_table: "{flagged},{read},{marked},{tag_icons},{age},{title}".into(),
+            article_list_view: ArticleListView::Table,
+            article_card_width: 32,
             date_format: "%m/%d %H:%M".into(),
             theme: Default::default(),
             icon_set: Default::default(),

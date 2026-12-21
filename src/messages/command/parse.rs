@@ -633,6 +633,8 @@ mod tests {
             "move",
             "zen",
             "zen meditation",
+            "cards",
+            "cards on the table",
             "clear",
             "clear path",
             "refresh",
