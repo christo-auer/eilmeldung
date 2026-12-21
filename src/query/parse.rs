@@ -646,7 +646,7 @@ pub fn strip_first_and_last(s: &mut String) {
 mod tests {
     use std::str::FromStr;
 
-use jiff::{
+    use jiff::{
         Timestamp, ZonedDateTime,
         tz::{Offset, TimeZone},
     };
