@@ -383,11 +383,39 @@ impl Default for Config {
 
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
     use super::Config;
 
     #[test]
     fn example_config_is_valid() {
         let toml = include_str!("../../examples/default-config.toml");
         let _: Config = toml::de::from_str(toml).expect("couldn't parse default-config.toml");
+    }
+
+    #[rstest]
+    #[case(r#""#)]
+    #[case(
+        r#"[mouse_config.articles_mappings]
+"middle" = ["open"]"#
+    )]
+    #[case(
+        r#"[mouse_config]
+scroll_debounce_millis = 100"#
+    )]
+    #[case(
+        r#"[input_config]
+        scroll_amount = 10"#
+    )]
+    #[case(
+        r#"[input_config.mappings]
+        "up"        = ["move up"]"#
+    )]
+    #[case(
+        r#"[theme]
+        base16_theme = "uwunicorn""#
+    )]
+    fn partial_mouse_config_is_valid(#[case] toml: &str) {
+        assert!(toml::de::from_str::<Config>(toml).is_ok())
     }
 }

@@ -288,29 +288,17 @@ impl InputConfig {
 }
 #[cfg(test)]
 mod tests {
-    use crate::config::{Config, input_config::InputConfig};
-
-    fn ixmap_debug_string<K, V>(ixmap: &mut indexmap::IndexMap<K, V>) -> String
-    where
-        K: std::fmt::Display + std::fmt::Debug,
-        V: std::fmt::Debug,
-    {
-        ixmap.sort_by_key(|k, _| format!("{}", k));
-        format!("{:#?}", ixmap)
-    }
+    use crate::{
+        config::{Config, input_config::InputConfig},
+        utils::ixmap_debug_string,
+    };
 
     #[test]
     fn default_input_config_matches_default_config_toml() {
         let toml_str = include_str!("../../examples/default-config.toml");
         let mut config_from_toml: Config =
             toml::de::from_str(toml_str).expect("couldn't parse default-config.toml");
-        config_from_toml
-            .input_config
-            .mappings
-            .sort_by_key(|k, _| format!("{}", k));
-
         let mut default_config = InputConfig::default();
-        default_config.mappings.sort_by_key(|k, _| format!("{}", k));
 
         pretty_assertions::assert_eq!(
             ixmap_debug_string(&mut config_from_toml.input_config.mappings),
