@@ -304,13 +304,7 @@ mod tests {
         let toml_str = include_str!("../../examples/default-config.toml");
         let mut config_from_toml: Config =
             toml::de::from_str(toml_str).expect("couldn't parse default-config.toml");
-        config_from_toml
-            .input_config
-            .mappings
-            .sort_by_key(|k, _| format!("{}", k));
-
         let mut default_config = InputConfig::default();
-        default_config.mappings.sort_by_key(|k, _| format!("{}", k));
 
         pretty_assertions::assert_eq!(
             ixmap_debug_string(&mut config_from_toml.input_config.mappings),
