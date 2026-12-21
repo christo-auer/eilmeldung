@@ -128,10 +128,6 @@ impl TermEventHandler for MouseInputHandler {
         let col = mouse_event.column;
         let row = mouse_event.row;
 
-        let TermEvent::Mouse(mouse_event) = event else {
-            return Ok(TermEventForwarding::PassOn);
-        };
-
         if self.config.mouse_config.content_resize
             && let Some(event_forwarding) =
                 self.handle_content_resize_dragging(col, row, mouse_event)?
