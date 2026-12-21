@@ -288,3 +288,13 @@ mod prepare_command_test {
         }
     }
 }
+
+#[cfg(test)]
+pub fn ixmap_debug_string<K, V>(ixmap: &mut indexmap::IndexMap<K, V>) -> String
+where
+    K: std::fmt::Display + std::fmt::Debug,
+    V: std::fmt::Debug,
+{
+    ixmap.sort_by_key(|k, _| format!("{}", k));
+    format!("{:#?}", ixmap)
+}

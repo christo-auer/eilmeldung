@@ -100,16 +100,10 @@ impl Default for MouseConfig {
 
 #[cfg(test)]
 mod tests {
-    use crate::config::{Config, mouse::MouseConfig};
-
-    fn ixmap_debug_string<K, V>(ixmap: &mut indexmap::IndexMap<K, V>) -> String
-    where
-        K: std::fmt::Display + std::fmt::Debug,
-        V: std::fmt::Debug,
-    {
-        ixmap.sort_by_key(|k, _| format!("{}", k));
-        format!("{:#?}", ixmap)
-    }
+    use crate::{
+        config::{Config, mouse::MouseConfig},
+        utils::ixmap_debug_string,
+    };
 
     #[test]
     fn default_input_config_matches_default_config_toml() {
