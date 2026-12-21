@@ -575,7 +575,7 @@ expression: parse_results
                     ids: None,
                     newer_than: Some(
                         ArticleBound {
-                            date: 2026-12-19T23:00:00Z,
+                            date: 2026-12-20T00:00:00Z,
                             article_id: None,
                         },
                     ),
@@ -612,7 +612,7 @@ expression: parse_results
                     newer_than: None,
                     older_than: Some(
                         ArticleBound {
-                            date: 2026-12-19T23:00:00Z,
+                            date: 2026-12-20T00:00:00Z,
                             article_id: None,
                         },
                     ),
@@ -648,7 +648,7 @@ expression: parse_results
                     newer_than: None,
                     older_than: Some(
                         ArticleBound {
-                            date: 2026-12-19T23:00:00Z,
+                            date: 2026-12-20T00:00:00Z,
                             article_id: None,
                         },
                     ),
@@ -683,7 +683,7 @@ expression: parse_results
                     ids: None,
                     newer_than: Some(
                         ArticleBound {
-                            date: 2026-12-19T23:00:00Z,
+                            date: 2026-12-20T00:00:00Z,
                             article_id: None,
                         },
                     ),
@@ -719,13 +719,13 @@ expression: parse_results
                     ids: None,
                     newer_than: Some(
                         ArticleBound {
-                            date: 2026-12-19T23:00:00Z,
+                            date: 2026-12-20T00:00:00Z,
                             article_id: None,
                         },
                     ),
                     older_than: Some(
                         ArticleBound {
-                            date: 2026-12-19T23:00:00Z,
+                            date: 2026-12-20T00:00:00Z,
                             article_id: None,
                         },
                     ),
@@ -796,7 +796,7 @@ expression: parse_results
                     newer_than: None,
                     older_than: None,
                     synced_before: Some(
-                        2026-12-19T23:00:00Z,
+                        2026-12-20T00:00:00Z,
                     ),
                     synced_after: None,
                     search_term: None,
@@ -830,7 +830,7 @@ expression: parse_results
                     older_than: None,
                     synced_before: None,
                     synced_after: Some(
-                        2026-12-19T23:00:00Z,
+                        2026-12-20T00:00:00Z,
                     ),
                     search_term: None,
                 },
@@ -863,7 +863,7 @@ expression: parse_results
                     older_than: None,
                     synced_before: None,
                     synced_after: Some(
-                        2026-12-19T23:00:00Z,
+                        2026-12-20T00:00:00Z,
                     ),
                     search_term: None,
                 },
@@ -895,7 +895,7 @@ expression: parse_results
                     newer_than: None,
                     older_than: None,
                     synced_before: Some(
-                        2026-12-19T23:00:00Z,
+                        2026-12-20T00:00:00Z,
                     ),
                     synced_after: None,
                     search_term: None,
@@ -928,10 +928,10 @@ expression: parse_results
                     newer_than: None,
                     older_than: None,
                     synced_before: Some(
-                        2026-12-19T23:00:00Z,
+                        2026-12-20T00:00:00Z,
                     ),
                     synced_after: Some(
-                        2026-12-19T23:00:00Z,
+                        2026-12-20T00:00:00Z,
                     ),
                     search_term: None,
                 },
@@ -2530,7 +2530,7 @@ expression: parse_results
                     ids: None,
                     newer_than: Some(
                         ArticleBound {
-                            date: 2026-12-19T23:00:00Z,
+                            date: 2026-12-20T00:00:00Z,
                             article_id: None,
                         },
                     ),
@@ -2574,7 +2574,7 @@ expression: parse_results
                     ids: None,
                     newer_than: Some(
                         ArticleBound {
-                            date: 2026-12-20T23:00:00Z,
+                            date: 2026-12-21T00:00:00Z,
                             article_id: None,
                         },
                     ),
@@ -2611,7 +2611,7 @@ expression: parse_results
                     newer_than: None,
                     older_than: Some(
                         ArticleBound {
-                            date: 2026-12-20T23:00:00Z,
+                            date: 2026-12-21T00:00:00Z,
                             article_id: None,
                         },
                     ),
