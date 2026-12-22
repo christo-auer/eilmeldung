@@ -32,29 +32,33 @@ All these will exit after finishing.
 **Warning**: You should not execute these commands while eilmeldung is running in another process to avoid data inconsistency!
 
 
-| Argument                    | Description                                                                                         |
-| ---                         | ---                                                                                                 |
-| `--sync`                    | Sync all feeds and print out sync stats                                                             |
-| `--import-opml <OPML-file>` | Import OPML file                                                                                    |
-| `--export-opml <OPML-file>` | Export OPML file                                                                                    |
-| `--logout`                  | Logout from current provider (**NOTE**: this will **remove** all local data)                        |
-| `--quiet`                   | Suppress any output with the actions above                                                          |
+| Argument                    | Description                                                                  |
+| ---                         | ---                                                                          |
+| `--sync`                    | Sync all feeds and print out sync stats                                      |
+| `--stats`                   | Prints out stats about all feeds                                             |
+| `--import-opml <OPML-file>` | Import OPML file                                                             |
+| `--export-opml <OPML-file>` | Export OPML file                                                             |
+| `--logout`                  | Logout from current provider (**NOTE**: this will **remove** all local data) |
+| `--quiet`                   | Suppress any output with the actions above                                   |
 
-### Sync Output
+### Sync and Stats Output
 
-`--sync` outputs sync statistics and its format is defined in `config.toml` in the section `[cli_sync_stats_format]`.
+`--sync` and `--stats` output statistics and their format is defined in `config.toml` in the section `[cli_sync_stats_format]` and `[cli_stats_format]`.
 
 
-| Option               | Description                    | Default                   |
-| ---                  | ---                            | ---                       |
-| `sync_output_format` | Format of a line in the output | `{label}:{count}`         |
-| `all_label_format`   | Label of the "all" entry       | `all:All`                 |
-| `feed_label_format`  | Label of a feed entry          | `feed:{category}/{label}` |
+| Option               | Description                    | Sync Default              | Stats Default                       |
+| ---                  | ---                            | ---                       | ---                                 |
+| `sync_output_format` | Format of a line in the output | `{label}:{new}`           | `{label}:{count}:{unread}:{marked}` |
+| `all_label_format`   | Label of the "all" entry       | `all:All`                 | `all:All`                           |
+| `feed_label_format`  | Label of a feed entry          | `feed:{category}/{label}` | `feed:{category}/{label}`           |
 
 
 - In `sync_output_format`:
     - `{label}` is replaced with either the content from `all_label_format` or `feed_label_format`
-    - `{count}` is replaced with the amount of newly synced articles
+    - `{new}` is replaced with the amount of *newly synced* articles
+    - `{count}` is replaced with the amount of *all* articles
+    - `{unread}` is replaced with the amount of *unread* articles
+    - `{marked}` is replaced with the amount of *marked* articles
 - In `feed_label_format`
   - `{category}` is replaced by the name of the parent category (or the empty string if there is no parent category)
   - `{label}` is replaced by the name of the feed

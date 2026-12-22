@@ -5,6 +5,13 @@ Here you can find migration guides for breaking changes.
 
 **IMPORTANT**: Don't copy `example/default-config.toml`. Start with an **empty** `config.toml` and just add the settings you want to be **different** from the `default-config.toml`! `default-config.toml` is for **reference purposes** only and is prone to break if used directly.
 
+## With 2.0.1
+### Sync Stats and Stats Format
+
+- `{count}` is now replaced with the amount of *all* articles
+- `{new}` is replaced with the amount of all *newly synced* articles
+- `{marked}` and `{unread}` are replaced with the amount of *marked* and *unread* articles, respectively
+
 ## With 2.0.0
 
 ### Commands

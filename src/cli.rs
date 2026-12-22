@@ -53,7 +53,7 @@ struct CliAction {
     #[arg(long)]
     sync: bool,
 
-    /// Print current stats (unread, read, marked articles per feed) and then exit
+    /// Print current stats (amount of all, unread and marked articles per feed) and then exit
     #[arg(long)]
     stats: bool,
 
@@ -104,7 +104,35 @@ async fn sync(
             "{}",
             config
                 .cli_sync_stats_format
-                .gen_output(news_flash, &new_articles)
+                .gen_output_for_new(
+                    news_flash,
+                    &new_articles
+                        .iter()
+                        .map(|(feed_id, articles)| (feed_id, articles.len()))
+                        .collect(),
+                )
+                .await?
+        );
+    }
+
+    Ok(true)
+}
+
+async fn stats(
+    config: &Config,
+    cli_args: &CliArgs,
+    news_flash: &NewsFlash,
+) -> color_eyre::Result<bool> {
+    if !cli_args.action().stats {
+        return Ok(false);
+    }
+
+    if !*cli_args.quiet() {
+        println!(
+            "{}",
+            config
+                .cli_stats_format
+                .gen_output_for_stats(news_flash,)
                 .await?
         );
     }
@@ -186,6 +214,11 @@ pub async fn execute_cli_actions(
 
     // sync
     if sync(config, cli_args, news_flash, client).await? {
+        return Ok(true);
+    }
+
+    // stats
+    if stats(config, cli_args, news_flash).await? {
         return Ok(true);
     }
 
