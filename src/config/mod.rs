@@ -230,6 +230,8 @@ pub struct Config {
 
     pub cli_sync_stats_format: SyncStatsOutputFormat,
 
+    pub cli_stats_format: SyncStatsOutputFormat,
+
     // DEPRECATED
     pub mouse_support: Option<bool>,
 }
@@ -284,7 +286,8 @@ impl Default for Config {
             notify_after_sync: true,
             notify_after_sync_cmd: None,
             notify_after_sync_stats_format: SyncStatsOutputFormat::notify_default(),
-            cli_sync_stats_format: SyncStatsOutputFormat::cli_default(),
+            cli_sync_stats_format: SyncStatsOutputFormat::cli_sync_default(),
+            cli_stats_format: SyncStatsOutputFormat::cli_stats_default(),
 
             auto_reload_config: true,
 

@@ -417,7 +417,13 @@ impl App {
         let output = self
             .config
             .notify_after_sync_stats_format
-            .gen_output(&news_flash, new_articles)
+            .gen_output_for_new(
+                &news_flash,
+                &new_articles
+                    .iter()
+                    .map(|(feed_id, articles)| (feed_id, articles.len()))
+                    .collect(),
+            )
             .await?;
 
         let Some((summary, body)) = output.split_once("\n") else {
