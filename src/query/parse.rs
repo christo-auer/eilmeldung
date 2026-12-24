@@ -14,7 +14,13 @@ impl FromStr for ArticleQuery {
     type Err = QueryParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        parse_query(s, &mut None, &Default::default())
+        Self::from_str_opts(s, &Default::default())
+    }
+}
+
+impl ArticleQuery {
+    fn from_str_opts(s: &str, options: &QueryParseOptions) -> Result<Self, QueryParseError> {
+        parse_query(s, &mut None, options)
     }
 }
 
@@ -373,6 +379,7 @@ fn parse_query(
                     _ => unreachable!(),
                 };
                 let predicate = if negate {
+                    negate = false; // handled directly
                     predicate.invert()
                 } else {
                     predicate
@@ -380,7 +387,6 @@ fn parse_query(
 
                 match article_filter.as_mut() {
                     Some(article_filter) => {
-                        negate = false; // handled directly
                         if article_filter.unread.is_some_and(|p| p != predicate) {
                             // always false
                             Some(QueryAtom::False)
@@ -399,6 +405,7 @@ fn parse_query(
                     _ => unreachable!(),
                 };
                 let predicate = if negate {
+                    negate = false; // handled directly
                     predicate.invert()
                 } else {
                     predicate
@@ -406,7 +413,6 @@ fn parse_query(
 
                 match article_filter.as_mut() {
                     Some(article_filter) => {
-                        negate = false; // handled directly
                         if article_filter.marked.is_some_and(|p| p != predicate) {
                             Some(QueryAtom::False)
                         } else {
@@ -652,7 +658,7 @@ mod tests {
     };
 
     use crate::query::{
-        AugmentedArticleFilter,
+        ArticleQuery, AugmentedArticleFilter,
         parse::{QueryParseError, QueryParseOptions},
     };
 
@@ -660,7 +666,8 @@ mod tests {
     #[allow(dead_code)]
     struct ParseResult<'a> {
         input: &'a str,
-        result: Result<AugmentedArticleFilter, QueryParseError>,
+        result_with_article_filter: Result<AugmentedArticleFilter, QueryParseError>,
+        result_without_article_filter: Result<ArticleQuery, QueryParseError>,
     }
 
     #[test]
@@ -760,7 +767,8 @@ mod tests {
         let options = QueryParseOptions::new_with_fixed_clock(fixed_clock);
         let parse_results = Vec::from_iter(test_input.iter().map(|s| ParseResult {
             input: s,
-            result: AugmentedArticleFilter::from_str_opts(s, &options),
+            result_with_article_filter: AugmentedArticleFilter::from_str_opts(s, &options),
+            result_without_article_filter: ArticleQuery::from_str_opts(s, &options),
         }));
 
         insta::assert_debug_snapshot!(parse_results);
