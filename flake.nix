@@ -14,7 +14,7 @@
         owner = "christo-auer";
         repo = "eilmeldung";
         rev = version;
-        hash = "sha256-mYSmrAFIkZHh5LRjjflU7v9OFjKpO7XyRysRMinYtso=";
+        hash = "sha256-aKXa+KyOIV2/zwh5uJOPbF84vCukqWVNNUtDZ/MIKUY=";
       };
 
       mkEilmeldung = pkgs: src: ver:
