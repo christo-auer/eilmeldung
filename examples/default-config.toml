@@ -158,12 +158,12 @@ preset = "nerd"
 # status_bar_right is not set; nerd: "", ascii: " "
 
 [notify_after_sync_stats_format]
-sync_output_format = "{label}: {count}"
+sync_output_format = "{label}: {new}"
 all_label_format = "New Unread Items"
 feed_label_format = "{label}"
 
 [cli_sync_stats_format]
-sync_output_format = "{label}:{count}"
+sync_output_format = "{label}:{new}"
 all_label_format = "all:All"
 feed_label_format = "feed:{category}/{label}"
 

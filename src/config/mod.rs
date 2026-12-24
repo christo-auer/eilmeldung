@@ -396,6 +396,24 @@ mod tests {
         let _: Config = toml::de::from_str(toml).expect("couldn't parse default-config.toml");
     }
 
+    #[test]
+    fn sync_stats_formats_count_new_articles() {
+        let toml = include_str!("../../examples/default-config.toml");
+        let example: Config = toml::de::from_str(toml).unwrap();
+        let default = Config::default();
+
+        for config in [example, default] {
+            assert_eq!(
+                config.notify_after_sync_stats_format.sync_output_format,
+                "{label}: {new}"
+            );
+            assert_eq!(
+                config.cli_sync_stats_format.sync_output_format,
+                "{label}:{new}"
+            );
+        }
+    }
+
     #[rstest]
     #[case(r#""#)]
     #[case(

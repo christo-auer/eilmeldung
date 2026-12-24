@@ -1006,14 +1006,15 @@ The notification format (what is displayed) is defined in the section `[notify_a
 
 | Option               | Description                                        | Default             |
 | ---                  | ---                                                | ---                 |
-| `sync_output_format` | Format of a line in the output                     | `{label}: {count}` |
+| `sync_output_format` | Format of a line in the output                     | `{label}: {new}`   |
 | `all_label_format`   | Label of summary                                   | `New Unread Items`  |
 | `feed_label_format`  | Label of a feed (leave empty to not display feeds) | `{label}`           |
 
 
 - In `sync_output_format`:
     - `{label}` is replaced with either the content from `all_label_format` or `feed_label_format`
-    - `{count}` is replaced with the amount of newly synced articles
+    - `{new}` is replaced with the amount of *newly synced* articles
+    - `{count}`, `{unread}` and `{marked}` are replaced with the amount of *all*, *unread* and *marked* articles, respectively
 - In `feed_label_format`
   - `{category}` is replaced by the name of the parent category (or the empty string if there is no parent category)
   - `{label}` is replaced by the name of the feed
