@@ -12,6 +12,8 @@ Here you can find migration guides for breaking changes.
 - `{new}` is replaced with the amount of all *newly synced* articles
 - `{marked}` and `{unread}` are replaced with the amount of *marked* and *unread* articles, respectively
 
+If you use `{count}` in `[cli_sync_stats_format]` or `[notify_after_sync_stats_format]` to show newly synced articles, replace it with `{new}`.
+
 ## With 2.0.0
 
 ### Commands
