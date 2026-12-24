@@ -373,6 +373,7 @@ fn parse_query(
                     _ => unreachable!(),
                 };
                 let predicate = if negate {
+                    negate = false; // handled directly
                     predicate.invert()
                 } else {
                     predicate
@@ -380,7 +381,6 @@ fn parse_query(
 
                 match article_filter.as_mut() {
                     Some(article_filter) => {
-                        negate = false; // handled directly
                         if article_filter.unread.is_some_and(|p| p != predicate) {
                             // always false
                             Some(QueryAtom::False)
@@ -399,6 +399,7 @@ fn parse_query(
                     _ => unreachable!(),
                 };
                 let predicate = if negate {
+                    negate = false; // handled directly
                     predicate.invert()
                 } else {
                     predicate
@@ -406,7 +407,6 @@ fn parse_query(
 
                 match article_filter.as_mut() {
                     Some(article_filter) => {
-                        negate = false; // handled directly
                         if article_filter.marked.is_some_and(|p| p != predicate) {
                             Some(QueryAtom::False)
                         } else {
@@ -651,8 +651,11 @@ mod tests {
         tz::{Offset, TimeZone},
     };
 
+    use claims::assert_matches;
+    use news_flash::models::{Marked, Read};
+
     use crate::query::{
-        AugmentedArticleFilter,
+        ArticleQuery, AugmentedArticleFilter, QueryAtom, QueryClause,
         parse::{QueryParseError, QueryParseOptions},
     };
 
@@ -764,5 +767,28 @@ mod tests {
         }));
 
         insta::assert_debug_snapshot!(parse_results);
+    }
+
+    // commands (`filter by`, `read`, `mark`, ...) parse queries without an article filter
+    #[test]
+    fn test_query_parse_negation_without_article_filter() {
+        let parse = |s| ArticleQuery::from_str(s).unwrap().query;
+
+        assert_matches!(
+            parse("~read").as_slice(),
+            [QueryClause::Id(QueryAtom::Read(Read::Unread))]
+        );
+        assert_matches!(
+            parse("~unread").as_slice(),
+            [QueryClause::Id(QueryAtom::Read(Read::Read))]
+        );
+        assert_matches!(
+            parse("~marked").as_slice(),
+            [QueryClause::Id(QueryAtom::Marked(Marked::Unmarked))]
+        );
+        assert_matches!(
+            parse("~unmarked").as_slice(),
+            [QueryClause::Id(QueryAtom::Marked(Marked::Marked))]
+        );
     }
 }
