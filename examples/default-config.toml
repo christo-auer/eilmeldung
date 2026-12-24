@@ -167,6 +167,11 @@ sync_output_format = "{label}:{new}"
 all_label_format = "all:All"
 feed_label_format = "feed:{category}/{label}"
 
+[cli_stats_format]
+sync_output_format = "{label}:{count}:{unread}:{marked}"
+all_label_format = "all:All"
+feed_label_format = "feed:{category}/{label}"
+
 # Input Configuration
 [input_config]
 scroll_amount = 10
@@ -365,7 +370,7 @@ scroll_debounce_millis = 0
 
 # Theme Configuration
 [theme.color_palette]
-background = "black"
+background = "reset"
 foreground = "white"
 muted = "dark_gray"
 highlight = "yellow"
@@ -391,6 +396,9 @@ yanked = { fg = "highlight", mods = ["reversed"] }
 border = { fg = "muted" }
 border_focused = { fg = "accent_primary" }
 statusbar = { fg = "accent_primary", mods = ["reversed"] }
+link_hint_style = { fg = "highlight", mods = ["bold"]}
+link_text_style = { fg = "accept_primary", mods = ["underlined"]}
+link_url_style = { fg = "foreground"}
 command_input = { fg = "foreground", bg = "muted" }
 inactive = { fg = "muted" }
 tooltip_info = { fg = "info", mods = ["reversed"] }
