@@ -1,5 +1,7 @@
 # Unreleased
 
+# 2.0.1 - 2026-12-24
+
 🎄🎁 🎀 Happy Christmas to you all and have some nice holidays!🎄🎁 🎀
 
 A small release just in time for Christmas!
