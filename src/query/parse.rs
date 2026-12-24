@@ -14,7 +14,13 @@ impl FromStr for ArticleQuery {
     type Err = QueryParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        parse_query(s, &mut None, &Default::default())
+        Self::from_str_opts(s, &Default::default())
+    }
+}
+
+impl ArticleQuery {
+    fn from_str_opts(s: &str, options: &QueryParseOptions) -> Result<Self, QueryParseError> {
+        parse_query(s, &mut None, options)
     }
 }
 
@@ -651,11 +657,8 @@ mod tests {
         tz::{Offset, TimeZone},
     };
 
-    use claims::assert_matches;
-    use news_flash::models::{Marked, Read};
-
     use crate::query::{
-        ArticleQuery, AugmentedArticleFilter, QueryAtom, QueryClause,
+        ArticleQuery, AugmentedArticleFilter,
         parse::{QueryParseError, QueryParseOptions},
     };
 
@@ -663,7 +666,8 @@ mod tests {
     #[allow(dead_code)]
     struct ParseResult<'a> {
         input: &'a str,
-        result: Result<AugmentedArticleFilter, QueryParseError>,
+        result_with_article_filter: Result<AugmentedArticleFilter, QueryParseError>,
+        result_without_article_filter: Result<ArticleQuery, QueryParseError>,
     }
 
     #[test]
@@ -763,32 +767,10 @@ mod tests {
         let options = QueryParseOptions::new_with_fixed_clock(fixed_clock);
         let parse_results = Vec::from_iter(test_input.iter().map(|s| ParseResult {
             input: s,
-            result: AugmentedArticleFilter::from_str_opts(s, &options),
+            result_with_article_filter: AugmentedArticleFilter::from_str_opts(s, &options),
+            result_without_article_filter: ArticleQuery::from_str_opts(s, &options),
         }));
 
         insta::assert_debug_snapshot!(parse_results);
-    }
-
-    // commands (`filter by`, `read`, `mark`, ...) parse queries without an article filter
-    #[test]
-    fn test_query_parse_negation_without_article_filter() {
-        let parse = |s| ArticleQuery::from_str(s).unwrap().query;
-
-        assert_matches!(
-            parse("~read").as_slice(),
-            [QueryClause::Id(QueryAtom::Read(Read::Unread))]
-        );
-        assert_matches!(
-            parse("~unread").as_slice(),
-            [QueryClause::Id(QueryAtom::Read(Read::Read))]
-        );
-        assert_matches!(
-            parse("~marked").as_slice(),
-            [QueryClause::Id(QueryAtom::Marked(Marked::Unmarked))]
-        );
-        assert_matches!(
-            parse("~unmarked").as_slice(),
-            [QueryClause::Id(QueryAtom::Marked(Marked::Marked))]
-        );
     }
 }
