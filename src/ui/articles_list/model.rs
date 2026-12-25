@@ -68,28 +68,25 @@ impl ArticleListModelData {
 
         drop(news_flash);
 
-        // sort the tags
+        // apply the current filter
+        self.filter_articles(config, filter_state).await?;
+
+        self.sort_tags(&tags);
+
+        Ok(())
+    }
+
+    fn sort_tags(&mut self, tags: &[Tag]) {
         let position_for_tag = tags
             .iter()
             .enumerate()
             .map(|(pos, tag)| (&tag.tag_id, pos))
             .collect::<HashMap<&TagID, usize>>();
 
-        self.tags_for_article_id
-            .iter_mut()
-            .for_each(|(_, tag_ids)| {
-                tag_ids.sort_by(|tag_a, tag_b| {
-                    position_for_tag
-                        .get(tag_a)
-                        .unwrap()
-                        .cmp(position_for_tag.get(tag_b).unwrap())
-                })
-            });
-
-        // apply the current filter
-        self.filter_articles(config, filter_state).await?;
-
-        Ok(())
+        self.tags_for_article_id.values_mut().for_each(|tag_ids| {
+            // a tag may have been added or removed in the meantime
+            tag_ids.sort_by_key(|tag_id| position_for_tag.get(tag_id).copied());
+        });
     }
 
     pub(super) fn effectively_flagged_articles(&self) -> Vec<ArticleID> {
@@ -266,5 +263,67 @@ impl ArticleListModelData {
     pub(crate) fn scrape_articles(&self, article_ids: Vec<ArticleID>) -> color_eyre::Result<()> {
         self.news_flash_utils.scrape_articles(article_ids);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use news_flash::{NewsFlash, models::PluginID};
+    use tokio::sync::mpsc::unbounded_channel;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn update_after_tag_was_removed() {
+        let dir = std::env::temp_dir().join(format!("eilmeldung-tags-{}", std::process::id()));
+        let client = build_client(Duration::from_secs(10)).unwrap();
+        let news_flash = NewsFlash::builder()
+            .plugin(PluginID::new("local_rss"))
+            .data_dir(&dir)
+            .config_dir(&dir)
+            .create()
+            .await
+            .unwrap();
+        let kept = news_flash.add_tag("kept", None, &client).await.unwrap();
+        let removed = news_flash.add_tag("removed", None, &client).await.unwrap();
+
+        let config = Config::default();
+        let (sender, _receiver) = unbounded_channel();
+        let utils = Arc::new(NewsFlashUtils::new(
+            &config,
+            news_flash,
+            client.clone(),
+            sender,
+        ));
+
+        // the article list still knows an article with both tags
+        let article_id = ArticleID::new("article");
+        let mut model_data = ArticleListModelData::new(Arc::clone(&utils));
+        model_data.tags_for_article_id = HashMap::from([(
+            article_id,
+            vec![removed.tag_id.clone(), kept.tag_id.clone()],
+        )]);
+
+        utils
+            .news_flash_lock
+            .read()
+            .await
+            .remove_tag(&removed.tag_id, &client)
+            .await
+            .unwrap();
+
+        let mut filter_state = FilterState::new(ArticleScope::All);
+        filter_state.on_new_article_filter(AugmentedArticleFilter::default());
+        let result = model_data.update(&config, &filter_state).await;
+        let _ = std::fs::remove_dir_all(&dir);
+
+        result.unwrap();
+        assert!(model_data.tags_for_article_id.is_empty());
+        assert_eq!(
+            model_data.tag_for_tag_id.into_keys().collect::<Vec<_>>(),
+            [kept.tag_id]
+        );
     }
 }
