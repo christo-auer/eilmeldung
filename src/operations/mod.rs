@@ -220,12 +220,17 @@ impl AsyncOperation for SetArticleStatus {
             .await;
         let Self(article_ids, read, undoable) = self;
 
+        // undo must not touch articles which already have the new status
+        let changed_article_ids = news_flash
+            .get_article_ids(ArticleFilter::read_ids(article_ids.clone(), read.invert()))
+            .await?;
+
         news_flash
             .set_article_read(article_ids, *read, &client)
             .await?;
 
-        if *undoable {
-            undo_stack.push(UndoOperation::ChangeRead(article_ids.clone(), *read));
+        if *undoable && !changed_article_ids.is_empty() {
+            undo_stack.push(UndoOperation::ChangeRead(changed_article_ids, *read));
         }
 
         Ok(Event::AsyncArticlesSetReadFinished)
@@ -245,12 +250,20 @@ impl AsyncOperation for SetArticleMarked {
             .await;
         let Self(article_ids, marked, undoable) = self;
 
+        // undo must not touch articles which already have the new status
+        let changed_article_ids = news_flash
+            .get_article_ids(ArticleFilter::marked_ids(
+                article_ids.clone(),
+                marked.invert(),
+            ))
+            .await?;
+
         news_flash
             .set_article_marked(article_ids, *marked, &client)
             .await?;
 
-        if *undoable && !article_ids.is_empty() {
-            undo_stack.push(UndoOperation::ChangeMarked(article_ids.clone(), *marked));
+        if *undoable && !changed_article_ids.is_empty() {
+            undo_stack.push(UndoOperation::ChangeMarked(changed_article_ids, *marked));
         }
 
         Ok(Event::AsyncArticlesMarkFinished)
