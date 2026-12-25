@@ -8,7 +8,7 @@ A small release just in time for Christmas!
 
 - cli arg `--stats` is now implemented
   - as pointed out by @maxmillienjr, cli arg `--stats` was shown as available but was not implemented
-  - `--sync` outputs statistics for all feeds (amount of all, unread and marked articles)
+  - `--stats` outputs statistics for all feeds (amount of all, unread and marked articles)
   - of course, you can configure the output format by the option `[cli_stats_format]`
   - a small *breaking change*: for consistency, the `{count}` placeholder in `[cli_sync_stats_format]` and `[notify_after_sync_stats_format]` is now `{new}`
   - in addition, there are now the placeholders `{count}`, `{unread}` and `{marked}` for the amount of *all*, *unread* and *marked* articles, respectively
