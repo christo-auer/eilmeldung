@@ -6,6 +6,7 @@ use std::{
 
 use include_dir::{Dir, include_dir};
 use ratatui::style::Color;
+use serde::Deserialize;
 
 use crate::config::theme::ColorPalette;
 
@@ -156,59 +157,36 @@ pub enum Base16ThemePolarity {
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize, getset::CopyGetters, getset::Getters)]
 #[allow(non_snake_case, dead_code)]
+#[getset(get_copy = "pub")]
 pub struct Base16Palette {
-    #[getset(get_copy = "pub")]
     base00: Color,
-    #[getset(get_copy = "pub")]
     base01: Color,
-    #[getset(get_copy = "pub")]
     base02: Color,
-    #[getset(get_copy = "pub")]
     base03: Color,
-    #[getset(get_copy = "pub")]
     base04: Color,
-    #[getset(get_copy = "pub")]
     base05: Color,
-    #[getset(get_copy = "pub")]
     base06: Color,
-    #[getset(get_copy = "pub")]
     base07: Color,
-    #[getset(get_copy = "pub")]
     base08: Color,
-    #[getset(get_copy = "pub")]
     base09: Color,
-    #[getset(get_copy = "pub")]
     base0A: Color,
-    #[getset(get_copy = "pub")]
     base0B: Color,
-    #[getset(get_copy = "pub")]
     base0C: Color,
-    #[getset(get_copy = "pub")]
     base0D: Color,
-    #[getset(get_copy = "pub")]
     base0E: Color,
-    #[getset(get_copy = "pub")]
     base0F: Color,
-    #[getset(get_copy = "pub")]
     base10: Option<Color>,
-    #[getset(get_copy = "pub")]
     base11: Option<Color>,
-    #[getset(get_copy = "pub")]
     base12: Option<Color>,
-    #[getset(get_copy = "pub")]
     base13: Option<Color>,
-    #[getset(get_copy = "pub")]
     base14: Option<Color>,
-    #[getset(get_copy = "pub")]
     base15: Option<Color>,
-    #[getset(get_copy = "pub")]
     base16: Option<Color>,
-    #[getset(get_copy = "pub")]
     base17: Option<Color>,
 }
 
-#[derive(Debug, serde::Deserialize, Clone, Copy)]
-#[serde(try_from = "&str")]
+#[derive(Debug, Deserialize, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
 pub enum Base16Index {
     Base00,
     Base01,
@@ -220,38 +198,18 @@ pub enum Base16Index {
     Base07,
     Base08,
     Base09,
+    #[serde(alias = "base0A")]
     Base0A,
+    #[serde(alias = "base0B")]
     Base0B,
+    #[serde(alias = "base0C")]
     Base0C,
+    #[serde(alias = "base0D")]
     Base0D,
+    #[serde(alias = "base0E")]
     Base0E,
+    #[serde(alias = "base0F")]
     Base0F,
-}
-
-impl TryFrom<&str> for Base16Index {
-    type Error = String;
-
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        match value.to_lowercase().as_str() {
-            "base00" => Ok(Base16Index::Base00),
-            "base01" => Ok(Base16Index::Base01),
-            "base02" => Ok(Base16Index::Base02),
-            "base03" => Ok(Base16Index::Base03),
-            "base04" => Ok(Base16Index::Base04),
-            "base05" => Ok(Base16Index::Base05),
-            "base06" => Ok(Base16Index::Base06),
-            "base07" => Ok(Base16Index::Base07),
-            "base08" => Ok(Base16Index::Base08),
-            "base09" => Ok(Base16Index::Base09),
-            "base0a" => Ok(Base16Index::Base0A),
-            "base0b" => Ok(Base16Index::Base0B),
-            "base0c" => Ok(Base16Index::Base0C),
-            "base0d" => Ok(Base16Index::Base0D),
-            "base0e" => Ok(Base16Index::Base0E),
-            "base0f" => Ok(Base16Index::Base0F),
-            _ => Err(value.to_owned()),
-        }
-    }
 }
 
 impl std::ops::Index<Base16Index> for Base16Palette {
