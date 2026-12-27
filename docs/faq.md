@@ -197,7 +197,7 @@ This allows you to create static layouts (all panels same size) or dynamic layou
 
 ### Is there a light color palette?
 
-The default color palette is dark. For a light palette using ANSI 16 colors, see [this example file](../examples/light-ansi-palette.toml) and insert it into your `config.toml`.
+For a light palette using ANSI 16 colors, see [this example file](../examples/light-ansi-palette.toml) and insert it into your `config.toml`.
 
 You can also customize all colors individually. See [Theme Configuration](configuration.md#theme-configuration).
 

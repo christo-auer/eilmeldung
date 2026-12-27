@@ -1,3 +1,11 @@
+ **Important**: You don't need a `config.toml` file. If you don't provide your own `config.toml` *eilmeldung* uses sensible defaults. If you are interested in what these defaults are, you can consult the [default configuration](../examples/default-config.toml).
+
+ **Note**: You should not use `examples/default-config.toml` as your configuration as this will cause breaking changes with future releases. Start with an empty `config.toml` and add all the settings you want to have *different* from the default configuration.
+
+**Note:** Icons and special characters require a terminal and font that support [Nerd Fonts](https://www.nerdfonts.com/).
+
+**eilmeldung** uses a TOML configuration file to customize behavior, appearance, and key bindings. The configuration file is optional, eilmeldung works out-of-the-box with sensible defaults.
+
 # Configuration 
 - [Configuration](#configuration)
   * [Table of Contents](#table-of-contents)
@@ -48,7 +56,7 @@
   * [Share Target Configuration](#share-target-configuration)
   * [Opening Enclosures](#opening-enclosures)
   * [Layout Configuration](#layout-configuration)
-    + [Example: Static Layout (default)](#example-static-layout-default)
+    + [Example: Static Layout](#example-static-layout)
     + [Example: Dynamic Layout](#example-dynamic-layout)
     + [Example: Fully Dynamic Layout](#example-fully-dynamic-layout)
   * [Automatic Login](#automatic-login)
@@ -57,54 +65,6 @@
     + [Finding the Right Settings](#finding-the-right-settings)
   * [CLI Options](#cli-options)
   * [Variable Expansion](#variable-expansion)
-
- **Important**: You don't need a `config.toml` file. If you don't provide your own `config.toml` *eilmeldung* uses sensible defaults. If you are interested in what these defaults are, you can consult `examples/default-config.toml`.
-
- **Note**: You should not use `examples/default-config.toml` as your configuration as this will cause breaking changes with future releases. Start with an empty `config.toml` and add all the settings you want to have *different* from the default configuration.
-
-**Note:** Icons and special characters require a terminal and font that support [Nerd Fonts](https://www.nerdfonts.com/).
-
-**eilmeldung** uses a TOML configuration file to customize behavior, appearance, and key bindings. The configuration file is optional, eilmeldung works out-of-the-box with sensible defaults.
-## Table of Contents
-
-
-- [Location of Configuration Files](#location-of-configuration-files)
-  - [eilmeldung Configuration File](#eilmeldung-configuration-file)
-  - [news-flash State Files](#news-flash-state-files)
-- [List of Configuration Options](#list-of-configuration-options)
-  - [Feed List Label Placeholders](#Feed List Label Placeholders)
-  - [Article Table Columns]
-  - [Dimension]
-
-- [Default Sort Order](#default-sort-order)
-- [Keyboard Input Configuration](#keyboard-input-configuration)
-  - [General Keyboard Input Settings](#general-keyboard-input-settings)
-  - [Global and Panel-Specific Key Bindings](#global-and-panel-specific-key-bindings)
-  - [Input Prompt Mappings](#input-prompt-mappings)
-- [Mouse Input Configuration](#mouse-input-configuration)
-  - [General Mouse Input Settings](#general-mouse-input-settings)
-  - [Mouse Input Customization](#mouse-input-customization)
-- [Theme Configuration](#theme-configuration)
-  - [Base16 Themes](#base16-themes)
-  - [Color Palette](#color-palette)
-  - [Component Styles](#component-styles)
-  - [Component Style Modifiers](#component-style-modifiers)
-  - [Base16 Color Mapping](#base16-color-mapping)
-- [Border Theme](#border-theme)
-- [Icon Set](#icon-set)
-- [After-Sync Commands](#after-sync-commands)
-- [Notify After Sync](#notification-after-sync)
-- [Share Target Configuration](#share-target-configuration)
-- [Opening Enclosures](#opening-enclosures)
-- [Layout Configuration](#layout-configuration)
-  - [Example: Static Layout (default)](#example-static-layout-default)
-  - [Example: Dynamic Layout](#example-dynamic-layout)
-  - [Example: Fully Dynamic Layout](#example-fully-dynamic-layout)
-- [Automatic Login](#automatic-login)
-  - [Secrets](#secrets)
-  - [Finding the Right Settings](#finding-the-right-settings)
-- [CLI Options](#cli-options)
-- [Variable Expansion](#variable-expansion)
 
 ---
 
@@ -162,7 +122,7 @@ Afterwards, auto-reloading should work.
 
 | Option                            | Type                  | Description                                                                                                                                                           |
 | --------                          | ------                | -------------                                                                                                                                                         |
-| `auto_reload_config`              | boolean               | auto-reload the config file on change (default is `true`); see also [Reloading the Configuration](#reloading-the-configuration)                                       |
+| `auto_reload_config`              | boolean               | auto-reload the config file on change; see also [Reloading the Configuration](#reloading-the-configuration)                                       |
 | `startup_commands`                | list                  | list of commands to execute on startup, e.g., `startup_commands = ["sync", "focus panel articles"]`                                                                         |
 | `refresh_fps`                     | integer               | UI refresh rate in frames per second                                                                                                                                  |``
 | `network_timeout_seconds`         | integer               | timeout for network operations                                                                                                                                        |
@@ -305,7 +265,7 @@ default_sort_order = "<sort order>"
 
 **Examples:**
 ```toml
-# Sort by date, newest first (common for RSS readers, this is the default)
+# Sort by date, newest first (common for RSS readers)
 default_sort_order = "date"
 
 # Sort by feed name, then by date (newest first within each feed)
@@ -320,8 +280,6 @@ default_sort_order = ">date"
 
 For complete sort order syntax and available sort keys, see [Commands](commands.md#sorting-articles).
 
-**Default Value:** `"date"` (newest first)
-
 ---
 
 ## Keyboard Input Configuration
@@ -330,15 +288,18 @@ For complete sort order syntax and available sort keys, see [Commands](commands.
 
 Input configuration is defined in the `[input_config]` section.
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `scroll_amount` | integer | `10` | Number of lines to scroll with page up/down. |
-| `timeout_millis` | integer | `5000` | Timeout for multi-key sequences in milliseconds. |
-| `mappings` | table | See below | Global key bindings available in all panels. |
-| `feeds_mappings` | table | See below | Key bindings active while the feed list is focused. |
-| `articles_mappings` | table | See below | Key bindings active while the article list is focused. |
-| `content_mappings` | table | See below | Key bindings active while article content is focused. |
-| `input_prompt_mappings` | table | See below | Single-key actions for text prompts, command input, help, and selection popups. |
+| Option                  | Type    | Description                                                                     |
+| --------                | ------  | -------------                                                                   |
+| `scroll_amount`         | integer | Number of lines to scroll with page up/down.                                    |
+| `timeout_millis`        | integer | Timeout for multi-key sequences in milliseconds.                                |
+| `mappings`              | table   | Global key bindings available in all panels.                                    |
+| `feeds_mappings`        | table   | Key bindings active while the feed list is focused.                             |
+| `articles_mappings`     | table   | Key bindings active while the article list is focused.                          |
+| `content_mappings`      | table   | Key bindings active while article content is focused.                           |
+| `input_prompt_mappings` | table   | Single-key actions for text prompts, command input, help, and selection popups. |
+
+
+[Default values can be found here](../examples/default-config.toml)
 
 ### Global and Panel-Specific Key Bindings
 
@@ -420,22 +381,15 @@ For a complete list of available commands, see the [Commands Reference](commands
 ### Input Prompt Mappings
 
 `[input_config.input_prompt_mappings]` controls command input, text prompts, help dialogs, and selection popups. Unlike command mappings, each entry maps a **single key to one action string**, not a key sequence to an array of commands.
-
-These are the defaults:
-
+For example:
 ```toml
 [input_config.input_prompt_mappings]
-"enter" = "submit"
-"esc" = "abort"
-"C-g" = "abort"
-"C-u" = "clear"
-"tab" = "complete"
-"backtab" = "completeback"
-"up" = "prev"
-"down" = "next"
+"C-p" = "prev"
+"C-n" = "next"
 ```
-
 Unspecified keys retain their default actions.
+Default values can be found [here](../examples/default-config.toml)
+
 
 | Action | Description |
 |--------|-------------|
@@ -454,13 +408,15 @@ Unspecified keys retain their default actions.
 
 Mouse configuration is defined in the `[mouse_config]` section.
 
-| Option                   | Type    | Default   | Description                                                                                                                                                                     |
-| --------                 | ------  | --------- | -------------                                                                                                                                                                   |
-| `enable`                 | boolean | `true`    | Mouse support enabled if `true`                                                                                                                                                 |
-| `content_resize`         | boolean | `true`    | If `true`, enables change of content panel's size by dragging the bar between article list and content                                                                          |
-| `toggle_tree_on_click`   | boolean | `true`    | If `true`, clicking a selected element in the feed tree toggles it open/closed. If `false`, it just selects the item.                                                           |
-| `scroll_debounce_millis` | integer | `0`       | Minimum amount of milliseconds between mouse scroll events. Set this value to a value between 50 and 500 for terminal emulators/input devices which rapidly fire scroll events (looking at you *ghostty*). |
+| Option                   | Type    | Description                                                                                                                                                                     |
+| --------                 | ------  | -------------                                                                                                                                                                   |
+| `enable`                 | boolean | Mouse support enabled if `true`                                                                                                                                                 |
+| `content_resize`         | boolean | If `true`, enables change of content panel's size by dragging the bar between article list and content                                                                          |
+| `toggle_tree_on_click`   | boolean | If `true`, clicking a selected element in the feed tree toggles it open/closed. If `false`, it just selects the item.                                                           |
+| `scroll_debounce_millis` | integer | Minimum amount of milliseconds between mouse scroll events. Set this value to a value between 50 and 500 for terminal emulators/input devices which rapidly fire scroll events (looking at you *ghostty*). |
 
+
+Default values can be found [here](../examples/default-config.toml)
 
 
 ### Mouse Input Customization
@@ -629,20 +585,23 @@ Also set `programs.eilmeldung.settings.theme.base16_theme` to the theme you want
 
 The color palette defines the base colors used throughout the application. Colors can be specified as color names or hex codes (see [ratatui Color documentation](https://docs.rs/ratatui/latest/ratatui/style/enum.Color.html) for all options).
 
-| Option              | Default (ANSI)   | Description                     |
-| --------            | ---------------- | -------------                   |
-| `background`        | `"black"`        | Background color                |
-| `foreground`        | `"white"`        | Foreground/text color           |
-| `muted`             | `"dark_gray"`    | Muted/inactive elements         |
-| `highlight`         | `"yellow"`       | Highlighted elements            |
-| `accent_primary`    | `"magenta"`      | Primary accent (feeds, borders) |
-| `accent_secondary`  | `"blue"`         | Secondary accent (categories)   |
-| `accent_tertiary`   | `"cyan"`         | Tertiary accent (tags)          |
-| `accent_quaternary` | `"yellow"`       | Quaternary accent (queries)     |
-| `info`              | `"magenta"`      | Info messages                   |
-| `warning`           | `"yellow"`       | Warning messages                |
-| `error`             | `"red"`          | Error messages                  |
-| `image_drop_shadow` | `"magenta"`      | Drop shadow of images           |
+| Option              | Description                     |
+| --------            | -------------                   |
+| `background`        | Background color                |
+| `foreground`        | Foreground/text color           |
+| `muted`             | Muted/inactive elements         |
+| `highlight`         | Highlighted elements            |
+| `accent_primary`    | Primary accent (feeds, borders) |
+| `accent_secondary`  | Secondary accent (categories)   |
+| `accent_tertiary`   | Tertiary accent (tags)          |
+| `accent_quaternary` | Quaternary accent (queries)     |
+| `info`              | Info messages                   |
+| `warning`           | Warning messages                |
+| `error`             | Error messages                  |
+| `image_drop_shadow` | Drop shadow of images           |
+
+
+Default values can be found [here](../examples/default-config.toml)
 
 **Example:**
 ```toml
@@ -667,24 +626,27 @@ Component styles define how UI elements appear. Each component can have:
 **Available Modifiers:**
 `"bold"`, `"dim"`, `"italic"`, `"underlined"`, `"slow_blink"`, `"rapid_blink"`, `"reversed"`, `"hidden"`, `"crossed_out"`
 
-| Component | Default FG | Default BG | Default Mods | Description |
-|-----------|-----------|------------|--------------|-------------|
-| `header` | `accent_primary` | `none` |: | Section headers |
-| `paragraph` | `foreground` | `none` |: | Regular text |
-| `article` | `foreground` | `none` |: | Article items |
-| `feed` | `accent_primary` | `none` |: | Feed items |
-| `category` | `accent_secondary` | `none` |: | Category items |
-| `tag` | `accent_tertiary` | `none` |: | Tag items |
-| `query` | `accent_quaternary` | `none` |: | Query items |
-| `yanked` | `highlight` | `none` | `["reversed"]` | Yanked items (for moving) |
-| `border` | `muted` | `none` |: | Panel borders |
-| `border_focused` | `accent_primary` | `none` |: | Focused panel border |
-| `statusbar` | `background` | `accent_primary` |: | Status bar |
-| `command_input` | `foreground` | `muted` |: | Command line input |
-| `inactive` | `muted` | `none` |: | Inactive elements |
-| `tooltip_info` | `background` | `info` |: | Info tooltips |
-| `tooltip_warning` | `background` | `warning` |: | Warning tooltips |
-| `tooltip_error` | `background` | `error` |: | Error tooltips |
+| Component         | Description               |
+| -----------       | -------------             |
+| `header`          | Section headers           |
+| `paragraph`       | Regular text              |
+| `article`         | Article items             |
+| `feed`            | Feed items                |
+| `category`        | Category items            |
+| `tag`             | Tag items                 |
+| `query`           | Query items               |
+| `yanked`          | Yanked items (for moving) |
+| `border`          | Panel borders             |
+| `border_focused`  | Focused panel border      |
+| `statusbar`       | Status bar                |
+| `command_input`   | Command line input        |
+| `inactive`        | Inactive elements         |
+| `tooltip_info`    | Info tooltips             |
+| `tooltip_warning` | Warning tooltips          |
+| `tooltip_error`   | Error tooltips            |
+
+
+Default values can be found [here](../examples/default-config.toml)
 
 **Example:**
 ```toml
@@ -696,16 +658,18 @@ feed = { fg = "#f5c2e7" }
 
 The following component styles are *modifiers* which are applied depending on the state of the item (e.g., article, feed, category, etc.)
 
-| Component | Default FG | Default BG | Default Mods | Description |
-|-----------|-----------|------------|--------------|-------------|
-| `unread`       | `none`      | `none` | `bold`     | Unread articles or items with unread articles                |
-| `read`         | `none`      | `none` | `dim`      | Read articles or items with only read articles               |
-| `selected`     | `none`      | `none` | `reversed` | Selected items (e.g., in feed or article list)               |
-| `highlighted`  | `highlight` | `none` | `none`     | Highlighted items (e.g., articles matching the search query) |
-| `unread_count` | `none`      | `none` | `italic`   | Unread count label                      |
-| `marked_count` | `none`      | `none` | `italic`   | Marked count label                      |
-| `count` | `none`      | `none` | `italic`   | Count label                      |
+| Component      | Description                                                  |
+| -----------    | -------------                                                |
+| `unread`       | Unread articles or items with unread articles                |
+| `read`         | Read articles or items with only read articles               |
+| `selected`     | Selected items (e.g., in feed or article list)               |
+| `highlighted`  | Highlighted items (e.g., articles matching the search query) |
+| `unread_count` | Unread count label                                           |
+| `marked_count` | Marked count label                                           |
+| `count`        | Count label                                                  |
 
+
+Default values can be found [here](../examples/default-config.toml)
 
 **Note**: These modifiers are applied *additively* to the other component styles, e.g., for an *unread article* the component style `article` is overwritten with all defined attributes of the `unread` component style.
 
@@ -719,44 +683,7 @@ unread_count = { fg = "highlight" }
 ### Base16 Color Mapping
 
 If you use a Base16 theme, *eilmeldung* automatically maps the 16 base colors to an *eilmeldung* color palette for *dark* and *light* themes. 
-The mappings are defined by the settings `base16_dark` and `base16_light` with the following defaults:
-
-```toml
-[theme.base16_dark]
-background = "base00"
-foreground = "base05"
-muted = "base02"
-highlight = "base0A"
-flagged = "base08"
-accent_primary = "base0B"
-accent_secondary = "base0C"
-accent_tertiary = "base0D"
-accent_quaternary = "base0E"
-
-info = "base0B"
-warning = "base0A"
-error = "base08"
-
-image_drop_shadow = "base0B"
-
-[theme.base16_dark]
-background = "base00"
-foreground = "base07"
-muted = "base03"
-highlight = "base02"
-flagged = "base08"
-accent_primary = "base0B"
-accent_secondary = "base0C"
-accent_tertiary = "base0D"
-accent_quaternary = "base0E"
-
-info = "base0B"
-warning = "base0A"
-error = "base08"
-
-image_drop_shadow = "base0B"
-```
-
+The mappings are defined by the settings `base16_dark` and `base16_light` (checkout `examples/default-config.toml` for the defaults).
 If you want to fine-tune the exact happing between your base16 theme and a color map, overwrite these settings.
   
 
@@ -766,12 +693,14 @@ If you want to fine-tune the exact happing between your base16 theme and a color
 
 The section `border_theme` defines how the border looks like
 
-| Setting     | Type         | Default       | Description                        |
-| ----------- | ---          | -----------   | ------------                       |
-| `framing`   | framing type | `"connected"` | how each panel is framed           |
-| `focused`   | border type  | `"rounded"`   | border style of a focused panel    |
-| `unfocused` | border type  | `"rounded"`   | border style of an unfocused panel |
+| Setting     | Type         | Description                        |
+| ----------- | ---          | ------------                       |
+| `framing`   | framing type | how each panel is framed           |
+| `focused`   | border type  | border style of a focused panel    |
+| `unfocused` | border type  | border style of an unfocused panel |
 
+
+Default values can be found [here](../examples/default-config.toml)
 
 - framing type can be 
   - `"open"` to one side (classic)
@@ -823,7 +752,7 @@ The section `border_theme` defines how the border looks like
 `eilmeldung` uses a lot of icons in its interface which you can customize in the config section `icon_set`.
 The setting `preset` defines the base icon set you want to use:
 
-- `nerd` (default) are icons taken from [Nerd Font](https://www.nerdfonts.com/) so your font has to be nerd font patched
+- `nerd` are icons taken from [Nerd Font](https://www.nerdfonts.com/) so your font has to be nerd font patched
 - `ascii` are icons taken from the ASCII code table; use this for compatibility (e.g., on a TTY)
 
 Optionally you can customize each of the icons as described in the following sections. A simple example for making the left and right delimiters of the status bar invisible is:
@@ -926,16 +855,8 @@ The `feed_list` array defines what appears in the feed list panel and in what or
 - `"* tags"`: Show tags as a flat list
 - `'query: "<label>" <query>'`: Custom query with label (label must be in double quotes)
 
-**Default:**
-```toml
-feed_list = [
-  'query: "Today Unread" today unread',
-  'query: "Today Marked" today marked',
-  "feeds",
-  "* categories",
-  "tags",
-]
-```
+Default values can be found [here](../examples/default-config.toml)
+
 
 **Custom Example:**
 ```toml
@@ -997,18 +918,18 @@ after_sync_commands = [ "query lastsync",                                       
 
 ## Notify After Sync
 
-By default `notify_after_sync=true` which uses [notify-rust](https://docs.rs/notify-rust/latest/notify_rust/) to display a *sync statistics notification*.
+*eilmeldung uses [notify-rust](https://docs.rs/notify-rust/latest/notify_rust/) to display a *sync statistics notification*.
 In the following, you see how you can customize the notification.
 
 ### Notification Format
 
 The notification format (what is displayed) is defined in the section `[notify_after_sync_stats_format]` with:
 
-| Option               | Description                                        | Default             |
-| ---                  | ---                                                | ---                 |
-| `sync_output_format` | Format of a line in the output                     | `{label}: {new}`   |
-| `all_label_format`   | Label of summary                                   | `New Unread Items`  |
-| `feed_label_format`  | Label of a feed (leave empty to not display feeds) | `{label}`           |
+| Option               | Description                                        |
+| ---                  | ---                                                |
+| `sync_output_format` | Format of a line in the output                     |
+| `all_label_format`   | Label of summary                                   |
+| `feed_label_format`  | Label of a feed (leave empty to not display feeds) |
 
 
 - In `sync_output_format`:
@@ -1072,17 +993,6 @@ The `share_targets` array defines available sharing targets. Each entry can be a
     - [Environment variable expansion](#variable-expansion) is supported.
     - This does not support any shell features like input output redirection (`>`, etc.), pipes (`|`) or other advanced shell features. If you want more sophisticated behaviour, create a shell script and call the shell script.
 
-**Default:**
-```toml
-share_targets = [
-  "clipboard",
-  "reddit",
-  "mastodon",
-  "instapaper",
-  "telegram",
-]
-```
-
 **Custom Example:**
 ```toml
 share_targets = [
@@ -1132,9 +1042,9 @@ You can adjust the layout, that is, the size of the different panels when they a
 Each has a *dimension* value which is a string, e.g., `"10 length"` for ten rows/columns or `"33%"` for 33% of the available width/height. For instance, if the feed list should occupy 25% of the total width when focused, set its value to `"25%"` and if you want have 10 articles visible in the article list, set its height value to `"11 length"` (+1 for the header).
 
 
-### Example: Static Layout (default)
+### Example: Static Layout
 
-With the default values, the width/height of each panel is fixed. For example, the feed list is always 25% of the whole width regardless of whether it is focused or not.
+With a static layout, the width/height of each panel is fixed. For example, the feed list is always 25% of the whole width regardless of whether it is focused or not.
 
 ```toml
 feed_list_focused_width = "25%"
