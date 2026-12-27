@@ -15,9 +15,6 @@ pub struct CommandConfirm {
     message_sender: UnboundedSender<Message>,
 
     command_to_confirm: Option<Command>,
-
-    #[getset(get_copy = "pub")]
-    is_active: bool,
 }
 
 impl CommandConfirm {
@@ -26,8 +23,11 @@ impl CommandConfirm {
             config,
             message_sender,
             command_to_confirm: None,
-            is_active: false,
         }
+    }
+
+    pub fn is_active(&self) -> bool {
+        self.command_to_confirm.is_some()
     }
 }
 
@@ -35,7 +35,7 @@ impl Widget for &CommandConfirm {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let block = Block::default()
             .borders(Borders::ALL)
-            .border_style(if self.is_active {
+            .border_style(if self.is_active() {
                 self.config.theme.border_focused()
             } else {
                 self.config.theme.border()
@@ -60,7 +60,6 @@ impl MessageReceiver for CommandConfirm {
     async fn process_message(&mut self, message: &Message) -> color_eyre::Result<()> {
         let mut needs_redraw = false;
         if let Message::Command(Command::CommandConfirm(command)) = message {
-            self.is_active = true;
             self.command_to_confirm = Some(command.as_ref().clone());
             needs_redraw = true;
         }
@@ -84,17 +83,16 @@ impl TermEventHandler for CommandConfirm {
         event: &TermEvent,
     ) -> color_eyre::Result<TermEventForwarding> {
         if let TermEvent::Key(key_event) = event
-            && self.is_active
+            && self.is_active()
         {
             match key_event.code {
                 KeyCode::Char('y') => {
-                    self.is_active = false;
-                    self.message_sender
-                        .send(Message::Command(self.command_to_confirm.take().unwrap()))?;
+                    if let Some(command) = self.command_to_confirm.take() {
+                        self.message_sender.send(Message::Command(command))?;
+                    }
                 }
 
-                KeyCode::Char('n') | KeyCode::Esc if self.is_active => {
-                    self.is_active = false;
+                KeyCode::Char('n') | KeyCode::Esc if self.is_active() => {
                     self.command_to_confirm = None;
                 }
 
