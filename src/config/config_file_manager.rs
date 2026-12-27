@@ -1,8 +1,8 @@
 use config::FileFormat;
-use log::{info, trace, warn};
+use log::{info, trace};
 use tokio::{sync::mpsc::UnboundedSender, time::Instant};
 
-use crate::{config::DEFAULT_CONFIG, prelude::*};
+use crate::prelude::*;
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -84,25 +84,13 @@ impl ConfigFileManager {
 
         if !full_path.exists() {
             info!("No config file found, using default config");
-            return Ok(DEFAULT_CONFIG.clone());
+            return Ok(Self::load_default_config()?);
         }
 
-        let config = match DEFAULT_CONFIG_BUILDER
-            .clone()
-            .add_source(config::File::new(
-                &full_path.to_string_lossy(),
-                FileFormat::Toml,
-            ))
-            .build()
-        {
-            Ok(config) => config.try_deserialize::<Config>()?,
-            Err(err) => {
-                warn!("unable to read config file: {err}");
-                return Err(color_eyre::eyre::eyre!(err));
-            }
-        };
-
-        Ok(config)
+        Ok(Self::load_default_config_with_overlay(config::File::new(
+            &full_path.to_string_lossy(),
+            FileFormat::Toml,
+        ))?)
     }
 
     pub async fn on_after_load(&self, config: &mut Config) -> color_eyre::Result<()> {
@@ -128,6 +116,36 @@ impl ConfigFileManager {
         }
 
         false
+    }
+
+    fn default_config_builder() -> config::ConfigBuilder<config::builder::DefaultState> {
+        config::Config::builder()
+            .add_source(config::File::from_str(
+                DEFAULT_CONFIG_TOML,
+                config::FileFormat::Toml,
+            ))
+            .add_source(config::File::from_str(
+                DEFAULT_CONFIG_ENCLOSURE_COMMAND,
+                config::FileFormat::Toml,
+            ))
+    }
+
+    pub fn load_default_config() -> Result<Config, config::ConfigError> {
+        Self::default_config_builder()
+            .build()
+            .and_then(config::Config::try_deserialize)
+    }
+
+    pub fn load_default_config_with_overlay<T>(
+        user_config: T,
+    ) -> Result<Config, config::ConfigError>
+    where
+        T: config::Source + Send + Sync + 'static,
+    {
+        Self::default_config_builder()
+            .add_source(user_config)
+            .build()
+            .and_then(config::Config::try_deserialize)
     }
 }
 

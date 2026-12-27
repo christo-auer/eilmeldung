@@ -24,8 +24,9 @@ pub mod prelude {
     };
     pub use super::border_theme::BorderTheme;
     pub use super::config_file_manager::ConfigFileManager;
-    pub use super::constants::{CONFIG_FILE, PROJECT_DIRS};
-    pub use super::constants::{DEFAULT_CONFIG, DEFAULT_CONFIG_BUILDER};
+    pub use super::constants::{
+        CONFIG_FILE, DEFAULT_CONFIG_ENCLOSURE_COMMAND, DEFAULT_CONFIG_TOML, PROJECT_DIRS,
+    };
     pub use super::dimension::Dimension;
     pub use super::feed_list_content_identfier::{
         FeedListContentIdentifier, FeedListItemType, LabeledQuery,
@@ -269,22 +270,15 @@ mod tests {
     use rstest::*;
     use std::str::FromStr;
 
-    use crate::{
-        config::{Config, constants::DEFAULT_CONFIG_BUILDER},
-        prelude::{KeySequence, MouseInput},
-    };
-
-    fn load_with_config(config: &str) -> Result<Config, config::ConfigError> {
-        DEFAULT_CONFIG_BUILDER
-            .clone()
-            .add_source(config::File::from_str(config, config::FileFormat::Toml))
-            .build()
-            .and_then(config::Config::try_deserialize)
-    }
+    use crate::config::config_file_manager::ConfigFileManager;
+    use crate::prelude::{KeySequence, MouseInput};
 
     #[test]
     fn unmap_empty_input_mapping() {
-        let mut config = load_with_config("input_config.mappings.x = []").unwrap();
+        let mut config = ConfigFileManager::load_default_config_with_overlay(
+            config::File::from_str("input_config.mappings.x = []", config::FileFormat::Toml),
+        )
+        .unwrap();
         config.input_config.on_after_load().unwrap();
         assert!(
             !config
@@ -296,7 +290,12 @@ mod tests {
 
     #[test]
     fn unmap_empty_mouse_mapping() {
-        let mut config = load_with_config("mouse_config.feeds_mappings.down = []").unwrap();
+        let mut config =
+            ConfigFileManager::load_default_config_with_overlay(config::File::from_str(
+                "mouse_config.feeds_mappings.down = []",
+                config::FileFormat::Toml,
+            ))
+            .unwrap();
         config.mouse_config.on_after_load().unwrap();
         assert!(
             !config
@@ -331,6 +330,12 @@ mod tests {
         base16_theme = "uwunicorn""#
     )]
     fn valid_partial_config(#[case] toml: &str) {
-        assert!(load_with_config(toml).is_ok())
+        assert!(
+            ConfigFileManager::load_default_config_with_overlay(config::File::from_str(
+                toml,
+                config::FileFormat::Toml
+            ))
+            .is_ok()
+        )
     }
 }
