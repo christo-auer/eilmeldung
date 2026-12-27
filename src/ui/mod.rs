@@ -533,7 +533,7 @@ impl App {
     }
 
     async fn validate_config(&mut self, config: &mut Config) -> color_eyre::Result<()> {
-        if let Err(error) = self.config_file_manager.validate_config(config).await {
+        if let Err(error) = self.config_file_manager.on_after_load(config).await {
             tooltip(
                 &self.message_sender,
                 &*format!("config could not be reloaded: {error}"),
@@ -572,7 +572,7 @@ impl App {
         if let Ok(Some(mut config)) = self.load_config().await {
             *config.theme.runtime_base16_theme_mut() = theme;
 
-            let res = self.config_file_manager.validate_config(&mut config).await;
+            let res = self.config_file_manager.on_after_load(&mut config).await;
             match res {
                 Ok(()) => {
                     self.message_sender

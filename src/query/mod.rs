@@ -5,7 +5,7 @@ mod sort_order;
 pub mod prelude {
     pub use super::parse::{QueryParseError, QueryToken, strip_first_and_last};
     pub use super::search_term::{SearchTerm, to_search_term};
-    pub use super::sort_order::{SortDirection, SortKey, SortOrder, SortOrderParseError};
+    pub use super::sort_order::{SortOrder, SortOrderParseError};
     pub use super::{ArticleQuery, ArticleQueryContext, AugmentedArticleFilter};
 }
 

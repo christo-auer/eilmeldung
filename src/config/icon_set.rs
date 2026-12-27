@@ -1,7 +1,7 @@
 use paste::paste;
 
 use serde::Deserialize;
-#[derive(Debug, Clone, Deserialize, Default)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct IconSet {
     preset: IconSetPreset,
     // Core UI Icons
@@ -52,10 +52,9 @@ pub struct IconSet {
     status_bar_right: Option<char>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum IconSetPreset {
-    #[default]
     Nerd,
     Ascii,
 }

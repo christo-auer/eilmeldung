@@ -177,11 +177,19 @@ impl ArticleContent {
             // open enclosure
             let result = self.execute_enclosure_command(&self.config, matching_enclosure);
 
-            if let Ok(ref cmd) = result {
-                tooltip(&self.message_sender, cmd.as_str(), TooltipFlavor::Info)?;
+            match result {
+                Ok(ref cmd) => {
+                    tooltip(&self.message_sender, cmd.as_str(), TooltipFlavor::Info)?;
+                }
+                Err(error) => {
+                    tooltip(
+                        &self.message_sender,
+                        &*error.to_string(),
+                        TooltipFlavor::Error,
+                    )?;
+                }
             }
-
-            result.map(|_| ())
+            Ok(())
         } {
             tooltip(
                 &self.message_sender,
@@ -198,28 +206,33 @@ impl ArticleContent {
         config: &Config,
         enclosure: &Enclosure,
     ) -> color_eyre::Result<String> {
-        let command = match <EnclosureType>::from(enclosure) {
+        if let Some(command) = match <EnclosureType>::from(enclosure) {
             EnclosureType::Audio => config.audio_enclosure_command.as_ref(),
             EnclosureType::Image => config.image_enclosure_command.as_ref(),
             EnclosureType::Video => config.video_enclosure_command.as_ref(),
         }
-        .unwrap_or(&config.enclosure_command)
-        .replace("{url}", enclosure.url.as_ref())
-        .replace("{type}", <EnclosureType>::from(enclosure).as_ref())
-        .replace("{mime}", enclosure.mime_type.as_deref().unwrap_or("*/*"));
+        .and(config.enclosure_command.as_ref())
+        {
+            let command = command
+                .replace("{url}", enclosure.url.as_ref())
+                .replace("{type}", <EnclosureType>::from(enclosure).as_ref())
+                .replace("{mime}", enclosure.mime_type.as_deref().unwrap_or("*/*"));
 
-        let (cmd, args) = prepare_command(&command)?;
+            let (cmd, args) = prepare_command(&command)?;
 
-        let mut command = std::process::Command::new(&cmd);
+            let mut command = std::process::Command::new(&cmd);
 
-        command
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .args(args)
-            .spawn()?;
+            command
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .args(args)
+                .spawn()?;
 
-        Ok(cmd.to_owned())
+            Ok(cmd.to_owned())
+        } else {
+            Err(color_eyre::eyre::eyre!("no enclosure command defined"))
+        }
     }
 
     fn open_hint(&mut self, command: &Command) -> color_eyre::Result<ModelState> {

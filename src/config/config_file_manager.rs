@@ -2,7 +2,7 @@ use config::FileFormat;
 use log::{info, trace, warn};
 use tokio::{sync::mpsc::UnboundedSender, time::Instant};
 
-use crate::prelude::*;
+use crate::{config::DEFAULT_CONFIG, prelude::*};
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -84,10 +84,14 @@ impl ConfigFileManager {
 
         if !full_path.exists() {
             info!("No config file found, using default config");
-            return Ok(Default::default());
+            return Ok(DEFAULT_CONFIG.clone());
         }
 
         let config = match config::Config::builder()
+            .add_source(config::File::from_str(
+                DEFAULT_CONFIG_TOML,
+                FileFormat::Toml,
+            ))
             .add_source(config::File::new(
                 &full_path.to_string_lossy(),
                 FileFormat::Toml,
@@ -104,7 +108,7 @@ impl ConfigFileManager {
         Ok(config)
     }
 
-    pub async fn validate_config(&self, config: &mut Config) -> color_eyre::Result<()> {
+    pub async fn on_after_load(&self, config: &mut Config) -> color_eyre::Result<()> {
         config.on_after_load(&self.config_dir).await
     }
 

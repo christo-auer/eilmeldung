@@ -68,14 +68,16 @@ feed_list = [
   "tags",
 ]
 feed_list_query_compute_unread = true
+
 # tag_force_scope is not set by default
 
 # Enclosures
-enclosure_command = "xdg-open {url}"
-# enclosure_command = "open {url}" # for macos
-# video_enclosure_command is not set by default (enclosure command is used)
-# audio_enclosure_command is not set by default (enclosure command is used)
-# image_enclosure_command is not set by default (enclosure command is used)
+# enclosure_command = "xdg-open {url}"     # for Linux, NetBSD, OpenBSD
+# enclosure_command = "open {url}"         # for macos
+# enclosure_command = "cmd /c start {url}" # for Windows
+# video_enclosure_command is not set by default (enclosure_command is used)
+# audio_enclosure_command is not set by default (enclosure_command is used)
+# image_enclosure_command is not set by default (enclosure_command is used)
 
 
 # Share Targets
@@ -397,7 +399,7 @@ border = { fg = "muted" }
 border_focused = { fg = "accent_primary" }
 statusbar = { fg = "accent_primary", mods = ["reversed"] }
 link_hint_style = { fg = "highlight", mods = ["bold"]}
-link_text_style = { fg = "accept_primary", mods = ["underlined"]}
+link_text_style = { fg = "accent_primary", mods = ["underlined"]}
 link_url_style = { fg = "foreground"}
 command_input = { fg = "foreground", bg = "muted" }
 inactive = { fg = "muted" }

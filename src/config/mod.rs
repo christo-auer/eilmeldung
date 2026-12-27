@@ -1,14 +1,13 @@
 mod base16_theme;
 mod border_theme;
 mod config_file_manager;
+mod constants;
 mod dimension;
 mod feed_list_content_identfier;
 mod icon_set;
 mod input_config;
 mod login_configuration;
 mod mouse;
-mod paths;
-mod secret_store;
 mod share_target;
 mod sync_stats;
 mod theme;
@@ -17,14 +16,7 @@ use std::{path::Path, sync::LazyLock};
 
 use crate::prelude::*;
 
-// a macro for pleasure for defining mappings in TOML syntax
-macro_rules! toml_mappings {
-    [$($key_seq:literal = [$($command_seq:literal),*])*] => {
-        vec![$(($key_seq.into(), [$(Command::parse($command_seq, false).map_err(|_| color_eyre::eyre::eyre!("unable to parse mapping {} = {}", $key_seq, $command_seq)).unwrap()),*].into()),)*].into_iter().collect()
-    };
-}
 use bytesize::ByteSize;
-pub(crate) use toml_mappings;
 
 pub mod prelude {
     pub use super::base16_theme::{
@@ -32,6 +24,8 @@ pub mod prelude {
     };
     pub use super::border_theme::BorderTheme;
     pub use super::config_file_manager::ConfigFileManager;
+    pub use super::constants::{CONFIG_FILE, PROJECT_DIRS};
+    pub use super::constants::{DEFAULT_CONFIG, DEFAULT_CONFIG_TOML};
     pub use super::dimension::Dimension;
     pub use super::feed_list_content_identfier::{
         FeedListContentIdentifier, FeedListItemType, LabeledQuery,
@@ -39,9 +33,7 @@ pub mod prelude {
     pub use super::icon_set::IconSet;
     pub use super::input_config::InputConfig;
     pub use super::login_configuration::LoginConfiguration;
-    pub use super::login_configuration::Secret;
     pub use super::mouse::MouseConfig;
-    pub use super::paths::{CONFIG_FILE, PROJECT_DIRS};
     pub use super::share_target::ShareTarget;
     pub use super::sync_stats::SyncStatsOutputFormat;
     pub use super::theme::Theme;
@@ -118,8 +110,8 @@ impl HintType {
 )]
 #[serde(rename_all = "snake_case")]
 pub enum ArticleScope {
-    #[default]
     #[strum(serialize = "all", message = "all", detailed_message = "all articles")]
+    #[default]
     All,
     #[strum(
         serialize = "unread",
@@ -147,7 +139,7 @@ impl ArticleScope {
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(deny_unknown_fields)]
 pub struct Config {
     pub input_config: InputConfig,
     pub mouse_config: MouseConfig,
@@ -214,7 +206,7 @@ pub struct Config {
     pub article_list_focused_height: Dimension,
     pub article_content_focused_height: Dimension,
 
-    pub enclosure_command: String,
+    pub enclosure_command: Option<String>,
     pub video_enclosure_command: Option<String>,
     pub audio_enclosure_command: Option<String>,
     pub image_enclosure_command: Option<String>,
@@ -249,8 +241,29 @@ macro_rules! deprecated {
 
 impl Config {
     pub async fn on_after_load(&mut self, config_dir: &Path) -> color_eyre::Result<()> {
-        self.input_config.on_after_load()?;
-        self.mouse_config.on_after_load()?;
+        if self.enclosure_command.is_none() {
+            #[cfg(target_os = "macos")]
+            {
+                self.enclosure_command = Some("open {url}".into());
+            }
+
+            #[cfg(any(target_os = "linux", target_os = "netbsd", target_os = "openbsd"))]
+            {
+                self.enclosure_command = Some("xdg-open {url}".into());
+            }
+
+            #[cfg(target_os = "windows")]
+            {
+                self.enclosure_command = Some("cmd /c start {url}".into());
+            }
+        }
+
+        let default_config = DEFAULT_CONFIG.clone();
+
+        self.input_config
+            .on_after_load(default_config.input_config)?;
+        self.mouse_config
+            .on_after_load(default_config.mouse_config)?;
 
         if let Some(sync_interval) = self.sync_every_minutes
             && sync_interval == 0
@@ -272,171 +285,42 @@ impl Config {
     }
 }
 
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            refresh_fps: 10,
-            network_timeout_seconds: 60,
-            keep_articles_days: 30,
-
-            startup_commands: Default::default(),
-            sync_every_minutes: None,
-
-            after_sync_commands: Default::default(),
-            notify_after_sync: true,
-            notify_after_sync_cmd: None,
-            notify_after_sync_stats_format: SyncStatsOutputFormat::notify_default(),
-            cli_sync_stats_format: SyncStatsOutputFormat::cli_sync_default(),
-            cli_stats_format: SyncStatsOutputFormat::cli_stats_default(),
-
-            auto_reload_config: true,
-
-            article_images_auto_load: true,
-            article_images_height: Dimension::Percentage(30),
-            article_images_rounded_corners: true,
-            article_images_drop_shadow: true,
-            article_images_cache_size: ByteSize::mib(512),
-
-            feeds_label: "{icon} All {unread_count}".into(),
-            feed_label: "{icon} {label} {unread_count}".into(),
-            last_synced_label: "{icon} Last Synced".into(),
-            category_label: "{icon} {label} {unread_count}".into(),
-            categories_label: "{icon} Categories {unread_count}".into(),
-            tags_label: "{icon} Tags {unread_count}".into(),
-            tag_label: "{icon} {label} {unread_count/}{count:0}".into(),
-            query_label: "{icon} {label} {unread_count/}{count:0}".into(),
-            article_table: "{flagged},{read},{marked},{tag_icons},{age},{title}".into(),
-            date_format: "%m/%d %H:%M".into(),
-            theme: Default::default(),
-            icon_set: Default::default(),
-            border_theme: Default::default(),
-            input_config: Default::default(),
-            mouse_config: Default::default(),
-            article_scope: ArticleScope::Unread,
-            feed_list_scope: ArticleScope::All,
-
-            shadows: true,
-            article_list_show_position: true,
-            content_show_position: true,
-            articles_after_selection: 3,
-            auto_scrape: true,
-            thumbnail_show: true,
-            thumbnail_width: Dimension::Length(14),
-            thumbnail_height: Dimension::Length(5),
-            thumbnail_resize: None,
-            thumbnail_fetch_debounce_millis: 500,
-            text_max_width: 66,
-            content_preferred_type: None,
-            zen_mode_show_header: false,
-            content_show_urls: false,
-            hint_type: HintType::Letters,
-
-            feed_list_focused_width: Dimension::Percentage(25),
-            article_list_focused_width: Dimension::Percentage(75),
-            article_list_focused_height: Dimension::Percentage(20),
-            article_content_focused_height: Dimension::Percentage(80),
-
-            default_sort_order: SortOrder::new(vec![SortKey::Date(SortDirection::Ascending)]),
-            hide_default_sort_order: true,
-
-            #[cfg(target_os = "macos")]
-            enclosure_command: "open {url}".into(),
-
-            #[cfg(any(target_os = "linux", target_os = "netbsd", target_os = "openbsd"))]
-            enclosure_command: "xdg-open {url}".into(),
-
-            #[cfg(target_os = "windows")]
-            enclosure_command: "cmd /c start {url}".into(),
-
-            video_enclosure_command: None,
-            audio_enclosure_command: None,
-            image_enclosure_command: None,
-
-            feed_list: vec![
-                FeedListContentIdentifier::Query(LabeledQuery {
-                    label: "Today Unread".to_owned(),
-                    query: "today unread".to_owned(),
-                }),
-                FeedListContentIdentifier::Query(LabeledQuery {
-                    label: "Today Marked".to_owned(),
-                    query: "today marked".to_owned(),
-                }),
-                FeedListContentIdentifier::Feeds(FeedListItemType::Tree),
-                FeedListContentIdentifier::Categories(FeedListItemType::List),
-                FeedListContentIdentifier::Tags(FeedListItemType::Tree),
-            ],
-
-            feed_list_query_compute_unread: true,
-            tag_force_scope: None,
-
-            share_targets: vec![
-                ShareTarget::Clipboard,
-                ShareTarget::Reddit,
-                ShareTarget::Mastodon,
-                ShareTarget::Instapaper,
-                ShareTarget::Telegram,
-            ],
-            login_setup: None,
-
-            // DEPRECATED
-            mouse_support: None,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
 
     use super::Config;
+    use crate::config::DEFAULT_CONFIG_TOML;
 
     #[test]
     fn example_config_is_valid() {
-        let toml = include_str!("../../examples/default-config.toml");
-        let _: Config = toml::de::from_str(toml).expect("couldn't parse default-config.toml");
-    }
-
-    #[test]
-    fn sync_stats_formats_count_new_articles() {
-        let toml = include_str!("../../examples/default-config.toml");
-        let example: Config = toml::de::from_str(toml).unwrap();
-        let default = Config::default();
-
-        for config in [example, default] {
-            assert_eq!(
-                config.notify_after_sync_stats_format.sync_output_format,
-                "{label}: {new}"
-            );
-            assert_eq!(
-                config.cli_sync_stats_format.sync_output_format,
-                "{label}:{new}"
-            );
-        }
+        let _: Config =
+            toml::de::from_str(DEFAULT_CONFIG_TOML).expect("couldn't parse default-config.toml");
     }
 
     #[rstest]
     #[case(r#""#)]
     #[case(
         r#"[mouse_config.articles_mappings]
-"middle" = ["open"]"#
+          "middle" = ["open"]"#
     )]
     #[case(
         r#"[mouse_config]
-scroll_debounce_millis = 100"#
+        scroll_debounce_millis = 100"#
     )]
     #[case(
         r#"[input_config]
-        scroll_amount = 10"#
+       scroll_amount = 10"#
     )]
     #[case(
         r#"[input_config.mappings]
-        "up"        = ["move up"]"#
+       "up"        = ["move up"]"#
     )]
     #[case(
         r#"[theme]
-        base16_theme = "uwunicorn""#
+       base16_theme = "uwunicorn""#
     )]
     fn partial_mouse_config_is_valid(#[case] toml: &str) {
-        assert!(toml::de::from_str::<Config>(toml).is_ok())
+        assert!(toml::de::from_str::<Config>(toml).is_ok());
     }
 }

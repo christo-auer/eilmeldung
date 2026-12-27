@@ -4,10 +4,9 @@ use ratatui::crossterm::{
     execute,
 };
 
-use crate::{config::toml_mappings, prelude::*};
+use crate::prelude::*;
 
 #[derive(Clone, Debug, serde::Deserialize)]
-#[serde(default)]
 pub struct MouseConfig {
     pub enable: bool,
     pub content_resize: bool,
@@ -28,8 +27,7 @@ impl MouseConfig {
         .get(&mouse_input)
     }
 
-    pub fn on_after_load(&mut self) -> color_eyre::Result<()> {
-        let default = Self::default();
+    pub fn on_after_load(&mut self, default: Self) -> color_eyre::Result<()> {
         Self::prepare_mapping(default.feeds_mappings, &mut self.feeds_mappings);
         Self::prepare_mapping(default.articles_mappings, &mut self.articles_mappings);
         Self::prepare_mapping(default.content_mappings, &mut self.content_mappings);
@@ -64,65 +62,5 @@ impl MouseConfig {
             .for_each(|key| {
                 to.shift_remove(&key);
             });
-    }
-}
-
-impl Default for MouseConfig {
-    fn default() -> Self {
-        MouseConfig {
-            enable: true,
-            content_resize: true,
-            toggle_tree_on_click: true,
-            scroll_debounce_millis: 0,
-            feeds_mappings: toml_mappings![
-                "left" = ["focus panel feeds"]
-                "right" = ["confirm in feeds read current"]
-                "scroll_down" = ["in feeds move down"]
-                "scroll_up" = ["in feeds move up"]
-            ],
-            articles_mappings: toml_mappings![
-                "left" = ["focus panel articles"]
-                "right" = ["in articles read"]
-                "middle" = ["in articles open", "in articles read"]
-                "C-left" = ["in articles open", "in articles read"]
-                "scroll_down" = ["in articles move down"]
-                "scroll_up" = ["in articles move up"]
-            ],
-            content_mappings: toml_mappings![
-                "left" = ["focus panel content"]
-                "middle" = ["scrape"]
-                "scroll_down" = ["in content move down"]
-                "scroll_up" = ["in content move up"]
-            ],
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::{
-        config::{Config, mouse::MouseConfig},
-        utils::ixmap_debug_string,
-    };
-
-    #[test]
-    fn default_input_config_matches_default_config_toml() {
-        let toml_str = include_str!("../../examples/default-config.toml");
-        let mut config_from_toml: Config =
-            toml::de::from_str(toml_str).expect("couldn't parse default-config.toml");
-        let mut default_config = MouseConfig::default();
-
-        pretty_assertions::assert_eq!(
-            ixmap_debug_string(&mut config_from_toml.mouse_config.feeds_mappings),
-            ixmap_debug_string(&mut default_config.feeds_mappings),
-        );
-        pretty_assertions::assert_eq!(
-            ixmap_debug_string(&mut config_from_toml.mouse_config.articles_mappings),
-            ixmap_debug_string(&mut default_config.articles_mappings),
-        );
-        pretty_assertions::assert_eq!(
-            ixmap_debug_string(&mut config_from_toml.mouse_config.content_mappings),
-            ixmap_debug_string(&mut default_config.content_mappings),
-        );
     }
 }
