@@ -25,7 +25,7 @@ pub mod prelude {
     pub use super::border_theme::BorderTheme;
     pub use super::config_file_manager::ConfigFileManager;
     pub use super::constants::{CONFIG_FILE, PROJECT_DIRS};
-    pub use super::constants::{DEFAULT_CONFIG, DEFAULT_CONFIG_TOML};
+    pub use super::constants::{DEFAULT_CONFIG, DEFAULT_CONFIG_BUILDER};
     pub use super::dimension::Dimension;
     pub use super::feed_list_content_identfier::{
         FeedListContentIdentifier, FeedListItemType, LabeledQuery,
@@ -206,7 +206,7 @@ pub struct Config {
     pub article_list_focused_height: Dimension,
     pub article_content_focused_height: Dimension,
 
-    pub enclosure_command: Option<String>,
+    pub enclosure_command: String,
     pub video_enclosure_command: Option<String>,
     pub audio_enclosure_command: Option<String>,
     pub image_enclosure_command: Option<String>,
@@ -241,29 +241,8 @@ macro_rules! deprecated {
 
 impl Config {
     pub async fn on_after_load(&mut self, config_dir: &Path) -> color_eyre::Result<()> {
-        if self.enclosure_command.is_none() {
-            #[cfg(target_os = "macos")]
-            {
-                self.enclosure_command = Some("open {url}".into());
-            }
-
-            #[cfg(any(target_os = "linux", target_os = "netbsd", target_os = "openbsd"))]
-            {
-                self.enclosure_command = Some("xdg-open {url}".into());
-            }
-
-            #[cfg(target_os = "windows")]
-            {
-                self.enclosure_command = Some("cmd /c start {url}".into());
-            }
-        }
-
-        let default_config = DEFAULT_CONFIG.clone();
-
-        self.input_config
-            .on_after_load(default_config.input_config)?;
-        self.mouse_config
-            .on_after_load(default_config.mouse_config)?;
+        self.input_config.on_after_load()?;
+        self.mouse_config.on_after_load()?;
 
         if let Some(sync_interval) = self.sync_every_minutes
             && sync_interval == 0
@@ -287,40 +266,71 @@ impl Config {
 
 #[cfg(test)]
 mod tests {
-    use rstest::rstest;
+    use rstest::*;
+    use std::str::FromStr;
 
-    use super::Config;
-    use crate::config::DEFAULT_CONFIG_TOML;
+    use crate::{
+        config::{Config, constants::DEFAULT_CONFIG_BUILDER},
+        prelude::{KeySequence, MouseInput},
+    };
+
+    fn load_with_config(config: &str) -> Result<Config, config::ConfigError> {
+        DEFAULT_CONFIG_BUILDER
+            .clone()
+            .add_source(config::File::from_str(config, config::FileFormat::Toml))
+            .build()
+            .and_then(config::Config::try_deserialize)
+    }
 
     #[test]
-    fn example_config_is_valid() {
-        let _: Config =
-            toml::de::from_str(DEFAULT_CONFIG_TOML).expect("couldn't parse default-config.toml");
+    fn unmap_empty_input_mapping() {
+        let mut config = load_with_config("input_config.mappings.x = []").unwrap();
+        config.input_config.on_after_load().unwrap();
+        assert!(
+            !config
+                .input_config
+                .mappings
+                .contains_key(&KeySequence::from_str("x").unwrap())
+        );
+    }
+
+    #[test]
+    fn unmap_empty_mouse_mapping() {
+        let mut config = load_with_config("mouse_config.feeds_mappings.down = []").unwrap();
+        config.mouse_config.on_after_load().unwrap();
+        assert!(
+            !config
+                .mouse_config
+                .feeds_mappings
+                .contains_key(&MouseInput::Just(
+                    ratatui::crossterm::event::MouseEventKind::ScrollDown
+                ))
+        );
     }
 
     #[rstest]
     #[case(r#""#)]
     #[case(
         r#"[mouse_config.articles_mappings]
-          "middle" = ["open"]"#
+           "middle" = ["open"]"#
     )]
     #[case(
         r#"[mouse_config]
-        scroll_debounce_millis = 100"#
+           scroll_debounce_millis = 100"#
     )]
     #[case(
         r#"[input_config]
-       scroll_amount = 10"#
+        scroll_amount = 10"#
     )]
     #[case(
         r#"[input_config.mappings]
-       "up"        = ["move up"]"#
+        "up"        = ["move up"]"#
     )]
     #[case(
         r#"[theme]
-       base16_theme = "uwunicorn""#
+        base16_theme = "uwunicorn""#
     )]
-    fn partial_mouse_config_is_valid(#[case] toml: &str) {
-        assert!(toml::de::from_str::<Config>(toml).is_ok());
+    fn valid_partial_config(#[case] toml: &str) {
+        assert!(load_with_config(toml).is_ok())
     }
 }

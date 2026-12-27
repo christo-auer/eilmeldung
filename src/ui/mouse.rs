@@ -197,6 +197,7 @@ impl MessageReceiver for MouseInputHandler {
                 self.panel_areas = *panel_areas
             }
             Message::Event(Event::ApplicationStateChanged(state)) => self.state = *state,
+            Message::Event(Event::ConfigReloaded(config)) => self.config = Arc::clone(config),
             _ => {}
         }
 

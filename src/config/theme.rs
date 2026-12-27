@@ -123,7 +123,7 @@ impl ComponentStyle {
     fn modifiers(&self) -> Modifier {
         self.mods
             .iter()
-            .fold(Modifier::default(), |mut modifiers, modifier| {
+            .fold(Modifier::empty(), |mut modifiers, modifier| {
                 modifiers |= modifier.to_modifier();
                 modifiers
             })

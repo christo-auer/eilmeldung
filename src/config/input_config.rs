@@ -1,5 +1,3 @@
-use std::hash::Hash;
-
 use indexmap::IndexMap;
 
 use crate::prelude::*;
@@ -19,57 +17,6 @@ pub struct InputConfig {
 }
 
 impl InputConfig {
-    fn override_mappings<K: Hash + Clone + Eq, V: Clone>(
-        target_map: &mut IndexMap<K, V>,
-        default_map: IndexMap<K, V>,
-        is_empty: impl Fn(&V) -> bool,
-    ) {
-        default_map.into_iter().for_each(|(key_seq, cmd_seq)| {
-            target_map.entry(key_seq).or_insert(cmd_seq);
-        });
-
-        target_map
-            .iter()
-            .filter_map(|(key_seq, command_seq)| is_empty(command_seq).then_some(key_seq))
-            .cloned()
-            .collect::<Vec<K>>()
-            .into_iter()
-            .for_each(|key| {
-                target_map.shift_remove(&key);
-            });
-    }
-
-    pub fn on_after_load(&mut self, default: Self) -> color_eyre::Result<()> {
-        Self::override_mappings(&mut self.mappings, default.mappings, |command_seq| {
-            command_seq.commands.is_empty()
-        });
-        Self::override_mappings(
-            &mut self.feeds_mappings,
-            default.feeds_mappings,
-            |command_seq| command_seq.commands.is_empty(),
-        );
-        Self::override_mappings(
-            &mut self.articles_mappings,
-            default.articles_mappings,
-            |command_seq| command_seq.commands.is_empty(),
-        );
-        Self::override_mappings(
-            &mut self.content_mappings,
-            default.content_mappings,
-            |command_seq| command_seq.commands.is_empty(),
-        );
-
-        Self::override_mappings(
-            &mut self.input_prompt_mappings,
-            default.input_prompt_mappings,
-            |_| false,
-        );
-
-        Ok(())
-    }
-}
-
-impl InputConfig {
     fn match_single_key(&self, key: &Key) -> Option<&CommandSequence> {
         self.mappings.get(&KeySequence { keys: vec![*key] })
     }
@@ -79,5 +26,17 @@ impl InputConfig {
             let first = command_sequence.commands.first();
             first.filter(|_| command_sequence.commands.len() == 1)
         })
+    }
+
+    pub(crate) fn on_after_load(&mut self) -> color_eyre::Result<()> {
+        self.mappings
+            .retain(|_, command_sequence| !command_sequence.commands.is_empty());
+        self.feeds_mappings
+            .retain(|_, command_sequence| !command_sequence.commands.is_empty());
+        self.articles_mappings
+            .retain(|_, command_sequence| !command_sequence.commands.is_empty());
+        self.content_mappings
+            .retain(|_, command_sequence| !command_sequence.commands.is_empty());
+        Ok(())
     }
 }

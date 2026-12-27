@@ -12,9 +12,9 @@ pub struct MouseConfig {
     pub content_resize: bool,
     pub toggle_tree_on_click: bool,
     pub scroll_debounce_millis: u64,
-    feeds_mappings: IndexMap<MouseInput, CommandSequence>,
-    articles_mappings: IndexMap<MouseInput, CommandSequence>,
-    content_mappings: IndexMap<MouseInput, CommandSequence>,
+    pub feeds_mappings: IndexMap<MouseInput, CommandSequence>,
+    pub articles_mappings: IndexMap<MouseInput, CommandSequence>,
+    pub content_mappings: IndexMap<MouseInput, CommandSequence>,
 }
 
 impl MouseConfig {
@@ -27,11 +27,7 @@ impl MouseConfig {
         .get(&mouse_input)
     }
 
-    pub fn on_after_load(&mut self, default: Self) -> color_eyre::Result<()> {
-        Self::prepare_mapping(default.feeds_mappings, &mut self.feeds_mappings);
-        Self::prepare_mapping(default.articles_mappings, &mut self.articles_mappings);
-        Self::prepare_mapping(default.content_mappings, &mut self.content_mappings);
-
+    pub fn on_after_load(&mut self) -> color_eyre::Result<()> {
         if let Err(error) = if self.enable {
             log::info!("Enabling mouse capture");
             execute!(std::io::stdout(), EnableMouseCapture)
@@ -42,25 +38,13 @@ impl MouseConfig {
             log::error!("{error}");
         }
 
-        Ok(())
-    }
+        self.feeds_mappings
+            .retain(|_, command_sequence| !command_sequence.commands.is_empty());
+        self.articles_mappings
+            .retain(|_, command_sequence| !command_sequence.commands.is_empty());
+        self.content_mappings
+            .retain(|_, command_sequence| !command_sequence.commands.is_empty());
 
-    fn prepare_mapping(
-        default: IndexMap<MouseInput, CommandSequence>,
-        to: &mut IndexMap<MouseInput, CommandSequence>,
-    ) {
-        default.into_iter().for_each(|(key_seq, cmd_seq)| {
-            to.entry(key_seq).or_insert(cmd_seq);
-        });
-        to.iter()
-            .filter_map(|(mouse_input, command_seq)| {
-                command_seq.commands.is_empty().then_some(mouse_input)
-            })
-            .cloned()
-            .collect::<Vec<MouseInput>>()
-            .into_iter()
-            .for_each(|key| {
-                to.shift_remove(&key);
-            });
+        Ok(())
     }
 }

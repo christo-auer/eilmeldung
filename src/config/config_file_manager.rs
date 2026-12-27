@@ -87,11 +87,8 @@ impl ConfigFileManager {
             return Ok(DEFAULT_CONFIG.clone());
         }
 
-        let config = match config::Config::builder()
-            .add_source(config::File::from_str(
-                DEFAULT_CONFIG_TOML,
-                FileFormat::Toml,
-            ))
+        let config = match DEFAULT_CONFIG_BUILDER
+            .clone()
             .add_source(config::File::new(
                 &full_path.to_string_lossy(),
                 FileFormat::Toml,
