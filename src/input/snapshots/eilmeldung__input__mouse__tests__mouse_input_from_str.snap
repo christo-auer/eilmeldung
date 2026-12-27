@@ -1,0 +1,78 @@
+---
+source: src/input/mouse.rs
+expression: parse_results
+---
+[
+    MouseInputParseTest {
+        input: "C-up",
+        result: Ok(
+            Ctrl(
+                ScrollUp,
+            ),
+        ),
+    },
+    MouseInputParseTest {
+        input: "M-left",
+        result: Ok(
+            Alt(
+                Down(
+                    Left,
+                ),
+            ),
+        ),
+    },
+    MouseInputParseTest {
+        input: "X-right",
+        result: Err(
+            "unable to parse mouse input `X-right`",
+        ),
+    },
+    MouseInputParseTest {
+        input: "S-middle",
+        result: Ok(
+            Shift(
+                Down(
+                    Middle,
+                ),
+            ),
+        ),
+    },
+    MouseInputParseTest {
+        input: "scroll_up",
+        result: Ok(
+            Just(
+                ScrollUp,
+            ),
+        ),
+    },
+    MouseInputParseTest {
+        input: "down",
+        result: Ok(
+            Just(
+                ScrollDown,
+            ),
+        ),
+    },
+    MouseInputParseTest {
+        input: "C-middle ",
+        result: Ok(
+            Ctrl(
+                Down(
+                    Middle,
+                ),
+            ),
+        ),
+    },
+    MouseInputParseTest {
+        input: "scroll_left \t",
+        result: Err(
+            "unable to parse mouse input `scroll_left \t`",
+        ),
+    },
+    MouseInputParseTest {
+        input: "🦀",
+        result: Err(
+            "unable to parse mouse input `🦀`",
+        ),
+    },
+]
