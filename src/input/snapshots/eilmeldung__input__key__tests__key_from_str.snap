@@ -1,0 +1,114 @@
+---
+source: src/input/key.rs
+expression: parse_results
+---
+[
+    KeyParseTest {
+        input: "C-j",
+        result: Ok(
+            Ctrl(
+                Char(
+                    'j',
+                ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "M-K",
+        result: Ok(
+            Alt(
+                Char(
+                    'K',
+                ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "X-L",
+        result: Ok(
+            Just(
+                Char(
+                    'X',
+                ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "S-h",
+        result: Ok(
+            Shift(
+                Char(
+                    'h',
+                ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "backtab",
+        result: Ok(
+            Just(
+                BackTab,
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "tab",
+        result: Ok(
+            Just(
+                Tab,
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "a ",
+        result: Ok(
+            Just(
+                Char(
+                    'a',
+                ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "unknown",
+        result: Ok(
+            Just(
+                Char(
+                    'u',
+                ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: " ",
+        result: Err(
+            "unable to parse key from \" \"",
+        ),
+    },
+    KeyParseTest {
+        input: "\t",
+        result: Ok(
+            Just(
+                Char(
+                    '\t',
+                ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: " t",
+        result: Err(
+            "unable to parse key from \" t\"",
+        ),
+    },
+    KeyParseTest {
+        input: "🦀",
+        result: Ok(
+            Just(
+                Char(
+                    '🦀',
+                ),
+            ),
+        ),
+    },
+]

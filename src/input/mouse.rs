@@ -63,24 +63,17 @@ impl FromStr for MouseInput {
     type Err = color_eyre::Report;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let chars = s.chars().collect::<Vec<_>>();
-        if s.len() > 2 && chars[1] == '-' {
-            let mut chars = chars.into_iter();
-            let prefix = chars.next().unwrap(); // <- safe as s.len()>2
-            chars.next(); // skip -
-
-            let mouse_input = MouseInput::parse_mouse_event_kind(chars.collect::<String>().trim());
-
+        if let Some((prefix @ ("C-" | "M-" | "S-"), rest)) = s.split_at_checked(2) {
+            // NOTE: kept the trim() for backwards compatibility
+            let mouse_input = MouseInput::parse_mouse_event_kind(rest.trim());
             match prefix {
-                'C' => Ok(mouse_input.map(MouseInput::Ctrl)?),
-                'M' => Ok(mouse_input.map(MouseInput::Alt)?),
-                'S' => Ok(mouse_input.map(MouseInput::Shift)?),
-                _ => Err(color_eyre::Report::msg(format!(
-                    "unable to parse mouse input from `{s}``"
-                ))),
+                "C-" => Ok(mouse_input.map(MouseInput::Ctrl)?),
+                "M-" => Ok(mouse_input.map(MouseInput::Alt)?),
+                "S-" => Ok(mouse_input.map(MouseInput::Shift)?),
+                _ => unreachable!(),
             }
         } else {
-            Ok(Self::parse_mouse_event_kind(s).map(MouseInput::Just)?)
+            Self::parse_mouse_event_kind(s).map(MouseInput::Just)
         }
     }
 }
@@ -150,5 +143,40 @@ impl<'de> Deserialize<'de> for MouseInput {
     {
         let s = String::deserialize(deserializer)?;
         Self::from_str(&s).map_err(|err| serde::de::Error::custom(err.to_string()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::str::FromStr;
+
+    use crate::input::mouse::MouseInput;
+
+    #[test]
+    fn mouse_input_from_str() {
+        #[derive(Debug)]
+        #[allow(dead_code)]
+        struct MouseInputParseTest<'a> {
+            input: &'a str,
+            result: color_eyre::Result<MouseInput>,
+        }
+        let parse_results = [
+            "C-up",
+            "M-left",
+            "X-right",
+            "S-middle",
+            "scroll_up",
+            "down",
+            "C-middle ",
+            "scroll_left \t",
+            "🦀",
+        ]
+        .into_iter()
+        .map(|input| MouseInputParseTest {
+            input,
+            result: MouseInput::from_str(input),
+        })
+        .collect::<Vec<_>>();
+        insta::assert_debug_snapshot!(parse_results);
     }
 }
