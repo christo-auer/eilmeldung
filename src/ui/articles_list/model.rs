@@ -78,12 +78,7 @@ impl ArticleListModelData {
         self.tags_for_article_id
             .iter_mut()
             .for_each(|(_, tag_ids)| {
-                tag_ids.sort_by(|tag_a, tag_b| {
-                    position_for_tag
-                        .get(tag_a)
-                        .unwrap()
-                        .cmp(position_for_tag.get(tag_b).unwrap())
-                })
+                tag_ids.sort_by_key(|tag| position_for_tag.get(tag).copied().unwrap_or(usize::MAX))
             });
 
         // apply the current filter
