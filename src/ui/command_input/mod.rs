@@ -953,11 +953,10 @@ impl TermEventHandler for CommandInput {
             let key: Key = (*key_event).into();
 
             match (
-                key,
                 key_event.is_press(),
                 self.config.input_config.input_prompt_mappings.get(&key),
             ) {
-                (_, true, Some(InputPromptAction::Abort)) => {
+                (true, Some(InputPromptAction::Abort)) => {
                     if self.help_dialog_open {
                         self.hide_help_dialog()?;
                     } else {
@@ -966,23 +965,23 @@ impl TermEventHandler for CommandInput {
                     }
                     self.preview_theme(self.runtime_theme_on_open.clone())?;
                 }
-                (_, true, Some(InputPromptAction::Submit)) => {
+                (true, Some(InputPromptAction::Submit)) => {
                     if self.help_dialog_open {
                         self.hide_help_dialog()?;
                     }
                     self.on_submit()?;
                 }
 
-                (_, true, Some(InputPromptAction::Clear)) => self.clear(""),
+                (true, Some(InputPromptAction::Clear)) => self.clear(""),
 
-                (_, true, Some(InputPromptAction::Next)) => self.on_history_next(),
-                (_, true, Some(InputPromptAction::Prev)) => self.on_history_previous(),
-                (_, true, Some(InputPromptAction::Complete)) => {
+                (true, Some(InputPromptAction::Next)) => self.on_history_next(),
+                (true, Some(InputPromptAction::Prev)) => self.on_history_previous(),
+                (true, Some(InputPromptAction::Complete)) => {
                     self.update_command_help().await?;
                     self.on_complete(true);
                 }
                 // (Key::Just(KeyCode::BackTab), true, _) | (Key::Shift(KeyCode::Tab), true, _) => {
-                (_, true, Some(InputPromptAction::CompleteBack)) => {
+                (true, Some(InputPromptAction::CompleteBack)) => {
                     self.update_command_help().await?;
                     self.on_complete(false);
                 }
