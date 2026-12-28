@@ -171,17 +171,27 @@ impl ArticleListModelData {
             return Ok(0);
         }
 
-        let article_ids_set: HashSet<ArticleID> = article_ids.iter().cloned().collect();
+        let article_ids_set: HashSet<ArticleID> = article_ids.into_iter().collect();
+
+        let article_ids = self
+            .articles
+            .iter_mut()
+            .filter(|article| {
+                article.unread != read && article_ids_set.contains(&article.article_id)
+            })
+            .map(|article| {
+                article.unread = read;
+                &article.article_id
+            })
+            .cloned()
+            .collect::<Vec<ArticleID>>();
+
+        let count = article_ids.len();
 
         self.news_flash_utils
-            .set_article_status(article_ids.clone(), read, true); // undoable
+            .set_article_status(article_ids, read, true); // undoable
 
-        self.articles
-            .iter_mut()
-            .filter(|article| article_ids_set.contains(&article.article_id))
-            .for_each(|article| article.unread = read);
-
-        Ok(article_ids_set.len())
+        Ok(count)
     }
 
     pub(super) fn set_marked_status(
@@ -193,16 +203,27 @@ impl ArticleListModelData {
             return Ok(0);
         }
 
-        let article_ids_set: HashSet<ArticleID> = article_ids.iter().cloned().collect();
+        let article_ids_set: HashSet<ArticleID> = article_ids.into_iter().collect();
+
+        let article_ids = self
+            .articles
+            .iter_mut()
+            .filter(|article| {
+                article.marked != marked && article_ids_set.contains(&article.article_id)
+            })
+            .map(|article| {
+                article.marked = marked;
+                &article.article_id
+            })
+            .cloned()
+            .collect::<Vec<ArticleID>>();
+
+        let count = article_ids.len();
+
         self.news_flash_utils
             .set_article_marked(article_ids, marked, true);
 
-        self.articles
-            .iter_mut()
-            .filter(|article| article_ids_set.contains(&article.article_id))
-            .for_each(|article| article.marked = marked);
-
-        Ok(article_ids_set.len())
+        Ok(count)
     }
 
     pub(super) fn tag_articles(
