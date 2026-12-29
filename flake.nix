@@ -3,53 +3,81 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
   };
 
-  outputs = { self, nixpkgs, flake-utils, ... }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      ...
+    }:
     let
-      version = "2.0.1";
+      package =
+        {
+          lib,
+          rustPlatform,
+          pkg-config,
+          aws-lc,
+          sqlite,
+          tzdata,
+        }:
 
-      releaseSrc = pkgs: pkgs.fetchFromGitHub {
-        owner = "christo-auer";
-        repo = "eilmeldung";
-        rev = version;
-        hash = "sha256-aKXa+KyOIV2/zwh5uJOPbF84vCukqWVNNUtDZ/MIKUY=";
-      };
+        rustPlatform.buildRustPackage rec {
+          pname = "eilmeldung";
+          version = "2.0.1";
+          src = self;
 
-      mkEilmeldung = pkgs: src: ver:
-        (pkgs.callPackage (import ./nix/package.nix { inherit src; version = ver; }) { });
+          nativeBuildInputs = [
+            pkg-config
+          ];
 
-      deprecationWarning = ''
-      eilmeldung has moved into nixpkgs unstable (pkgs.eilmeldung) and the
-      home-manager module has moved into the official home-manager repository
-      (master branch)! Installing and configuring eilmeldung via this flake is
-      **deprecated**. This flake will receive updates until the next release of
-      nixos and home-manager. After that, this warning will be an error.
-      '';
+          buildInputs = [
+            aws-lc
+            sqlite
+          ];
+
+          cargoLock = {
+            lockFile = "${src}/Cargo.lock";
+          };
+
+          nativeCheckInputs = [
+            tzdata
+          ];
+
+          meta = {
+            description = "Feature-rich TUI RSS Reader based on the news-flash library";
+            homepage = "https://github.com/christo-auer/eilmeldung";
+            license = lib.licenses.gpl3Plus;
+            #maintainers = with lib.maintainers [ christo-auer ];
+            mainProgram = "eilmeldung";
+          };
+        };
+      eachSupportedSystem = nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed;
+      eachPkgs = f: eachSupportedSystem (system: f nixpkgs.legacyPackages.${system});
     in
     {
       overlays.default = final: prev: {
-        eilmeldung = mkEilmeldung final (releaseSrc final) version;
+        eilmeldung = self.packages.${final.stdenv.hostPlatform.system}.default;
+      };
+    }
+    // builtins.mapAttrs (_: eachPkgs) {
+      formatter = pkgs: pkgs.nixfmt;
+
+      packages = pkgs: rec {
+        default = pkgs.callPackage package { };
+        eilmeldung = default;
       };
 
-      homeManager.default = import ./nix/home-manager-module.nix;
-      homeManager.eilmeldung = self.outputs.homeManager.default;
-    }
-    // flake-utils.lib.eachDefaultSystem (system:
-      let
-        pkgs = import nixpkgs {
-          inherit system;
-        };
-      in
-      {
-        packages = {
-          eilmeldung = pkgs.lib.warn deprecationWarning (mkEilmeldung pkgs (releaseSrc pkgs) version);
-          eilmeldung-git = pkgs.lib.warn deprecationWarning (mkEilmeldung pkgs self (self.shortRev or "dirty"));
-          default = pkgs.lib.warn deprecationWarning (self.outputs.packages.${system}.eilmeldung);
-        };
-
-        devShells.default = import ./nix/shell.nix { inherit pkgs; };
-      }
-    );
+      devShells = pkgs: {
+        default = (pkgs.callPackage package { }).overrideAttrs (old: {
+          nativeBuildInputs = with pkgs; [
+            cargo
+            rustc
+            rust-analyzer
+            clippy
+            rustfmt
+          ];
+        });
+      };
+    };
 }
