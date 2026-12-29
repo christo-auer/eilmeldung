@@ -77,6 +77,7 @@
               clippy
               rustfmt
             ]);
+          cargoDeps = null; # prevent crates from being instantiated in nix store
         });
       };
     };
