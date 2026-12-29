@@ -6,6 +6,7 @@
   pkg-config,
   aws-lc,
   sqlite,
+  tzdata,
 }:
 
 rustPlatform.buildRustPackage {
@@ -24,6 +25,10 @@ rustPlatform.buildRustPackage {
   cargoLock = {
     lockFile = "${src}/Cargo.lock";
   };
+
+  nativeCheckInputs = [
+    tzdata
+  ];
 
   meta = {
     description = "Feature-rich TUI RSS Reader based on the news-flash library";
