@@ -11,11 +11,10 @@ Follow any of the installation methods below, then run *eilmeldung*. It will gui
 - [Via Homebrew](#via-homebrew)
 - [Via AUR (Arch)](#via-aur-arch)
 - [Via Cargo](#via-cargo)
-- [NixOS and Home Manager](#nix-flake-and-home-manager)
 - [Void Linux](#void-linux)
-- [Windows via Scoop](#windows-via-scoop)
-- [Windows: Install latest from GitHub](#windows--install-latest-from-github)
-- [Windows: Build from source](#windows--build-from-source)
+- [Windows: Scoop](#scoop)
+- [Windows: Manual Installation](#windows-manual-installation)
+- [Windows: Cargo](#windows-cargo)
 - [NetBSD](#netbsd)
 
 ---
@@ -77,7 +76,7 @@ cargo install --locked --git https://github.com/christo-auer/eilmeldung
 
 ## NixOS and Home Manager Module 
 
-*eilmeldung* is available on *unstable* in nixpkgs and home-manager (thanks to @rachitvrma!). Either install [`pkgs.eilmeldung`](https://search.nixos.org/packages?channel=unstable&query=eilmeldung) or use the [home-manager module](https://home-manager-options.extranix.com/?query=eilmeldung&release=master). If you quickly want to try out *eilmeldung* run:
+*eilmeldung* is available in nixpkgs from 27.11 and in unstable. There is also a home-manager module (thanks to @rachitvrma!). Either install [`pkgs.eilmeldung`](https://search.nixos.org/packages?query=eilmeldung) or use the [home-manager module](https://home-manager-options.extranix.com/?query=eilmeldung). If you quickly want to try out *eilmeldung* run:
 
 ```bash
 nix run nixpkgs#eilmeldung
@@ -130,45 +129,6 @@ programs.eilmeldung = {
 };
 ```
 
-<details><summary>Use the flake from this repository only if you are **not on** nixpks unstable and/or home-manager unstable!</summary>
-  
-There are two packages, `eilmeldung` (latest release) and `eilmeldung-git` (`HEAD` of `main`).
-Add *eilmeldung* to your inputs, apply `eilmeldung.overlays.default` overlay to `pkgs`. If you want Home Manager integration, add Home Manager module `eilmeldung.homeManager.default`.
-
-Here is an example:
-
-```nix
-{
-  inputs = {
-    eilmeldung.url = "github:christo-auer/eilmeldung";
-  };
-
-  outputs = { nixpkgs, home-manager, eilmeldung, ... }: {
-    homeConfigurations."..." = home-manager.lib.homeManagerConfiguration {
-      pkgs = import nixpkgs {
-        system = "x86_64-linux";
-        overlays = [ eilmeldung.overlays.default ];
-      };
-
-      modules = [
-        # ...
-        eilmeldung.homeManager.default
-      ];
-    };
-  };
-}
-```
-
-There are two packages: `eilmeldung` (latest release) and `eilmeldung-git` for `HEAD` of `main`:
-
-```nix
-home.packages = [ eilmeldung.packages.x86_64-linux.eilmeldung ];
-# or for HEAD of main
-home.packages = [ eilmeldung.packages.x86_64-linux.eilmeldung-git ];
-```
-
-</details>
-
 ## Void Linux
 
 Via an unoffical repository:
@@ -176,7 +136,6 @@ Via an unoffical repository:
 ```bash
 echo "repository=https://raw.githubusercontent.com/Event-Horizon-VL/blackhole-vl/repository-x86_64" | sudo tee /etc/xbps.d/20-repository-extra.conf && sudo xbps-install -S eilmeldung
 ```
-
 ---
 
 ## Windows 
@@ -194,15 +153,15 @@ Install [scoop](https://scoop.sh/) and then
 
 ---
 
-### Manual Installation
+### Windows Manual Installation
 
 Download the latest release bundle for Windows from [releases](https://github.com/christo-auer/eilmeldung/releases), extract it and execute the `eilmeldung.exe`.
 
 ---
 
-## Cargo
+### Windows Cargo
 
-#### Build Dependencies
+### Build Dependencies
 
 - Install rust toolchain via PowerShell:
 
@@ -216,7 +175,7 @@ Download the latest release bundle for Windows from [releases](https://github.co
     winget install Microsoft.VisualStudio.2022.BuildTools --override "--passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
   ```
 
-#### Build via Cargo
+### Build via Cargo
 
 Either pull the latest release from `crates.io`:
 ```pwsh
