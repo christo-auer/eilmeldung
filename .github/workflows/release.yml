@@ -317,7 +317,7 @@ jobs:
             ./artifacts/**/eilmeldung-*.tar.gz
 
   hashes-bump:
-      name: Updating Hashes (nix and homebrew)
+      name: Updating homebrew hashe
       runs-on: ubuntu-latest
       needs: release-github
       permissions:
@@ -334,29 +334,13 @@ jobs:
           ref: "main"
           ssh-key: ${{ secrets.GIT_DEPLOY_KEY }}
 
-      - name: Install Nix
-        uses: cachix/install-nix-action@v27
-
-      - name: Compute source hash
-        id: hash
-        run: |
-          URL="https://github.com/christo-auer/eilmeldung/archive/refs/tags/${{ steps.tag.outputs.TAG_NAME }}.tar.gz"
-          RAW=$(nix-prefetch-url --type sha256 --unpack "$URL")
-          HASH=$(nix hash convert --hash-algo sha256 --to sri "$RAW")
-          echo "HASH=$HASH" >> $GITHUB_OUTPUT
-
-      - name: Update hash in flake.nix
-        run: |
-
-
-      - name: Update hashes, commit and push
+      - name: Update homebrew hash, commit and push
         run: |
           ./HomebrewFormula/update-sha.sh ${{ steps.tag.outputs.TAG_NAME }}
-          sed -i 's|hash = "sha256-.*";|hash = "${{ steps.hash.outputs.HASH }}";|' flake.nix
           git config user.email "${{ vars.GIT_USER_EMAIL }}"
           git config user.name "${{ vars.GIT_USER_NAME }}"
-          git add ./HomebrewFormula/eilmeldung.rb flake.nix
-          git commit -m "chore: update SHA256 values"
+          git add ./HomebrewFormula/eilmeldung.rb
+          git commit -m "chore: update SHA256 value"
           git push origin main
 
   aur-publish:
