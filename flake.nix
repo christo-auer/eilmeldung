@@ -70,13 +70,14 @@
 
       devShells = pkgs: {
         default = (pkgs.callPackage package { }).overrideAttrs (old: {
-          nativeBuildInputs = with pkgs; [
-            cargo
-            rustc
-            rust-analyzer
-            clippy
-            rustfmt
-          ];
+          nativeBuildInputs =
+            (old.nativeBuildInputs or [ ])
+            ++ (with pkgs; [
+              rust-analyzer
+              clippy
+              rustfmt
+            ]);
+          cargoDeps = null; # prevent crates from being instantiated in nix store
         });
       };
     };
