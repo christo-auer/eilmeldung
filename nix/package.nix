@@ -1,10 +1,11 @@
 { src, version }:
 
-{ lib
-, rustPlatform
-, pkg-config
-, aws-lc
-, sqlite
+{
+  lib,
+  rustPlatform,
+  pkg-config,
+  aws-lc,
+  sqlite,
 }:
 
 rustPlatform.buildRustPackage {

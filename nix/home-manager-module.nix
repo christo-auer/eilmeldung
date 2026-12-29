@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
@@ -6,7 +11,8 @@ let
   cfg = config.programs.eilmeldung;
   settingsFormat = pkgs.formats.toml { };
   configFile = settingsFormat.generate "config.toml" cfg.settings;
-in {
+in
+{
   meta.maintainers = [ "christo-auer" ];
 
   options.programs.eilmeldung = {
@@ -49,7 +55,7 @@ in {
       '';
       description = ''
         Configuration written to {file}`$XDG_CONFIG_HOME/eilmeldung/config.toml`.
-        
+
         See <https://github.com/christo-auer/eilmeldung#configuration-options>
         for the full list of options.
       '';
