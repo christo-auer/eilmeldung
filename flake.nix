@@ -70,13 +70,13 @@
 
       devShells = pkgs: {
         default = (pkgs.callPackage package { }).overrideAttrs (old: {
-          nativeBuildInputs = with pkgs; [
-            cargo
-            rustc
-            rust-analyzer
-            clippy
-            rustfmt
-          ];
+          nativeBuildInputs =
+            (old.nativeBuildInputs or [ ])
+            ++ (with pkgs; [
+              rust-analyzer
+              clippy
+              rustfmt
+            ]);
         });
       };
     };
