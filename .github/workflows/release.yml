@@ -317,7 +317,7 @@ jobs:
             ./artifacts/**/eilmeldung-*.tar.gz
 
   hashes-bump:
-      name: Updating homebrew hashe
+      name: Updating homebrew hash
       runs-on: ubuntu-latest
       needs: release-github
       permissions:
