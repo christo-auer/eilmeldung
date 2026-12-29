@@ -147,10 +147,9 @@ impl Base16Theme {
     }
 }
 
-#[derive(Debug, Default, PartialEq, Eq, Copy, Clone, serde::Deserialize)]
+#[derive(Debug, PartialEq, Eq, Copy, Clone, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Base16ThemePolarity {
-    #[default]
     Dark,
     Light,
 }
@@ -276,56 +275,6 @@ impl Base16Palette {
             error: self[mapping.error()],
 
             image_drop_shadow: self[mapping.image_drop_shadow()],
-        }
-    }
-}
-
-impl Default for Base16ToColorPaletteMapping {
-    fn default() -> Self {
-        Self::default_for_polarity(Base16ThemePolarity::Dark)
-    }
-}
-
-impl Base16ToColorPaletteMapping {
-    pub(crate) fn default_for_polarity(
-        polarity: Base16ThemePolarity,
-    ) -> Base16ToColorPaletteMapping {
-        use Base16Index as I;
-        match polarity {
-            Base16ThemePolarity::Dark => Self {
-                background: I::Base00,
-                foreground: I::Base05,
-                muted: I::Base02,
-                highlight: I::Base0A,
-                flagged: I::Base08,
-                accent_primary: I::Base0B,
-                accent_secondary: I::Base0C,
-                accent_tertiary: I::Base0D,
-                accent_quaternary: I::Base0E,
-
-                info: I::Base0B,
-                warning: I::Base0A,
-                error: I::Base08,
-
-                image_drop_shadow: I::Base0B,
-            },
-            Base16ThemePolarity::Light => Self {
-                background: I::Base00,
-                foreground: I::Base07,
-                muted: I::Base03,
-                highlight: I::Base02,
-                flagged: I::Base08,
-                accent_primary: I::Base0B,
-                accent_secondary: I::Base0C,
-                accent_tertiary: I::Base0D,
-                accent_quaternary: I::Base0E,
-
-                info: I::Base0B,
-                warning: I::Base0A,
-                error: I::Base08,
-
-                image_drop_shadow: I::Base0B,
-            },
         }
     }
 }

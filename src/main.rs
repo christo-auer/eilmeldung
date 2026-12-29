@@ -53,7 +53,7 @@ async fn main() -> color_eyre::Result<()> {
     let terminal = ratatui::init();
 
     // validate now
-    config_file_manager.validate_config(&mut config).await?;
+    config_file_manager.on_after_load(&mut config).await?;
 
     // setup of things we need in the app
     let news_flash_utils = Arc::new(NewsFlashUtils::new(

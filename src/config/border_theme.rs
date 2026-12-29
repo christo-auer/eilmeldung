@@ -52,23 +52,12 @@ mod deserialize_border_type_snake_case {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, Default)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Framing {
-    #[default]
     Connected,
     Open,
     Closed,
-}
-
-impl Default for BorderTheme {
-    fn default() -> Self {
-        Self {
-            framing: Default::default(),
-            focused: BorderType::Rounded,
-            unfocused: BorderType::Rounded,
-        }
-    }
 }
 
 impl BorderTheme {

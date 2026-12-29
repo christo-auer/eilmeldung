@@ -15,9 +15,8 @@ const INSTAPAPER_URL_TEMPLATE: &str = "http://www.instapaper.com/hello2?url={url
 const MASTODON_URL_TEMPLATE: &str = "https://sharetomastodon.github.io/?title={title}&url={url}";
 const TELEGRAM_URL_TEMPLATE: &str = "tg://msg_url?url={url}&text={title}";
 
-#[derive(Debug, Default, Clone, strum::EnumIter, strum::EnumMessage, strum::IntoStaticStr)]
+#[derive(Debug, Clone, strum::EnumIter, strum::EnumMessage, strum::IntoStaticStr)]
 pub enum ShareTarget {
-    #[default]
     #[strum(
         serialize = "clipboard",
         message = "Clipboard",

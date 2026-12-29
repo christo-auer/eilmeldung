@@ -177,11 +177,19 @@ impl ArticleContent {
             // open enclosure
             let result = self.execute_enclosure_command(&self.config, matching_enclosure);
 
-            if let Ok(ref cmd) = result {
-                tooltip(&self.message_sender, cmd.as_str(), TooltipFlavor::Info)?;
+            match result {
+                Ok(ref cmd) => {
+                    tooltip(&self.message_sender, cmd.as_str(), TooltipFlavor::Info)?;
+                }
+                Err(error) => {
+                    tooltip(
+                        &self.message_sender,
+                        &*error.to_string(),
+                        TooltipFlavor::Error,
+                    )?;
+                }
             }
-
-            result.map(|_| ())
+            Ok(())
         } {
             tooltip(
                 &self.message_sender,
@@ -203,10 +211,12 @@ impl ArticleContent {
             EnclosureType::Image => config.image_enclosure_command.as_ref(),
             EnclosureType::Video => config.video_enclosure_command.as_ref(),
         }
-        .unwrap_or(&config.enclosure_command)
-        .replace("{url}", enclosure.url.as_ref())
-        .replace("{type}", <EnclosureType>::from(enclosure).as_ref())
-        .replace("{mime}", enclosure.mime_type.as_deref().unwrap_or("*/*"));
+        .unwrap_or(&config.enclosure_command);
+
+        let command = command
+            .replace("{url}", enclosure.url.as_ref())
+            .replace("{type}", <EnclosureType>::from(enclosure).as_ref())
+            .replace("{mime}", enclosure.mime_type.as_deref().unwrap_or("*/*"));
 
         let (cmd, args) = prepare_command(&command)?;
 

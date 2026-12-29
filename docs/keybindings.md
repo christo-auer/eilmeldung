@@ -11,6 +11,7 @@ This document provides a comprehensive reference of all default key bindings in 
 - [Getting Help](#getting-help)
 - [Quitting](#quitting)
 - [Syncing & Refreshing](#syncing--refreshing)
+- [Undoing](#undoing)
 - [Navigation](#navigation)
 - [Resizing Panels](#resizing-panels)
 - [Reading Articles](#reading-articles)
@@ -18,11 +19,13 @@ This document provides a comprehensive reference of all default key bindings in 
 - [Marking Articles](#marking-articles)
 - [Tags](#tags)
 - [Flagging Articles](#flagging-articles)
+- [Scraping Articles](#scraping-articles)
 - [Zen Mode](#zen-mode)
 - [Opening Links in Articles with Hints](#opening-links-in-articles-with-hints)
 - [Article Views](#article-views)
 - [Searching & Filtering](#searching--filtering)
 - [Sorting Articles](#sorting-articles)
+- [Feed List Management](#feed-list-management)
 - [Command Line, Prompts, and Popups](#command-line-prompts-and-popups)
 - [Customizing Key Bindings](#customizing-key-bindings)
 - [Mouse Input](#mouse-input)
@@ -58,6 +61,8 @@ Panel-specific bindings are marked with `(feeds)`, `(articles)`, or `(content)` 
 |-----|--------|
 | `s` | Sync all new articles  |
 | `C-s` | Sync all unread articles with your RSS provider |
+| `C-r` | Reload the configuration file |
+| `C-x` | Clear the terminal |
 
 
 **Note**: Depending on the provider, `sync new` may not sync articles which are already marked as read on the provider side. To sync all unread articles, use `sync unread`.
@@ -68,21 +73,21 @@ Panel-specific bindings are marked with `(feeds)`, `(articles)`, or `(content)` 
 
 | Key      | Action                                                               |
 | -----    | --------                                                             |
-| `Ctrl-z` | Undo the last operation (if supported; see [Undo](commands.md#undo)) |
+| `C-z` | Undo the last operation (if supported; see [Undo](commands.md#undo)) |
 
 
 ## Navigation
 
 | Key                   | Action                                                                              |
 | -----                 | --------                                                                            |
-| `j` / `k`             | Move down / up (vim-style)                                                          |
+| `j` / `k`, `down` / `up` | Move down / up (vim-style) |
 | `h` / `l`             | Move left (article → article list → feeds) / right (feeds → article list → article) |
-| `gg`                  | Go to first item                                                                    |
+| `g g`                 | Go to first item                                                                    |
 | `G`                   | Go to last item                                                                     |
 | `space`               | Toggle a feed-tree node while the feed list is focused                              |
-| `C-h`/`C-l`           | Navigate up/down in feed tree                                                       |
-| `Ctrl-f` / `Ctrl-b`   | Page down / page up                                                                 |
-| `Tab` / `Shift-Tab`   | Cycle through panels (forward / backward)                                           |
+| `C-h` / `C-l`, `left` / `right` | Move left / right; in the feed list, collapse / expand the selected node |
+| `C-f` / `C-b`   | Page down / page up                                                                 |
+| `tab` / `backtab`     | Cycle through panels (forward / backward); `backtab` is Shift-Tab |
 | `g f` / `g a` / `g c` | Jump directly to feeds / articles / content panel                                   |
 | `C-j`                 | Move down in feeds list (from anywhere)                                             |
 | `C-k`                 | Move up in feeds list (from anywhere)                                               |
@@ -98,34 +103,34 @@ Panel-specific bindings are marked with `(feeds)`, `(articles)`, or `(content)` 
 
 | Key                   | Action                                                                              |
 | -----                 | --------                                                                            |
-`<` = decrease size of feeds by 5 columns
-`>` = increase size of feeds by 5 columns
-`\| <` | set size of feeds to 0%|
-`\| >` | set size of feeds to 100%|
-`\| 1` | set width of feeds to 10%|
-`\| 2` | set width of feeds to 20%|
-`\| 3` | set width of feeds to 30%|
-`\| 4` | set width of feeds to 40%|
-`\| 5` | set width of feeds to 50%|
-`\| 6` | set width of feeds to 60%|
-`\| 7` | set width of feeds to 70%|
-`\| 8` | set width of feeds to 80%|
-`\| 9` | set width of feeds to 90%|
-`\| 0` | set width of feeds to its default value|
-`[` = decrease size of article list by 1 row
-`]` = increase size of article list by 1 row
-`_ _` | set size of article list to 100%|
-`- -` | set size of article list to 0%|
-`- 1` | set height of article list to 10%|
-`- 2` | set height of article list to 20%|
-`- 3` | set height of article list to 30%|
-`- 4` | set height of article list to 40%|
-`- 5` | set height of article list to 50%|
-`- 6` | set height of article list to 60%|
-`- 7` | set height of article list to 70%|
-`- 8` | set height of article list to 80%|
-`- 9` | set height of article list to 90%|
-`- 0` | set height of article list its default value|
+|`<` | decrease size of feeds by 5 columns |
+|`>` | increase size of feeds by 5 columns |
+| `\| <` | set size of feeds to 0%|
+| `\| >` | set size of feeds to 100%|
+| `\| 1` | set width of feeds to 10%|
+| `\| 2` | set width of feeds to 20%|
+| `\| 3` | set width of feeds to 30%|
+| `\| 4` | set width of feeds to 40%|
+| `\| 5` | set width of feeds to 50%|
+| `\| 6` | set width of feeds to 60%|
+| `\| 7` | set width of feeds to 70%|
+| `\| 8` | set width of feeds to 80%|
+| `\| 9` | set width of feeds to 90%|
+| `\| 0` | set width of feeds to its default value|
+| `[` | decrease size of article list by 1 row |
+| `]` | increase size of article list by 1 row |
+| `_ _` | set size of article list to 100%|
+| `- -` | set size of article list to 0%|
+| `- 1` | set height of article list to 10%|
+| `- 2` | set height of article list to 20%|
+| `- 3` | set height of article list to 30%|
+| `- 4` | set height of article list to 40%|
+| `- 5` | set height of article list to 50%|
+| `- 6` | set height of article list to 60%|
+| `- 7` | set height of article list to 70%|
+| `- 8` | set height of article list to 80%|
+| `- 9` | set height of article list to 90%|
+| `- 0` | set height of article list its default value|
 
 
 ---
@@ -135,13 +140,13 @@ Panel-specific bindings are marked with `(feeds)`, `(articles)`, or `(content)` 
 |-----|--------|
 | `o` | Open article in browser, mark as read, and jump to next unread    |
 | `O` | Open all unread articles in browser and mark all as read          |
-| `Ctrl-O` | Open link to comments (if available)                         |
+| `C-o` | Open link to comments (if available)                         |
 | `y` | Copy article URL to clipboard                                     |
 | `x` | Scrape full article content from the web                          |
 | `S` | Share article (opens command line with share targets)             |
 | `e` | Open (default) enclosure                                          |
 | `E` | Open enclosure (opens command line with enclosure type)           |
-| `P` | Load and display all image which are currently visible            |
+| `P` | Load and display all images which are currently visible            |
 
 ---
 
@@ -153,8 +158,8 @@ Panel-specific bindings are marked with `(feeds)`, `(articles)`, or `(content)` 
 | `R` | Mark **all** articles as read (asks for confirmation) |
 | `u` | Mark current article as unread |
 | `U` | Mark **all** articles as unread (asks for confirmation) |
-| `Alt-r` | Open command line to set read with query (e.g., `:read unread today`) |
-| `Alt-u` | Open command line to set unread status (e.g., `:unread marked`) |
+| `M-r` | Open command line to set read with query (e.g., `:read unread today`) |
+| `M-u` | Open command line to set unread status (e.g., `:unread marked`) |
 
 **Note**: Lowercase status and marking commands are context-dependent! In the article list, they act on the *current article*. On the feed list/tree they act on the *current category/feed*.
 
@@ -171,8 +176,8 @@ To mark all articles *above* (and including) the current article as read, press 
 | `M` | Mark **all** articles (asks for confirmation) |
 | `v` | Unmark current article |
 | `V` | Unmark **all** articles (asks for confirmation) |
-| `Alt-m` | Open command line to mark articles (e.g., `:mark unread today`) |
-| `Alt-v` | Open command line to unmark articles (e.g., `:unmark flagged`) |
+| `M-m` | Open command line to mark articles (e.g., `:mark unread today`) |
+| `M-v` | Open command line to unmark articles (e.g., `:unmark flagged`) |
 
 ---
 ## Tags
@@ -193,13 +198,13 @@ You can flag (select) articles to execute bulk-operations like read, unread, mar
 
 | Key | Action |
 |-----|--------|
-| `f` | Flag article |
+| `f` | Flag article and move down |
 | `F` | Flag **all** articles |
-| `d` | Unflag current article (*d*elete flag) |
+| `d` | Unflag current article (*d*elete flag) and move down |
 | `D` | Unflag **all** articles  |
-| `i` | Invert flag of current article (*d*elete flag) |
+| `i` | Invert flag of current article and move down |
 | `I` | Invert flag **all** articles  |
-| `Alt-f`/`Alt-d`/`Alt-i` | Open command line with `flag`/`unflag`/`flaginvert` with query (e.g., `:flag unread today`) |
+| `M-f`/`M-d`/`M-i` | Open command line with `flag`/`unflag`/`flaginvert` with query (e.g., `:flag unread today`) |
 
 
 **Note**: These commands only work for article list!
@@ -213,7 +218,7 @@ After flagging article, you can bulk-execute any of the above commands on them (
 | Key     | Action                                                                             |
 | -----   | --------                                                                           |
 | `x`     | Scrapes current article displayed in content                                       |
-| `Alt-x` | Open command line with `in articles scrape` for scraping articles based on a query |
+| `M-x` | Open command line with `in articles scrape` for scraping articles based on a query |
 
 
 **Note**: To scrape all articles *above* and including the current article, press `0 x`; for all articles after `$ x` etc. 
@@ -228,7 +233,7 @@ After flagging article, you can bulk-execute any of the above commands on them (
 
 ---
 
-# Opening Links in Articles with Hints
+## Opening Links in Articles with Hints
 
 Eilmeldung shows *hints* for links/images in the article:
 
@@ -302,11 +307,12 @@ These bindings are available while the feed list is focused. They start with `c`
 | `c d` | Remove selected element (move children/subentries up)                                |
 | `c x` | Remove selected element and all its children/subentries                              |
 | `c f` | Add a feed (opens command line)                                                      |
+| `c e` | Add the eilmeldung releases feed (asks for confirmation) |
 | `c a` | Add a category (opens command line)                                                  |
 | `c u` | Change URL of feed (opens command line)                                              |
 | `c y` | *Yank* selected element for move operation (feed or category)                        |
-| `c p` | *Paste* yanked element *after* selected element (or *into* if cateogry is selected)  |
-| `c P` | *Paste* yanked element *before* selected element (or *into* if cateogry is selected) |
+| `c p` | *Paste* yanked element *after* selected element (or *into* if category is selected)  |
+| `c P` | *Paste* yanked element *before* selected element (or *into* if category is selected) |
 | `c c` | Change color of selected tag                                                         |
 | `c s` | Sorts feeds alphabetically                                                           |
 
@@ -316,12 +322,12 @@ Press `:` to open the command line. The following default controls are defined i
 
 | Key | Context | Action |
 |-----|---------|--------|
-| `Enter` | Prompts and selections | Submit input or accept the selection |
-| `Esc` or `Ctrl-g` | Prompts and dialogs | Cancel input or close the dialog |
-| `Ctrl-u` | Text input | Clear the current input |
-| `Up` / `Down` | Command line | Navigate command history |
-| `Up` / `Down` | Selection popups | Select the previous/next item |
-| `Tab` / `Backtab` | Command line | Trigger completion and cycle forward/backward |
+| `enter` | Prompts and selections | Submit input or accept the selection |
+| `esc` or `C-g` | Prompts and dialogs | Cancel input or close the dialog |
+| `C-u` | Text input | Clear the current input |
+| `up` / `down` | Command line | Navigate command history |
+| `up` / `down` | Selection popups | Select the previous/next item |
+| `tab` / `backtab` | Command line | Trigger completion and cycle forward/backward |
 
 ---
 
@@ -330,7 +336,7 @@ Press `:` to open the command line. The following default controls are defined i
 All key bindings can be customized in your configuration file. See the [Input Configuration](configuration.md#keyboard-input-configuration) section for details on:
 
 - How to remap existing keys
-- How to create multi-key sequences (like `gg`)
+- How to create multi-key sequences (like `g g`)
 - How to bind multiple commands to a single key
 - How to unbind keys
 
@@ -344,15 +350,11 @@ All key bindings can be customized in your configuration file. See the [Input Co
 "t i" = ["tag important"]
 "t u" = ["tag urgent"]
 
-# Custom navigation
-"C-j" = ["move pagedown"]
-"C-k" = ["move pageup"]
-
 # Using modifiers
-"C-k" = ["..."] # Ctrl
-"M-k" = ["..."] # Meta (Alt)
-"S-f1" = ["..."] # Shift and F1
-"S-down" = ["..."] # Shift and down arrow key
+"C-j" = ["move pagedown"]      # Ctrl
+"M-g" = ["focus panel feeds"]  # Meta (Alt)
+"S-f1" = ["helpinput"]         # Shift and F1
+"S-down" = ["move last"]       # Shift and down arrow key
 ```
 
 ### Understanding Direct Commands vs Command-Line Commands
@@ -366,13 +368,13 @@ When creating custom keybindings, it's important to understand the difference be
 ```toml
 [input_config.mappings]
 # This will NOT work as open hint expects an argument
-"; f" = ["open hint"]
+# "; f" = ["open hint"]
 
 # This works - opens command line to enter hint
 "; f" = ["cmd open hint"]
 
 # This also works if you know the hint in advance
-"; f" = ["open hint a"]
+# "; f" = ["open hint a"]
 ```
 
 **Example - Filtering articles:**
@@ -380,8 +382,8 @@ When creating custom keybindings, it's important to understand the difference be
 # Opens command line to type filter query
 "=" = ["cmd filter by"]
 
-# Applies specific filter immediately
-"=" = ["filter by unread today"]
+# Alternatively, applies a specific filter immediately
+# "=" = ["filter by unread today"]
 ```
 
 **When to use `cmd`:**
@@ -404,6 +406,7 @@ See the [default configuration](../examples/default-config.toml) for the complet
 ### Feeds Panel
 
 - left: focus panel and select item, click again for closing/opening tree
+- right click: mark item as read (asks for confirmation)
 - scrolling selects next/previous item
 
 ### Article List
@@ -411,7 +414,7 @@ See the [default configuration](../examples/default-config.toml) for the complet
 - left click: focus panel and select article
 - right click: mark article as read
 - middle: open article in browser and mark as read
-- Ctrl-left: inverts flagging of article
+- C-left: open article in browser and mark as read (same as middle click)
 - scrolling select next/previous item
 
 ### Content Panel
@@ -431,4 +434,4 @@ Click and drag
 As with keyboard input, mouse input can be completely customized:
 
 - [Mouse Input Configuration](configuration.md#mouse-input-configuration)
-- see `examples/default-configuration.toml` for the default mappings above 
+- see `examples/default-config.toml` for the default mappings above 

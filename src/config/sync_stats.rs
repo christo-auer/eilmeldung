@@ -9,44 +9,13 @@ use news_flash::{
 };
 
 #[derive(Debug, Clone, serde::Deserialize)]
-#[serde(default)]
 pub struct SyncStatsOutputFormat {
     pub sync_output_format: String,
     pub all_label_format: String,
     pub feed_label_format: String,
 }
 
-impl Default for SyncStatsOutputFormat {
-    fn default() -> Self {
-        Self::cli_sync_default()
-    }
-}
-
 impl SyncStatsOutputFormat {
-    pub fn cli_sync_default() -> Self {
-        Self {
-            sync_output_format: "{label}:{new}".to_owned(),
-            all_label_format: "all:All".to_owned(),
-            feed_label_format: "feed:{category}/{label}".to_owned(),
-        }
-    }
-
-    pub fn cli_stats_default() -> Self {
-        Self {
-            sync_output_format: "{label}:{count}:{unread}:{marked}".to_owned(),
-            all_label_format: "all:All".to_owned(),
-            feed_label_format: "feed:{category}/{label}".to_owned(),
-        }
-    }
-
-    pub fn notify_default() -> Self {
-        Self {
-            sync_output_format: "{label}: {new}".to_owned(),
-            all_label_format: "New Unread Items".to_owned(),
-            feed_label_format: "{label}".to_owned(),
-        }
-    }
-
     pub async fn gen_output_for_new(
         &self,
         news_flash: &news_flash::NewsFlash,

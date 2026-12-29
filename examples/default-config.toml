@@ -68,14 +68,16 @@ feed_list = [
   "tags",
 ]
 feed_list_query_compute_unread = true
+
 # tag_force_scope is not set by default
 
 # Enclosures
-enclosure_command = "xdg-open {url}"
-# enclosure_command = "open {url}" # for macos
-# video_enclosure_command is not set by default (enclosure command is used)
-# audio_enclosure_command is not set by default (enclosure command is used)
-# image_enclosure_command is not set by default (enclosure command is used)
+# enclosure_command = "xdg-open {url}"     # for Linux, NetBSD, OpenBSD
+# enclosure_command = "open {url}"         # for macos
+# enclosure_command = "cmd /c start {url}" # for Windows
+# video_enclosure_command is not set by default (enclosure_command is used)
+# audio_enclosure_command is not set by default (enclosure_command is used)
+# image_enclosure_command is not set by default (enclosure_command is used)
 
 
 # Share Targets
@@ -167,6 +169,11 @@ sync_output_format = "{label}:{new}"
 all_label_format = "all:All"
 feed_label_format = "feed:{category}/{label}"
 
+[cli_stats_format]
+sync_output_format = "{label}:{count}:{unread}:{marked}"
+all_label_format = "all:All"
+feed_label_format = "feed:{category}/{label}"
+
 # Input Configuration
 [input_config]
 scroll_amount = 10
@@ -205,7 +212,7 @@ timeout_millis = 5000
 "l"         = ["focus next"]
 "h"         = ["focus prev"]
 "tab"       = ["focus nextc"]
-"S-backtab" = ["focus prevc"]
+"backtab"   = ["focus prevc"]
 "y"         = ["share clipboard"]
 "o"         = ["open", "in articles read", "in articles move nextunread"]
 "C-o"       = ["open comments"]
@@ -256,7 +263,7 @@ timeout_millis = 5000
 "- 7"       = ["in articles resize 70%"]
 "- 8"       = ["in articles resize 80%"]
 "- 9"       = ["in articles resize 90%"]
-"- 0"       = ["in feeds resize"]
+"- 0"       = ["in articles resize"]
 "f"         = ["flag", "in articles move down"]
 "0 f"       = ["flag above"]
 "$ f"       = ["flag below"]
@@ -365,7 +372,7 @@ scroll_debounce_millis = 0
 
 # Theme Configuration
 [theme.color_palette]
-background = "black"
+background = "reset"
 foreground = "white"
 muted = "dark_gray"
 highlight = "yellow"
@@ -391,6 +398,9 @@ yanked = { fg = "highlight", mods = ["reversed"] }
 border = { fg = "muted" }
 border_focused = { fg = "accent_primary" }
 statusbar = { fg = "accent_primary", mods = ["reversed"] }
+link_hint_style = { fg = "highlight", mods = ["bold"]}
+link_text_style = { fg = "accent_primary", mods = ["underlined"]}
+link_url_style = { fg = "foreground"}
 command_input = { fg = "foreground", bg = "muted" }
 inactive = { fg = "muted" }
 tooltip_info = { fg = "info", mods = ["reversed"] }

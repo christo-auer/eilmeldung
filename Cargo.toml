@@ -19,7 +19,7 @@ strip = true
 arboard = { version = "3.7.0", default-features = false, features = ["wayland-data-control" ] }
 clap = { version = "4.6.7", features = ["derive"] }
 color-eyre = "0.6.5"
-config = "0.15.27"
+config = { version = "0.15.27", features = ["preserve_order"] }
 directories = "6.0.0"
 futures = "0.3.34"
 fuzzy-matcher = "0.3.7"
@@ -72,4 +72,3 @@ claims = "0.8.0"
 rstest = "0.26.1"
 serde_assert = "0.8.0"
 insta = { version = "1.49.0" }
-pretty_assertions = "1.4.1"

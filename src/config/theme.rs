@@ -5,7 +5,6 @@ use getset::{Getters, MutGetters};
 use ratatui::style::{Color, Modifier, Style};
 
 #[derive(Debug, Clone, serde::Deserialize, Getters)]
-#[serde(default)]
 #[getset(get = "pub")]
 pub struct ColorPalette {
     pub(crate) background: Color,
@@ -23,29 +22,6 @@ pub struct ColorPalette {
     pub(crate) error: Color,
 
     pub(crate) image_drop_shadow: Color,
-}
-
-impl Default for ColorPalette {
-    fn default() -> Self {
-        use Color as C;
-        Self {
-            background: C::Reset,
-            foreground: C::White,
-            muted: C::DarkGray,
-            highlight: C::Yellow,
-            flagged: C::Red,
-            accent_primary: C::Magenta,
-            accent_secondary: C::Blue,
-            accent_tertiary: C::Cyan,
-            accent_quaternary: C::Yellow,
-
-            info: C::Magenta,
-            warning: C::Yellow,
-            error: C::Red,
-
-            image_drop_shadow: C::Magenta,
-        }
-    }
 }
 
 #[derive(Debug, Copy, Default, Clone)]
@@ -100,7 +76,7 @@ impl<'de> serde::de::Deserialize<'de> for StyleColor {
     }
 }
 
-#[derive(Debug, Default, Clone, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct ComponentStyle {
     #[serde(default)]
     fg: StyleColor,
@@ -144,25 +120,10 @@ impl StyleModifier {
 }
 
 impl ComponentStyle {
-    fn fg(self, fg: StyleColor) -> Self {
-        Self { fg, ..self }
-    }
-
-    fn bg(self, bg: StyleColor) -> Self {
-        Self { bg, ..self }
-    }
-
-    fn mods(self, mods: &[StyleModifier]) -> Self {
-        Self {
-            mods: mods.to_owned(),
-            ..self
-        }
-    }
-
     fn modifiers(&self) -> Modifier {
         self.mods
             .iter()
-            .fold(Modifier::default(), |mut modifiers, modifier| {
+            .fold(Modifier::empty(), |mut modifiers, modifier| {
                 modifiers |= modifier.to_modifier();
                 modifiers
             })
@@ -170,7 +131,6 @@ impl ComponentStyle {
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
-#[serde(default)]
 pub struct StyleSet {
     header: ComponentStyle,
     paragraph: ComponentStyle,
@@ -205,60 +165,7 @@ pub struct StyleSet {
     flagged: ComponentStyle,
 }
 
-impl Default for StyleSet {
-    fn default() -> Self {
-        use StyleColor as C;
-        use StyleModifier as M;
-        Self {
-            header: ComponentStyle::default().fg(C::AccentPrimary),
-            paragraph: ComponentStyle::default().fg(C::Foreground),
-            article: ComponentStyle::default().fg(C::Foreground),
-            feed: ComponentStyle::default().fg(C::AccentPrimary),
-            category: ComponentStyle::default().fg(C::AccentSecondary),
-            tag: ComponentStyle::default().fg(C::AccentTertiary),
-            query: ComponentStyle::default().fg(C::AccentQuaternary),
-            yanked: ComponentStyle::default()
-                .fg(C::Highlight)
-                .mods(&[M::Reversed]),
-
-            border: ComponentStyle::default().fg(C::Muted),
-            border_focused: ComponentStyle::default().fg(C::AccentPrimary),
-            statusbar: ComponentStyle::default()
-                .fg(C::AccentPrimary)
-                .mods(&[M::Reversed]),
-            command_input: ComponentStyle::default().fg(C::Foreground).bg(C::Muted),
-            inactive: ComponentStyle::default().fg(C::Muted),
-
-            link_hint_style: ComponentStyle::default().fg(C::Highlight).mods(&[M::Bold]),
-            link_text_style: ComponentStyle::default()
-                .fg(C::AccentPrimary)
-                .mods(&[M::Underlined]),
-            link_url_style: ComponentStyle::default().fg(C::Foreground),
-
-            tooltip_info: ComponentStyle::default().fg(C::Info).mods(&[M::Reversed]),
-            tooltip_warning: ComponentStyle::default()
-                .fg(C::Warning)
-                .mods(&[M::Reversed]),
-            tooltip_error: ComponentStyle::default().fg(C::Error).mods(&[M::Reversed]),
-
-            unread: ComponentStyle::default().mods(&[M::Bold]),
-            read: ComponentStyle::default().mods(&[M::Dim]),
-            selected: ComponentStyle::default().mods(&[M::Reversed]),
-            highlighted: ComponentStyle::default()
-                .fg(C::Highlight)
-                .mods(&[M::Italic]),
-
-            flagged: ComponentStyle::default().fg(C::Flagged),
-
-            unread_count: ComponentStyle::default().mods(&[M::Italic]),
-            marked_count: ComponentStyle::default().mods(&[M::Italic]),
-            count: ComponentStyle::default().mods(&[M::Italic]),
-        }
-    }
-}
-
 #[derive(Debug, Clone, serde::Deserialize, Getters, MutGetters)]
-#[serde(default)]
 #[getset(get = "pub")]
 pub struct Theme {
     #[serde(skip)]
@@ -274,26 +181,8 @@ pub struct Theme {
     base16_dark: Base16ToColorPaletteMapping,
     base16_light: Base16ToColorPaletteMapping,
 
+    #[serde(default)]
     base16_themes: HashMap<String, Base16Theme>,
-}
-
-impl Default for Theme {
-    fn default() -> Self {
-        Self {
-            runtime_base16_theme: None,
-            base16_theme_entries: Default::default(),
-            base16_theme: Default::default(),
-            color_palette: Default::default(),
-            style_set: Default::default(),
-            base16_dark: Base16ToColorPaletteMapping::default_for_polarity(
-                Base16ThemePolarity::Dark,
-            ),
-            base16_light: Base16ToColorPaletteMapping::default_for_polarity(
-                Base16ThemePolarity::Light,
-            ),
-            base16_themes: Default::default(),
-        }
-    }
 }
 
 macro_rules! component_funs {

@@ -46,11 +46,11 @@ All these will exit after finishing.
 `--sync` and `--stats` output statistics and their format is defined in `config.toml` in the section `[cli_sync_stats_format]` and `[cli_stats_format]`.
 
 
-| Option               | Description                    | Sync Default              | Stats Default                       |
-| ---                  | ---                            | ---                       | ---                                 |
-| `sync_output_format` | Format of a line in the output | `{label}:{new}`           | `{label}:{count}:{unread}:{marked}` |
-| `all_label_format`   | Label of the "all" entry       | `all:All`                 | `all:All`                           |
-| `feed_label_format`  | Label of a feed entry          | `feed:{category}/{label}` | `feed:{category}/{label}`           |
+| Option               | Description                    | 
+| ---                  | ---                            | 
+| `sync_output_format` | Format of a line in the output | 
+| `all_label_format`   | Label of the "all" entry       | 
+| `feed_label_format`  | Label of a feed entry          | 
 
 
 - In `sync_output_format`:
