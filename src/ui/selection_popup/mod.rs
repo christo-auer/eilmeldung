@@ -140,7 +140,7 @@ impl<'a, T, M: SelectionPopupMapper<Item = T>> TermEventHandler for SelectionPop
 
         let mut redraw = true;
 
-        let key = &Key::from(*key_event);
+        let key = &KeyboardInput::try_from(*key_event)?;
 
         if let Some(text_prompt_action) = self.config.input_config.input_prompt_mappings.get(key) {
             match text_prompt_action {

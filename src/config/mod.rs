@@ -302,7 +302,7 @@ mod tests {
                 .mouse_config
                 .feeds_mappings
                 .contains_key(&MouseInput::Just(
-                    ratatui::crossterm::event::MouseEventKind::ScrollDown
+                    ratatui::crossterm::event::MouseEventKind::ScrollDown.into()
                 ))
         );
     }

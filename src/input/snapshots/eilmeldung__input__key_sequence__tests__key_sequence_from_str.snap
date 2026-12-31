@@ -1,0 +1,281 @@
+---
+source: src/input/key_sequence.rs
+expression: parse_results
+---
+[
+    KeySequenceParseTest {
+        input: "- -",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                '-',
+                            ),
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                '-',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "- 0",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                '-',
+                            ),
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                '0',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "j j",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'j',
+                            ),
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'j',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "j ",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'j',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "j  j",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'j',
+                            ),
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'j',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "j   j",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'j',
+                            ),
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'j',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "_ _",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                '_',
+                            ),
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                '_',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "tab",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Tab,
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "-\t-",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                '-',
+                            ),
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                '-',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "a \t",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'a',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "C - j",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'C',
+                            ),
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                '-',
+                            ),
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Char(
+                                'j',
+                            ),
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "tab  backtab \tesc",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Tab,
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            BackTab,
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Esc,
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "C- j",
+        result: Err(
+            InputKeyExpected,
+        ),
+    },
+    KeySequenceParseTest {
+        input: "C -j",
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing characters in -j: j",
+            ),
+        ),
+    },
+]

@@ -1,10 +1,14 @@
 mod input_prompt_action;
 mod key;
+mod key_sequence;
+mod modifier;
 mod mouse;
 
 pub mod prelude {
     pub use super::input_prompt_action::InputPromptAction;
-    pub use super::key::{Key, KeySequence};
+    pub use super::key::KeyboardInput;
+    pub use super::key_sequence::KeySequence;
+    pub use super::modifier::{ModifiedInput, ModifiedInputParseError};
     pub use super::mouse::MouseInput;
     pub use super::{InputCommandGenerator, input_reader};
     pub use super::{TermEventForwarding, TermEventHandler};
@@ -74,7 +78,7 @@ impl TermEventHandler for InputCommandGenerator {
     ) -> color_eyre::Result<TermEventForwarding> {
         match event {
             TermEvent::Key(key_event) if key_event.is_press() => {
-                self.process_key_event(Some((*key_event).into()))?;
+                self.process_key_event(Some((*key_event).try_into()?))?;
                 Ok(TermEventForwarding::Consumed)
             }
             _ => Ok(TermEventForwarding::PassOn),
@@ -240,7 +244,7 @@ impl InputCommandGenerator {
         Ok(())
     }
 
-    fn process_key_event(&mut self, key: Option<Key>) -> color_eyre::Result<()> {
+    fn process_key_event(&mut self, key: Option<KeyboardInput>) -> color_eyre::Result<()> {
         let mut aborted = false;
         let mut submit = false;
         let now = Instant::now();

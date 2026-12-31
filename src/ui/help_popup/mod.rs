@@ -49,19 +49,19 @@ impl<'a> HelpPopup<'a> {
         match self.search_input_active {
             true => self.on_key_event_search_input(key_event)?,
             false if key_event.is_press() => {
-                let key = &Key::from(*key_event);
+                let key = KeyboardInput::try_from(*key_event)?;
                 if let Some(input_prompt_action) = self
                     .config
                     .input_config
                     .input_prompt_mappings
-                    .get(key)
+                    .get(&key)
                     .cloned()
                 {
                     self.on_modal_input_prompt_action(&input_prompt_action)?;
                 } else if let Some(command) = self
                     .config
                     .input_config
-                    .match_single_key_to_single_command(key)
+                    .match_single_key_to_single_command(&key)
                     .cloned()
                 {
                     self.on_command_modal(&command)?;
@@ -143,7 +143,7 @@ impl<'a> HelpPopup<'a> {
             .config
             .input_config
             .input_prompt_mappings
-            .get(&Key::from(*key_event))
+            .get(&KeyboardInput::try_from(*key_event)?)
         {
             Some(InputPromptAction::Submit) if key_event.is_press() => {
                 self.search_input_active = false
