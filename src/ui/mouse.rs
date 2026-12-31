@@ -137,7 +137,7 @@ impl TermEventHandler for MouseInputHandler {
 
         let mouse_input = MouseInput::try_from(*mouse_event)?;
 
-        if (&*mouse_input).is_scroll_event()
+        if (*mouse_input).is_scroll_event()
             && Instant::now().duration_since(self.last_scroll_event)
                 < Duration::from_millis(self.config.mouse_config.scroll_debounce_millis)
         {
