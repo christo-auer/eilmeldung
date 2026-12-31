@@ -13,7 +13,7 @@ pub enum ModifiedInputParseError {
     #[error("empty key")]
     Empty,
 
-    #[error("invalid key {0}")]
+    #[error("invalid key: {0}")]
     InvalidModifier(String),
 
     #[error("multiple modifiers are not allowed")]
