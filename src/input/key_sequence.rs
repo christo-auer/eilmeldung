@@ -1,5 +1,7 @@
 use std::str::FromStr;
 
+use itertools::Itertools;
+
 use crate::prelude::*;
 
 #[derive(Clone, Eq, PartialEq, Debug, Hash, Default)]
@@ -15,7 +17,6 @@ impl std::fmt::Display for KeySequence {
             self.keys
                 .iter()
                 .map(std::string::ToString::to_string)
-                .collect::<Vec<_>>()
                 .join(" ")
         )
     }
