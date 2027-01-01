@@ -27,6 +27,7 @@ pub type KeyboardInput = ModifiedInput<KeyboardKeyCode>;
 impl FromStr for KeyboardKeyCode {
     type Err = ModifiedInputParseError;
     fn from_str(s: &str) -> Result<KeyboardKeyCode, Self::Err> {
+        let s = s.trim(); // remove leading/trailing whitespaces
         let mut lexer = KeyboardKeyCodeToken::lexer(s);
 
         let token = lexer
@@ -74,7 +75,7 @@ impl FromStr for KeyboardKeyCode {
         }
         .into();
 
-        if !lexer.remainder().trim().is_empty() {
+        if !lexer.remainder().is_empty() {
             return Err(ModifiedInputParseError::InvalidInputKey(format!(
                 "invalid trailing character for key `{key}` in `{s}`: `{}`",
                 lexer.remainder()
@@ -291,7 +292,7 @@ mod tests {
         }
         let parse_results = [
             "C-j", "M-K", "X-L", "S-h", "C- j", "C - j", "C -j", "backtab", "backbat", "tab", "a ",
-            "unknown", " ", "\t", " t", "🦀",
+            "unknown", " ", "\t esc", "\t", " t", "🦀",
         ]
         .into_iter()
         .map(|input| KeyParseTest {

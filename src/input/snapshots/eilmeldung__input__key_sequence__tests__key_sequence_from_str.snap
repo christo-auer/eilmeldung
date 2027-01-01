@@ -265,13 +265,85 @@ expression: parse_results
         ),
     },
     KeySequenceParseTest {
-        input: "C- j",
+        input: "  tab \t backtab \tesc",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Tab,
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            BackTab,
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Esc,
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "tab \t backtab \tesc  ",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Tab,
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            BackTab,
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Esc,
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "\t\ttab \t backtab \tesc ",
+        result: Ok(
+            KeySequence {
+                keys: [
+                    Just(
+                        KeyboardKeyCode(
+                            Tab,
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            BackTab,
+                        ),
+                    ),
+                    Just(
+                        KeyboardKeyCode(
+                            Esc,
+                        ),
+                    ),
+                ],
+            },
+        ),
+    },
+    KeySequenceParseTest {
+        input: "C- j M",
         result: Err(
             InputKeyExpected,
         ),
     },
     KeySequenceParseTest {
-        input: "C -j",
+        input: "C -j M-a",
         result: Err(
             InvalidInputKey(
                 "invalid trailing characters in `-j`: `j`",

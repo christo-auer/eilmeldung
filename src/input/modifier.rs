@@ -73,6 +73,7 @@ where
     type Err = ModifiedInputParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let s = s.trim(); // remove leading/trailing whitespaces
         let mut lexer = ModifiedInputToken::lexer(s);
 
         let token = lexer
@@ -94,7 +95,7 @@ where
                 .map_err(|_| ModifiedInputParseError::InputKeyExpected)?;
         }
 
-        if !lexer.remainder().trim().is_empty() {
+        if !lexer.remainder().is_empty() {
             return Err(ModifiedInputParseError::InvalidInputKey(format!(
                 "invalid trailing characters in `{s}`: `{}`",
                 lexer.remainder()

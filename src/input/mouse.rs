@@ -73,6 +73,7 @@ enum MouseKeyCodeToken {
 impl FromStr for MouseKeyCode {
     type Err = ModifiedInputParseError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let s = s.trim(); // remove leading/trailing whitespaces
         let mut lexer = MouseKeyCodeToken::lexer(s);
 
         let token = lexer
@@ -85,7 +86,7 @@ impl FromStr for MouseKeyCode {
                 ))
             })?;
 
-        if !lexer.remainder().trim().is_empty() {
+        if !lexer.remainder().is_empty() {
             return Err(ModifiedInputParseError::InvalidInputKey(format!(
                 "invalid trailing characters in `{s}``: `{}`",
                 lexer.remainder()

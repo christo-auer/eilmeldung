@@ -83,8 +83,11 @@ mod tests {
             "a \t",
             "C - j",
             "tab  backtab \tesc",
-            "C- j",
-            "C -j",
+            "  tab \t backtab \tesc",
+            "tab \t backtab \tesc  ",
+            "\t\ttab \t backtab \tesc ",
+            "C- j M",
+            "C -j M-a",
         ]
         .into_iter()
         .map(|input| KeySequenceParseTest {

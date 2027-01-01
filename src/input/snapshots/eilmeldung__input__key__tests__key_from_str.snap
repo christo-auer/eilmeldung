@@ -120,24 +120,34 @@ expression: parse_results
     KeyParseTest {
         input: " ",
         result: Err(
-            InvalidModifier(
-                " ",
+            Empty,
+        ),
+    },
+    KeyParseTest {
+        input: "\t esc",
+        result: Ok(
+            Just(
+                KeyboardKeyCode(
+                    Esc,
+                ),
             ),
         ),
     },
     KeyParseTest {
         input: "\t",
         result: Err(
-            InvalidModifier(
-                "\t",
-            ),
+            Empty,
         ),
     },
     KeyParseTest {
         input: " t",
-        result: Err(
-            InvalidModifier(
-                " ",
+        result: Ok(
+            Just(
+                KeyboardKeyCode(
+                    Char(
+                        't',
+                    ),
+                ),
             ),
         ),
     },
