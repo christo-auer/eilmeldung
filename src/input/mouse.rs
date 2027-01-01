@@ -85,7 +85,7 @@ impl FromStr for MouseKeyCode {
                 ))
             })?;
 
-        if !lexer.remainder().is_empty() {
+        if !lexer.remainder().trim().is_empty() {
             return Err(ModifiedInputParseError::InvalidInputKey(format!(
                 "invalid trailing characters in `{s}``: `{}`",
                 lexer.remainder()

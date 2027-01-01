@@ -29,7 +29,7 @@ expression: parse_results
         input: "X-right",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in X-right: -right",
+                "invalid trailing characters in `X-right`: `-right`",
             ),
         ),
     },
@@ -67,17 +67,23 @@ expression: parse_results
     },
     MouseInputParseTest {
         input: "C-middle ",
-        result: Err(
-            InvalidInputKey(
-                "invalid trailing characters in C-middle :  ",
+        result: Ok(
+            Ctrl(
+                MouseKeyCode(
+                    Down(
+                        Middle,
+                    ),
+                ),
             ),
         ),
     },
     MouseInputParseTest {
         input: "scroll_left \t",
-        result: Err(
-            InvalidInputKey(
-                "invalid trailing characters in scroll_left \t:  \t",
+        result: Ok(
+            Just(
+                MouseKeyCode(
+                    ScrollLeft,
+                ),
             ),
         ),
     },
@@ -85,7 +91,7 @@ expression: parse_results
         input: "up up",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in up up:  up",
+                "invalid trailing characters in `up up`: ` up`",
             ),
         ),
     },
@@ -93,7 +99,7 @@ expression: parse_results
         input: "C -up",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in C -up:  -up",
+                "invalid trailing characters in `C -up`: ` -up`",
             ),
         ),
     },
@@ -107,7 +113,7 @@ expression: parse_results
         input: "C - up",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in C - up:  - up",
+                "invalid trailing characters in `C - up`: ` - up`",
             ),
         ),
     },

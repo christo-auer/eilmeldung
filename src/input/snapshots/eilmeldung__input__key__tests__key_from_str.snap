@@ -31,7 +31,7 @@ expression: parse_results
         input: "X-L",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in X-L: -L",
+                "invalid trailing characters in `X-L`: `-L`",
             ),
         ),
     },
@@ -57,7 +57,7 @@ expression: parse_results
         input: "C - j",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in C - j:  - j",
+                "invalid trailing characters in `C - j`: ` - j`",
             ),
         ),
     },
@@ -65,7 +65,7 @@ expression: parse_results
         input: "C -j",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in C -j:  -j",
+                "invalid trailing characters in `C -j`: ` -j`",
             ),
         ),
     },
@@ -83,7 +83,7 @@ expression: parse_results
         input: "backbat",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters: ackbat",
+                "invalid trailing characters in `backbat`: `ackbat`",
             ),
         ),
     },
@@ -99,9 +99,13 @@ expression: parse_results
     },
     KeyParseTest {
         input: "a ",
-        result: Err(
-            InvalidInputKey(
-                "invalid trailing characters in a :  ",
+        result: Ok(
+            Just(
+                KeyboardKeyCode(
+                    Char(
+                        'a',
+                    ),
+                ),
             ),
         ),
     },
@@ -109,7 +113,7 @@ expression: parse_results
         input: "unknown",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters: nknown",
+                "invalid trailing characters in `unknown`: `nknown`",
             ),
         ),
     },

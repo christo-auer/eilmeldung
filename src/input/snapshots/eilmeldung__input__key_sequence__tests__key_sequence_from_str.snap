@@ -274,7 +274,7 @@ expression: parse_results
         input: "C -j",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in -j: j",
+                "invalid trailing characters in `-j`: `j`",
             ),
         ),
     },
