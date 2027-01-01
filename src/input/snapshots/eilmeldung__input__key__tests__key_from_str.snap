@@ -7,8 +7,10 @@ expression: parse_results
         input: "C-j",
         result: Ok(
             Ctrl(
-                Char(
-                    'j',
+                KeyboardKeyCode(
+                    Char(
+                        'j',
+                    ),
                 ),
             ),
         ),
@@ -17,19 +19,19 @@ expression: parse_results
         input: "M-K",
         result: Ok(
             Alt(
-                Char(
-                    'K',
+                KeyboardKeyCode(
+                    Char(
+                        'K',
+                    ),
                 ),
             ),
         ),
     },
     KeyParseTest {
         input: "X-L",
-        result: Ok(
-            Just(
-                Char(
-                    'X',
-                ),
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing characters in `X-L`: `-L`",
             ),
         ),
     },
@@ -37,9 +39,33 @@ expression: parse_results
         input: "S-h",
         result: Ok(
             Shift(
-                Char(
-                    'h',
+                KeyboardKeyCode(
+                    Char(
+                        'h',
+                    ),
                 ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "C- j",
+        result: Err(
+            InputKeyExpected,
+        ),
+    },
+    KeyParseTest {
+        input: "C - j",
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing characters in `C - j`: ` - j`",
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "C -j",
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing characters in `C -j`: ` -j`",
             ),
         ),
     },
@@ -47,7 +73,17 @@ expression: parse_results
         input: "backtab",
         result: Ok(
             Just(
-                BackTab,
+                KeyboardKeyCode(
+                    BackTab,
+                ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "backbat",
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing character for key `b` in `backbat`: `ackbat`",
             ),
         ),
     },
@@ -55,7 +91,9 @@ expression: parse_results
         input: "tab",
         result: Ok(
             Just(
-                Tab,
+                KeyboardKeyCode(
+                    Tab,
+                ),
             ),
         ),
     },
@@ -63,51 +101,73 @@ expression: parse_results
         input: "a ",
         result: Ok(
             Just(
-                Char(
-                    'a',
+                KeyboardKeyCode(
+                    Char(
+                        'a',
+                    ),
                 ),
             ),
         ),
     },
     KeyParseTest {
         input: "unknown",
-        result: Ok(
-            Just(
-                Char(
-                    'u',
-                ),
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing character for key `u` in `unknown`: `nknown`",
             ),
         ),
     },
     KeyParseTest {
         input: " ",
         result: Err(
-            "unable to parse key from \" \"",
+            Empty,
         ),
     },
     KeyParseTest {
-        input: "\t",
+        input: "\t esc",
         result: Ok(
             Just(
-                Char(
-                    '\t',
+                KeyboardKeyCode(
+                    Esc,
                 ),
             ),
         ),
     },
     KeyParseTest {
-        input: " t",
+        input: "\t",
         result: Err(
-            "unable to parse key from \" t\"",
+            Empty,
+        ),
+    },
+    KeyParseTest {
+        input: " t",
+        result: Ok(
+            Just(
+                KeyboardKeyCode(
+                    Char(
+                        't',
+                    ),
+                ),
+            ),
         ),
     },
     KeyParseTest {
         input: "🦀",
         result: Ok(
             Just(
-                Char(
-                    '🦀',
+                KeyboardKeyCode(
+                    Char(
+                        '🦀',
+                    ),
                 ),
+            ),
+        ),
+    },
+    KeyParseTest {
+        input: "🇩🇪",
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing character for key `🇩` in `🇩🇪`: `🇪`",
             ),
         ),
     },

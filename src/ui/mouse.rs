@@ -135,9 +135,9 @@ impl TermEventHandler for MouseInputHandler {
             return Ok(event_forwarding);
         }
 
-        let mouse_input = MouseInput::from(*mouse_event);
+        let mouse_input = MouseInput::try_from(*mouse_event)?;
 
-        if mouse_input.is_scroll_event()
+        if (*mouse_input).is_scroll_event()
             && Instant::now().duration_since(self.last_scroll_event)
                 < Duration::from_millis(self.config.mouse_config.scroll_debounce_millis)
         {
@@ -146,10 +146,7 @@ impl TermEventHandler for MouseInputHandler {
             self.last_scroll_event = Instant::now();
         }
 
-        let select = mouse_input
-            .kind()
-            .map(|kind| matches!(kind, MouseEventKind::Down(..)))
-            .unwrap_or(false);
+        let select = matches!(&**mouse_input, MouseEventKind::Down(..));
 
         if let Some(panel) = self.panel_areas.panel_at(col, row) {
             // Focus the clicked panel (only if not in distraction free mode)

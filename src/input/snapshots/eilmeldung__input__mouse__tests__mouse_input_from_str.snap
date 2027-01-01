@@ -7,7 +7,9 @@ expression: parse_results
         input: "C-up",
         result: Ok(
             Ctrl(
-                ScrollUp,
+                MouseKeyCode(
+                    ScrollUp,
+                ),
             ),
         ),
     },
@@ -15,8 +17,10 @@ expression: parse_results
         input: "M-left",
         result: Ok(
             Alt(
-                Down(
-                    Left,
+                MouseKeyCode(
+                    Down(
+                        Left,
+                    ),
                 ),
             ),
         ),
@@ -24,15 +28,19 @@ expression: parse_results
     MouseInputParseTest {
         input: "X-right",
         result: Err(
-            "unable to parse mouse input `X-right`",
+            InvalidInputKey(
+                "invalid trailing characters in `X-right`: `-right`",
+            ),
         ),
     },
     MouseInputParseTest {
         input: "S-middle",
         result: Ok(
             Shift(
-                Down(
-                    Middle,
+                MouseKeyCode(
+                    Down(
+                        Middle,
+                    ),
                 ),
             ),
         ),
@@ -41,7 +49,9 @@ expression: parse_results
         input: "scroll_up",
         result: Ok(
             Just(
-                ScrollUp,
+                MouseKeyCode(
+                    ScrollUp,
+                ),
             ),
         ),
     },
@@ -49,7 +59,9 @@ expression: parse_results
         input: "down",
         result: Ok(
             Just(
-                ScrollDown,
+                MouseKeyCode(
+                    ScrollDown,
+                ),
             ),
         ),
     },
@@ -57,22 +69,60 @@ expression: parse_results
         input: "C-middle ",
         result: Ok(
             Ctrl(
-                Down(
-                    Middle,
+                MouseKeyCode(
+                    Down(
+                        Middle,
+                    ),
                 ),
             ),
         ),
     },
     MouseInputParseTest {
         input: "scroll_left \t",
+        result: Ok(
+            Just(
+                MouseKeyCode(
+                    ScrollLeft,
+                ),
+            ),
+        ),
+    },
+    MouseInputParseTest {
+        input: "up up",
         result: Err(
-            "unable to parse mouse input `scroll_left \t`",
+            InvalidInputKey(
+                "invalid trailing characters in `up up`: ` up`",
+            ),
+        ),
+    },
+    MouseInputParseTest {
+        input: "C -up",
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing characters in `C -up`: ` -up`",
+            ),
+        ),
+    },
+    MouseInputParseTest {
+        input: "C- up",
+        result: Err(
+            InputKeyExpected,
+        ),
+    },
+    MouseInputParseTest {
+        input: "C - up",
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing characters in `C - up`: ` - up`",
+            ),
         ),
     },
     MouseInputParseTest {
         input: "🦀",
         result: Err(
-            "unable to parse mouse input `🦀`",
+            InvalidInputKey(
+                "invalid mouse input key: 🦀",
+            ),
         ),
     },
 ]

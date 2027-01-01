@@ -13,15 +13,15 @@ pub struct InputConfig {
     pub articles_mappings: IndexMap<KeySequence, CommandSequence>,
     pub content_mappings: IndexMap<KeySequence, CommandSequence>,
 
-    pub input_prompt_mappings: IndexMap<Key, InputPromptAction>,
+    pub input_prompt_mappings: IndexMap<KeyboardInput, InputPromptAction>,
 }
 
 impl InputConfig {
-    fn match_single_key(&self, key: &Key) -> Option<&CommandSequence> {
+    fn match_single_key(&self, key: &KeyboardInput) -> Option<&CommandSequence> {
         self.mappings.get(&KeySequence { keys: vec![*key] })
     }
 
-    pub fn match_single_key_to_single_command(&self, key: &Key) -> Option<&Command> {
+    pub fn match_single_key_to_single_command(&self, key: &KeyboardInput) -> Option<&Command> {
         self.match_single_key(key).and_then(|command_sequence| {
             let first = command_sequence.commands.first();
             first.filter(|_| command_sequence.commands.len() == 1)

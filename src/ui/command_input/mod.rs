@@ -950,7 +950,7 @@ impl TermEventHandler for CommandInput {
         if let TermEvent::Key(key_event) = event
             && self.is_active
         {
-            let key: Key = (*key_event).into();
+            let key: KeyboardInput = (*key_event).try_into()?;
 
             match (
                 key_event.is_press(),
