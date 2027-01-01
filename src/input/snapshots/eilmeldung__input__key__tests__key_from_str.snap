@@ -163,4 +163,12 @@ expression: parse_results
             ),
         ),
     },
+    KeyParseTest {
+        input: "🇩🇪",
+        result: Err(
+            InvalidInputKey(
+                "invalid trailing character for key `🇩` in `🇩🇪`: `🇪`",
+            ),
+        ),
+    },
 ]
