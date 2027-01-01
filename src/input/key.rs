@@ -292,7 +292,7 @@ mod tests {
         }
         let parse_results = [
             "C-j", "M-K", "X-L", "S-h", "C- j", "C - j", "C -j", "backtab", "backbat", "tab", "a ",
-            "unknown", " ", "\t esc", "\t", " t", "🦀", "🇩🇪", 
+            "unknown", " ", "\t esc", "\t", " t", "🦀", "🇩🇪",
         ]
         .into_iter()
         .map(|input| KeyParseTest {
