@@ -39,14 +39,7 @@ impl FromStr for KeyboardKeyCode {
         use KeyboardKeyCodeToken as T;
         use ratatui::crossterm::event::KeyCode as C;
 
-        if !lexer.remainder().trim().is_empty() {
-            return Err(ModifiedInputParseError::InvalidInputKey(format!(
-                "invalid trailing characters in `{s}`: `{}`",
-                lexer.remainder()
-            )));
-        }
-
-        Ok(match token {
+        let key = match token {
             T::Enter => C::Enter,
             T::Space => C::Char(' '),
             T::Tab => C::Tab,
@@ -79,7 +72,16 @@ impl FromStr for KeyboardKeyCode {
                 ModifiedInputParseError::InvalidInputKey(format!("invalid key: {}", lexer.slice())),
             )?),
         }
-        .into())
+        .into();
+
+        if !lexer.remainder().trim().is_empty() {
+            return Err(ModifiedInputParseError::InvalidInputKey(format!(
+                "invalid trailing character for key `{key}` in `{s}`: `{}`",
+                lexer.remainder()
+            )));
+        }
+
+        Ok(key)
     }
 }
 

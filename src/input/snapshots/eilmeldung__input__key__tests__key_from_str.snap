@@ -83,7 +83,7 @@ expression: parse_results
         input: "backbat",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in `backbat`: `ackbat`",
+                "invalid trailing character for key `b` in `backbat`: `ackbat`",
             ),
         ),
     },
@@ -113,7 +113,7 @@ expression: parse_results
         input: "unknown",
         result: Err(
             InvalidInputKey(
-                "invalid trailing characters in `unknown`: `nknown`",
+                "invalid trailing character for key `u` in `unknown`: `nknown`",
             ),
         ),
     },
