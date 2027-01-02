@@ -90,7 +90,7 @@ impl MessageReceiver for InputCommandGenerator {
                 self.update_key_mapping();
                 Ok(())
             }
-            Message::Command(Command::HelpInput) => self.show_help_input(),
+            Message::Command(Command::Help(HelpArg::Input)) => self.show_help_input(),
             Message::Event(Event::Tick) => self.process_key_event(None),
             Message::Event(Event::ConfigReloaded(config)) => {
                 self.config = Arc::clone(config);
@@ -228,13 +228,25 @@ impl InputCommandGenerator {
             Some(key_sequence) => {
                 self.message_sender
                     .send(Message::Event(Event::Popup(PopupEvent::ShowHelp(
-                        format!("Input: {}", key_sequence),
+                        HelpPopupOptions {
+                            title: format!("Input: {}", key_sequence),
+                            modal: false,
+                            search: false,
+                        },
                         lines,
                     ))))?
             }
-            None => self.message_sender.send(Message::Event(Event::Popup(
-                PopupEvent::ShowModalHelp("Input Mappings".to_owned(), lines),
-            )))?,
+            None => {
+                self.message_sender
+                    .send(Message::Event(Event::Popup(PopupEvent::ShowHelp(
+                        HelpPopupOptions {
+                            title: "Input Mappings".to_owned(),
+                            modal: true,
+                            search: true,
+                        },
+                        lines,
+                    ))))?
+            }
         }
 
         Ok(())

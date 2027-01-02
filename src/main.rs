@@ -42,7 +42,7 @@ async fn main() -> color_eyre::Result<()> {
     info!("Initializing NewsFlash");
     let client = build_client(Duration::from_secs(config.network_timeout_seconds))?;
 
-    let mut news_flash = login_news_flash(&client, &cli_args, &config).await?;
+    let (mut news_flash, initial_login) = login_news_flash(&client, &cli_args, &config).await?;
 
     // execute CLI actions -> if true, exit after execution (CLI only)
     if execute_cli_actions(&config, &cli_args, &mut news_flash, &client).await? {
@@ -87,8 +87,14 @@ async fn main() -> color_eyre::Result<()> {
     let _connecitivty_monitor_handle = connectivity_monitor.spawn()?;
 
     info!("Starting application main loop");
+
     let result = app
-        .run(term_event_receiver, message_receiver, terminal)
+        .run(
+            initial_login,
+            term_event_receiver,
+            message_receiver,
+            terminal,
+        )
         .await;
 
     info!("Application loop ended, restoring terminal");

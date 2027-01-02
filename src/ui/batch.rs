@@ -71,10 +71,13 @@ impl BatchProcessor {
             .enumerate()
             .map(|(index, command)| {
                 let (state, style) = if index < self.current_command_index.saturating_sub(1) {
-                    ('', self.config.theme.inactive())
+                    (
+                        self.config.icon_set.check_progress_icon(),
+                        self.config.theme.inactive(),
+                    )
                 } else if index == self.current_command_index.saturating_sub(1) {
                     (
-                        '',
+                        self.config.icon_set.check_progress_icon(),
                         self.config
                             .theme
                             .highlighted(&self.config.theme.paragraph()),
@@ -95,7 +98,11 @@ impl BatchProcessor {
 
         self.message_sender
             .send(Message::Event(Event::Popup(PopupEvent::ShowHelp(
-                "".to_owned(),
+                HelpPopupOptions {
+                    title: self.config.icon_set.batch_icon().to_string(),
+                    modal: false,
+                    search: false,
+                },
                 Text::from(lines),
             ))))?;
 

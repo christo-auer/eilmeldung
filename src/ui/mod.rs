@@ -23,6 +23,7 @@ pub mod prelude {
     pub use super::command_input::CommandInput;
     pub use super::feeds_list::prelude::*;
     pub use super::help_popup::HelpPopup;
+    pub use super::help_popup::HelpPopupOptions;
     pub use super::mouse::MouseInputHandler;
     pub use super::panel_areas::PanelAreas;
     pub use super::popup_manager::{PopupEvent, PopupManager};
@@ -35,6 +36,7 @@ pub mod prelude {
 use crate::prelude::*;
 
 use jiff::SignedDuration;
+use limner::{MarkdownStyle, render_markdown};
 use log::{debug, error, info, trace, warn};
 use news_flash::error::{FeedApiError, NewsFlashError};
 use news_flash::models::ArticleID;
@@ -150,6 +152,7 @@ impl App {
 
     pub async fn run(
         mut self,
+        initial_login: bool,
         mut term_event_receiver: UnboundedReceiver<TermEvent>,
         mut message_receiver: UnboundedReceiver<Message>,
         terminal: DefaultTerminal,
@@ -191,6 +194,12 @@ impl App {
             .send(Message::Command(Command::Focus(FocusArg::Panel(
                 Panel::FeedList,
             ))))?;
+
+        if initial_login && self.config.welcome_popup {
+            debug!("initial login -> showing welcome popup");
+            self.message_sender
+                .send(Message::Command(Command::Help(HelpArg::Welcome)))?;
+        }
 
         // execute all startup commands
         debug!(
@@ -645,6 +654,38 @@ impl App {
 
         Ok(())
     }
+
+    fn show_welcome_popup(&self) -> color_eyre::Result<()> {
+        let help_text = include_str!("../../assets/welcome.md");
+        let style = MarkdownStyle {
+            link_prefix: "",
+            image_prefix: "",
+            paragraph: self.config.theme.paragraph(),
+            heading_1: self.config.theme.header(),
+            heading_2: self.config.theme.header(),
+            heading_3: self.config.theme.header(),
+            code_block_bg: self.config.theme.color_palette().background,
+            code_block: self.config.theme.paragraph().bold(),
+            code_block_border_style: self.config.theme.header(),
+            code_block_border: None,
+
+            ..Default::default()
+        };
+
+        let render_result = render_markdown(help_text, &style, 52);
+        let text = Text::from(render_result.lines);
+        self.message_sender
+            .send(Message::Event(Event::Popup(PopupEvent::ShowHelp(
+                HelpPopupOptions {
+                    title: "Welcome to".into(),
+                    modal: true,
+                    search: false,
+                },
+                text,
+            ))))?;
+
+        Ok(())
+    }
 }
 
 impl MessageReceiver for App {
@@ -663,6 +704,10 @@ impl MessageReceiver for App {
                 } else {
                     self.logout();
                 }
+            }
+
+            Message::Command(C::Help(HelpArg::Welcome)) => {
+                self.show_welcome_popup()?;
             }
 
             Message::Command(C::ApplicationQuit) => {

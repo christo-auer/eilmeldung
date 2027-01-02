@@ -8,8 +8,7 @@ use crate::prelude::*;
 #[derive(Debug)]
 pub enum PopupEvent {
     // help popup
-    ShowHelp(String, Text<'static>),
-    ShowModalHelp(String, Text<'static>),
+    ShowHelp(HelpPopupOptions, Text<'static>),
     HideHelp,
 
     // feed selection
@@ -39,13 +38,12 @@ impl<'a> PopupManager<'a> {
         use PopupEvent as E;
 
         match popup_event {
-            E::ShowHelp(title, contents) | E::ShowModalHelp(title, contents) => {
+            E::ShowHelp(options, contents) => {
                 self.help_popup = Some(HelpPopup::new(
                     Arc::clone(&self.config),
+                    options.clone(),
                     self.message_sender.clone(),
-                    title.to_owned(),
                     contents.to_owned(),
-                    matches!(popup_event, E::ShowModalHelp(..)),
                 ));
             }
             E::HideHelp => self.help_popup = None,

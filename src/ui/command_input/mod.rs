@@ -205,6 +205,9 @@ impl CommandInput {
             Err(E::RemoveArgExpected) => {
                 self.generate_help_content_enum::<RemoveArg>(&current_part, "Remove")?
             }
+            Err(E::HelpArgExpected) => {
+                self.generate_help_content_enum::<HelpArg>(&current_part, "Help")?
+            }
 
             Err(E::TagExpected) => self.generate_help_content_for_tag(&current_part).await?,
             Err(E::ArticleQueryExpected(..)) => {
@@ -381,7 +384,12 @@ impl CommandInput {
     ) -> Result<(), color_eyre::eyre::Error> {
         self.message_sender
             .send(Message::Event(Event::Popup(PopupEvent::ShowHelp(
-                title, paragraph,
+                HelpPopupOptions {
+                    title,
+                    modal: false,
+                    search: false,
+                },
+                paragraph,
             ))))?;
         self.help_dialog_open = true;
         Ok(())

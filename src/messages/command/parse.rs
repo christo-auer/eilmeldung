@@ -113,6 +113,8 @@ impl Command {
                 _ => C::PanelResize(expect_from_rest(args)?),
             },
 
+            C::Help(_) => C::Help(expect_from_rest(args)?),
+
             action @ (C::ActionSetRead(_)
             | C::ActionSetMarked(_)
             | C::ActionSetFlagged(_)

@@ -150,6 +150,7 @@ pub struct Config {
     pub refresh_fps: u64,
     pub network_timeout_seconds: u64,
     pub keep_articles_days: u16,
+    pub welcome_popup: bool,
 
     pub startup_commands: Vec<Command>,
 

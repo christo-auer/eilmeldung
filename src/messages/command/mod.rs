@@ -7,6 +7,7 @@ mod enclosure_type;
 mod expand_arg;
 mod filter_arg;
 mod focus_arg;
+mod help_arg;
 mod image_load_arg;
 mod move_arg;
 mod open_target;
@@ -37,6 +38,7 @@ pub mod prelude {
     pub use super::expand_arg::ExpandArg;
     pub use super::filter_arg::FilterArg;
     pub use super::focus_arg::FocusArg;
+    pub use super::help_arg::HelpArg;
     pub use super::image_load_arg::ImageLoadArg;
     pub use super::move_arg::MoveArg;
     pub use super::open_target::OpenTarget;
@@ -320,11 +322,11 @@ pub enum Command {
     Logout(String),
 
     #[strum(
-        serialize = "helpinput",
-        message = "helpinput",
-        detailed_message = "show all input mappings (all)"
+        serialize = "help",
+        message = "help <help-arg>",
+        detailed_message = "show help popup (all)"
     )]
-    HelpInput,
+    Help(HelpArg),
 
     #[strum(
         serialize = "confirm",
@@ -823,7 +825,8 @@ impl Display for Command {
                 f,
                 "logout from provider, NOTE: this will remove ALL LOCAL DATA!"
             ),
-            C::HelpInput => write!(f, "show help on input mappings"),
+            C::Help(HelpArg::Input) => write!(f, "show help on input mappings"),
+            C::Help(HelpArg::Welcome) => write!(f, "show 'getting started' popup"),
             C::Undo => write!(f, "undos the last read/unread operation"),
             C::ChangeTheme(Some(theme_name)) => write!(f, "change color theme to {theme_name}"),
             C::ChangeTheme(None) => write!(f, "unset theme"),
