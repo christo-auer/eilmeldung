@@ -125,4 +125,7 @@ pub enum CommandParseError {
 
     #[error("remove arg expected")]
     RemoveArgExpected,
+
+    #[error("help argument expected")]
+    HelpArgExpected,
 }

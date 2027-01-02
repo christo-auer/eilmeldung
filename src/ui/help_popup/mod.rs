@@ -12,35 +12,42 @@ use ratatui::{
 use ratatui_textarea::TextArea;
 use tokio::sync::mpsc::UnboundedSender;
 
+#[derive(Clone, Debug)]
+pub struct HelpPopupOptions {
+    pub title: String,
+    pub modal: bool,
+    pub search: bool,
+}
+
 pub struct HelpPopup<'a> {
     config: Arc<Config>,
     message_sender: UnboundedSender<Message>,
-    title: String,
     contents: Text<'a>,
-    is_modal: bool,
+    options: HelpPopupOptions,
     search_input: Option<TextArea<'a>>,
     scroll_offset_y: u16,
     scroll_offset_x: u16,
+    max_scroll: u16,
     search_input_active: bool,
 }
 
 impl<'a> HelpPopup<'a> {
     pub fn new(
         config: Arc<Config>,
+        options: HelpPopupOptions,
         message_sender: UnboundedSender<Message>,
-        title: String,
         contents: Text<'a>,
-        is_modal: bool,
     ) -> Self {
+        let lines = contents.lines.len() as u16;
         Self {
             config,
             message_sender,
+            options,
             contents,
-            title,
-            is_modal,
             search_input: None,
             scroll_offset_y: 0,
             scroll_offset_x: 0,
+            max_scroll: lines,
             search_input_active: false,
         }
     }
@@ -93,23 +100,23 @@ impl<'a> HelpPopup<'a> {
         match command {
             C::Move(MoveArg::Up(amount)) => {
                 self.scroll_offset_y = (self.scroll_offset_y.saturating_sub(amount.unwrap_or(1)))
-                    .clamp(0, self.contents.height() as u16)
+                    .clamp(0, self.max_scroll)
             }
             C::Move(MoveArg::Down(amount)) => {
                 self.scroll_offset_y = (self.scroll_offset_y.saturating_add(amount.unwrap_or(1)))
-                    .clamp(0, self.contents.height() as u16)
+                    .clamp(0, self.max_scroll)
             }
             C::Move(MoveArg::PageUp) => {
                 self.scroll_offset_y = (self
                     .scroll_offset_y
                     .saturating_sub(self.config.input_config.scroll_amount as u16))
-                .clamp(0, self.contents.height() as u16)
+                .clamp(0, self.max_scroll)
             }
             C::Move(MoveArg::PageDown) => {
                 self.scroll_offset_y = (self
                     .scroll_offset_y
                     .saturating_add(self.config.input_config.scroll_amount as u16))
-                .clamp(0, self.contents.height() as u16)
+                .clamp(0, self.max_scroll)
             }
             C::Move(MoveArg::Left) => {
                 self.scroll_offset_x =
@@ -119,9 +126,11 @@ impl<'a> HelpPopup<'a> {
                 self.scroll_offset_x =
                     (self.scroll_offset_x.saturating_add(1)).clamp(0, self.contents.width() as u16)
             }
-            C::Search(SearchArg::Prompt) => {
+            C::Search(SearchArg::Prompt) if self.options.search => {
                 if self.search_input.is_none() {
                     let mut text_area = TextArea::default();
+                    self.scroll_offset_y = 0;
+                    self.scroll_offset_x = 0;
                     text_area.set_placeholder_text("search term");
                     text_area.set_style(self.config.theme.command_input());
                     self.search_input = Some(text_area);
@@ -177,7 +186,7 @@ impl<'a> HelpPopup<'a> {
     }
 }
 
-impl<'a> Widget for &HelpPopup<'a> {
+impl<'a> Widget for &mut HelpPopup<'a> {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let (width, height) = (
             (self.contents.width() + 4).min((area.width as usize).saturating_sub(4)),
@@ -202,7 +211,7 @@ impl<'a> Widget for &HelpPopup<'a> {
             .border_type(self.config.border_theme.focused)
             .border_style(self.config.theme.border_focused())
             .title_top(Line::styled(
-                format!(" {} ", self.title),
+                format!(" {} ", self.options.title),
                 self.config.theme.header(),
             ))
             .padding(Padding::horizontal(1));
@@ -212,11 +221,33 @@ impl<'a> Widget for &HelpPopup<'a> {
         }
 
         let inner_area = block.inner(popup_area);
+        self.max_scroll = self
+            .contents
+            .lines
+            .len()
+            .saturating_sub(inner_area.height as usize) as u16;
 
         Widget::render(Clear, popup_area, buf);
         block.render(popup_area, buf);
 
-        if self.is_modal {
+        let mut scrollbar_state =
+            ScrollbarState::new(self.max_scroll as usize).position(self.scroll_offset_y as usize);
+
+        let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
+            .symbols(self.config.border_theme.scrollbar_set(true))
+            .style(self.config.theme.eff_border(true));
+
+        StatefulWidget::render(
+            scrollbar,
+            popup_area.inner(Margin {
+                horizontal: 0,
+                vertical: 1,
+            }),
+            buf,
+            &mut scrollbar_state,
+        );
+
+        if self.options.modal {
             match self.search_input.as_ref() {
                 Some(search_input) => {
                     let [contents_chunk, search_chunk] = Layout::default()
@@ -243,9 +274,8 @@ impl<'a> Widget for &HelpPopup<'a> {
                         .cloned()
                         .collect::<Vec<Line>>();
 
-                    let entries: u16 = lines.len() as u16;
                     let paragraph = Paragraph::new(lines).scroll((
-                        (self.scroll_offset_y).min(entries.saturating_sub(contents_chunk.height)),
+                        (self.scroll_offset_y).min(self.max_scroll),
                         self.scroll_offset_x,
                     ));
                     paragraph.render(contents_chunk, buf);
@@ -261,8 +291,10 @@ impl<'a> Widget for &HelpPopup<'a> {
                     }
                 }
                 None => {
-                    let paragraph = Paragraph::new(self.contents.to_owned())
-                        .scroll((self.scroll_offset_y, self.scroll_offset_x));
+                    let paragraph = Paragraph::new(self.contents.to_owned()).scroll((
+                        self.scroll_offset_y.min(self.max_scroll),
+                        self.scroll_offset_x,
+                    ));
 
                     paragraph.render(inner_area, buf);
                 }
@@ -279,7 +311,7 @@ impl TermEventHandler for HelpPopup<'_> {
         event: &TermEvent,
     ) -> color_eyre::Result<TermEventForwarding> {
         if let TermEvent::Key(key_event) = event
-            && self.is_modal
+            && self.options.modal
         {
             self.message_sender
                 .send(Message::Command(Command::Redraw))?;
@@ -300,7 +332,7 @@ impl<'a> MessageReceiver for HelpPopup<'a> {
                 redraw_required = true;
             }
 
-            Message::Command(command) if self.is_modal => {
+            Message::Command(command) if self.options.modal => {
                 self.on_command_modal(command)?;
             }
             _ => {}

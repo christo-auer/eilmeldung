@@ -613,7 +613,7 @@ pub async fn login_news_flash(
     client: &reqwest::Client,
     cli_args: &CliArgs,
     config: &Config,
-) -> color_eyre::Result<NewsFlash> {
+) -> color_eyre::Result<(NewsFlash, bool)> {
     let news_flash_config_dir = cli_args
         .news_flash_config_dir()
         .as_ref()
@@ -631,9 +631,6 @@ pub async fn login_news_flash(
 
     let news_flash_attempt = NewsFlash::builder()
         .config_dir(news_flash_config_dir)
-        // .secret_store(Box::new(ConfiguredSecretStore::new(
-        //     config.login_setup.clone(),
-        // )))
         .data_dir(state_dir)
         .try_load()
         .await;
@@ -647,7 +644,7 @@ pub async fn login_news_flash(
                     error!("Failed to re-login: {}. Session may have expired.", e);
                 }
             }
-            news_flash
+            (news_flash, false)
         }
         Err(_) => {
             // this is the initial setup => setup login data
@@ -687,7 +684,7 @@ pub async fn login_news_flash(
                     )
                     .await?;
             }
-            news_flash.unwrap()
+            (news_flash.unwrap(), true)
         }
     })
 }
